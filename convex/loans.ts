@@ -1,0 +1,179 @@
+import { ConvexError, v } from "convex/values";
+import { mutation, query } from "./_generated/server";
+import { requireUser } from "./lib/auth";
+import { isCalendarDate, rangesOverlap, todayUtc } from "./lib/dates";
+import {
+  describeLoan,
+  firstNameOf,
+  getLoan,
+  notify,
+  overlapsApprovedLoan,
+  setStatus,
+} from "./lib/loans";
+
+/** A borrow request (RULE-009). The lender is notified (RULE-014). */
+export const request = mutation({
+  args: { toolId: v.id("tools"), startDate: v.string(), endDate: v.string() },
+  handler: async (ctx, { toolId, startDate, endDate }) => {
+    const me = await requireUser(ctx);
+    const tool = await ctx.db.get(toolId);
+    if (tool === null || tool.removedAt !== undefined) {
+      throw new ConvexError("This tool is no longer listed.");
+    }
+    if (tool.ownerId === me._id) {
+      throw new ConvexError("You can't borrow your own tool.");
+    }
+    if (!isCalendarDate(startDate) || !isCalendarDate(endDate)) {
+      throw new ConvexError("Dates must be real days, written YYYY-MM-DD.");
+    }
+    if (startDate < todayUtc()) {
+      throw new ConvexError("The start date can't be in the past.");
+    }
+    if (endDate < startDate) {
+      throw new ConvexError("The end date can't be before the start date.");
+    }
+    if (await overlapsApprovedLoan(ctx, toolId, { startDate, endDate })) {
+      throw new ConvexError("Those dates overlap an approved loan of this tool.");
+    }
+    const loanId = await ctx.db.insert("loans", {
+      toolId,
+      borrowerId: me._id,
+      lenderId: tool.ownerId,
+      startDate,
+      endDate,
+      status: "pending",
+      statusChangedAt: Date.now(),
+    });
+    await notify(ctx, loanId, "request_created");
+    return loanId;
+  },
+});
+
+/**
+ * The lender approves a pending request before its start date. Every other
+ * pending request for the tool with overlapping dates is declined, in the
+ * same transaction (RULE-010).
+ */
+export const approve = mutation({
+  args: { loanId: v.id("loans") },
+  handler: async (ctx, { loanId }) => {
+    const me = await requireUser(ctx);
+    const loan = await getLoan(ctx, loanId);
+    if (loan.lenderId !== me._id) {
+      throw new ConvexError("Only the lender can approve this request.");
+    }
+    if (loan.status === "pending" && loan.startDate < todayUtc()) {
+      throw new ConvexError(
+        "This request's start date has passed. The borrower can send a new one.",
+      );
+    }
+    if (loan.status === "pending" && (await overlapsApprovedLoan(ctx, loan.toolId, loan))) {
+      throw new ConvexError("These dates now overlap an approved loan of this tool.");
+    }
+    await setStatus(ctx, loan, "approved");
+    await notify(ctx, loan._id, "request_approved");
+
+    const pending = await ctx.db
+      .query("loans")
+      .withIndex("by_tool_and_status", (q) => q.eq("toolId", loan.toolId).eq("status", "pending"))
+      .collect();
+    for (const other of pending) {
+      if (rangesOverlap(other, loan)) {
+        await setStatus(ctx, other, "declined");
+        await notify(ctx, other._id, "request_declined_overlap");
+      }
+    }
+    return null;
+  },
+});
+
+/** The lender declines a pending request (RULE-010). */
+export const decline = mutation({
+  args: { loanId: v.id("loans") },
+  handler: async (ctx, { loanId }) => {
+    const me = await requireUser(ctx);
+    const loan = await getLoan(ctx, loanId);
+    if (loan.lenderId !== me._id) {
+      throw new ConvexError("Only the lender can decline this request.");
+    }
+    await setStatus(ctx, loan, "declined");
+    await notify(ctx, loan._id, "request_declined");
+    return null;
+  },
+});
+
+/** The borrower cancels while pending, or approved and not yet started (RULE-011). */
+export const cancel = mutation({
+  args: { loanId: v.id("loans") },
+  handler: async (ctx, { loanId }) => {
+    const me = await requireUser(ctx);
+    const loan = await getLoan(ctx, loanId);
+    if (loan.borrowerId !== me._id) {
+      throw new ConvexError("Only the borrower can cancel this request.");
+    }
+    if (loan.status === "approved" && loan.startDate <= todayUtc()) {
+      throw new ConvexError("This loan has started, so it can't be cancelled.");
+    }
+    await setStatus(ctx, loan, "cancelled");
+    await notify(ctx, loan._id, "request_cancelled_by_borrower");
+    return null;
+  },
+});
+
+/** The lender marks a started loan returned; the borrower can't (RULE-012). */
+export const markReturned = mutation({
+  args: { loanId: v.id("loans") },
+  handler: async (ctx, { loanId }) => {
+    const me = await requireUser(ctx);
+    const loan = await getLoan(ctx, loanId);
+    if (loan.lenderId !== me._id) {
+      throw new ConvexError("Only the lender can mark this loan returned.");
+    }
+    if (loan.status === "approved" && loan.startDate > todayUtc()) {
+      throw new ConvexError("This loan hasn't started yet.");
+    }
+    await setStatus(ctx, loan, "returned");
+    await notify(ctx, loan._id, "loan_returned");
+    return null;
+  },
+});
+
+/** "My requests": the caller's requests as a borrower, newest first. */
+export const listMine = query({
+  args: {},
+  handler: async (ctx) => {
+    const me = await requireUser(ctx);
+    const today = todayUtc();
+    const loans = await ctx.db
+      .query("loans")
+      .withIndex("by_borrower", (q) => q.eq("borrowerId", me._id))
+      .order("desc")
+      .collect();
+    return await Promise.all(
+      loans.map(async (loan) => ({
+        ...(await describeLoan(ctx, loan, today)),
+        lenderFirstName: await firstNameOf(ctx, loan.lenderId),
+      })),
+    );
+  },
+});
+
+/** "Incoming requests": requests for the caller's tools, newest first. */
+export const listIncoming = query({
+  args: {},
+  handler: async (ctx) => {
+    const me = await requireUser(ctx);
+    const today = todayUtc();
+    const loans = await ctx.db
+      .query("loans")
+      .withIndex("by_lender", (q) => q.eq("lenderId", me._id))
+      .order("desc")
+      .collect();
+    return await Promise.all(
+      loans.map(async (loan) => ({
+        ...(await describeLoan(ctx, loan, today)),
+        borrowerFirstName: await firstNameOf(ctx, loan.borrowerId),
+      })),
+    );
+  },
+});

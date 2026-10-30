@@ -22,3 +22,5 @@ Proposed: the outbox table, written by hand, with a small number of attempts (fo
 - A notification exists only if the change was saved, because both happen in one transaction.
 - Each delivery carries a stable event ID, so n8n can recognize a repeat.
 - The delays and the number of attempts are settings, documented in the README.
+
+Partly built on 2026-10-30 (step 2): every request mutation writes its outbox rows in its own transaction, and tests check who each one goes to. Sending, retries and failure marking arrive in step 4.

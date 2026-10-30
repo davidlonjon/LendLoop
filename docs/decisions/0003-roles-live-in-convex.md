@@ -1,6 +1,6 @@
 # Decision 0003: Roles and Trusted Lender live in Convex
 
-Status: proposed (2026-10-30), to accept once built
+Status: accepted (built and checked, 2026-10-30)
 Date: 2026-10-30
 
 ## Context and evidence
@@ -23,4 +23,4 @@ Proposed: store the role and the Trusted Lender flag in the Convex `users` table
 - Removing someone's admin role takes effect on their next call.
 - The README documents the command that grants the first admin.
 
-Built on 2026-10-30 (step 1 of the plan): the `users` table, first-visit creation and the command. The Trusted Lender mark is stored but cannot be set yet, so the record stays proposed until step 2.
+Built on 2026-10-30: the `users` table, first-visit creation and the command in step 1, and the admin functions for the Trusted Lender mark (`admin.setTrustedLender`) in step 2. Tests for [RULE-002](../rules.md#rule-002) and [RULE-003](../rules.md#rule-003) pass.

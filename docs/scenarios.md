@@ -40,9 +40,9 @@ Then: Convex refuses, because Carol doesn't own the listing, even if she calls t
 
 ## Example for RULE-005
 
-Given: Alice's drill is free today, and her ladder is lent out from 2026-11-08 to 2026-11-12.
+Given: Alice's drill is free today, her ladder is lent out from 2026-11-08 to 2026-11-12, and her saw was due back on 2026-11-09 but is not marked returned.
 When: a signed-out visitor opens the home page.
-Then: the list shows `{ name: "Drill", category: "Power tools" }` and no ladder. The data received by the browser contains no owner, description, condition or ID.
+Then: the list shows `{ name: "Drill", category: "Power tools" }`, and no ladder or saw. The data received by the browser contains no owner, description, condition or ID.
 
 <a id="scenario-rule-006"></a>
 
@@ -82,7 +82,7 @@ Then: all three are refused. A request from Bob for 2026-11-15 to 2026-11-16 is 
 
 Given: Bob asked for 2026-11-15 to 2026-11-17, and Carol for 2026-11-16 to 2026-11-18.
 When: Alice approves Bob's request.
-Then: Carol's request is declined in the same transaction, and Carol is notified.
+Then: Carol's request is declined in the same transaction, and Carol is notified. Had Alice waited until 2026-11-16, after Bob's start date, Convex would have refused the approval.
 
 <a id="scenario-rule-011"></a>
 
@@ -98,7 +98,7 @@ Then: the loan becomes `cancelled` and Alice is notified. The same attempt on 20
 
 Given: Bob is borrowing the drill.
 When: Bob tries to mark it returned.
-Then: Convex refuses. When Alice marks it returned, the loan becomes `returned` and Bob is notified.
+Then: Convex refuses. When Alice marks it returned, the loan becomes `returned` and Bob is notified. Alice cannot mark returned a loan that starts on 2026-11-15, because it hasn't started.
 
 <a id="scenario-rule-013"></a>
 

@@ -1,19 +1,22 @@
 # Current state
 
-Updated: 2026-10-30. Phase: building. Step 1 of the plan is done.
+Updated: 2026-10-30. Phase: building. Steps 1 and 2 of the plan are done.
 
 ## Delivered
 
 - The brief, archived word for word with its checksum ([sources](sources/README.md)).
 - The requirements checklist and scope ([SPEC](../SPEC.md)).
 - 18 rules, each with an example ([index](behaviors.md)).
-- The design ([architecture](architecture.md)) and eight decision records ([decisions](decisions/README.md)).
+- The design ([architecture](architecture.md)) and eight decision records ([decisions](decisions/README.md)), with [decision 0003](decisions/0003-roles-live-in-convex.md) accepted after step 2.
 - The documentation checker, ported from Python to TypeScript, with tests.
-- Step 1: a Next.js app with Clerk sign-in and a local Convex deployment. Each user's Convex record is created on their first signed-in visit from the Clerk session token, and an operator grants or removes admin from the command line. The home page shows the name, the tagline and the sign-in button. Tests cover [RULE-001](rules.md#rule-001) and [RULE-002](rules.md#rule-002) so far.
+- Step 1: a Next.js app with Clerk sign-in and a local Convex deployment. Each user's Convex record is created on their first signed-in visit from the Clerk session token, and an operator grants or removes admin from the command line. The home page shows the name, the tagline and the sign-in button.
+- Step 2: listings, requests and loans as Convex functions, and the admin's three powers ([architecture](architecture.md#convex-functions-as-built)). Every request change records its notification in the outbox, in the same transaction; nothing sends them yet. There are no pages for any of this yet.
+- Tests for [RULE-001](rules.md#rule-001) to [RULE-015](rules.md#rule-015), linked from the [index](behaviors.md). For RULE-013 to RULE-015, the parts that involve n8n arrive in step 4.
+- Three rules were settled by the owner during step 2 and recorded in [decision 0007](decisions/0007-rules-for-gaps-in-the-brief.md): an overdue tool stays lent out until returned ([RULE-005](rules.md#rule-005)), approval is refused once the start date has passed ([RULE-010](rules.md#rule-010)), and a loan can't be marked returned before it starts ([RULE-012](rules.md#rule-012)).
 
 ## Active objective and scope
 
-Build LendLoop as described in SPEC. Next is step 2 of the plan below.
+Build LendLoop as described in SPEC. Next is step 3 of the plan below.
 
 ## Blockers and unknowns
 
@@ -39,7 +42,7 @@ Build LendLoop as described in SPEC. Next is step 2 of the plan below.
 The build plan, in order:
 
 1. ~~Set up Next.js, the local Convex deployment and Clerk. Sign-in works, users are created on their first visit, and the first admin is granted from the command line. Settle items 1 and 2 above.~~ Done 2026-10-30.
-2. Listings and requests, with every rule enforced in Convex, and tests linked from the [index](behaviors.md). Includes the admin's Trusted Lender mark, after which [decision 0003](decisions/0003-roles-live-in-convex.md) can be accepted.
+2. ~~Listings and requests, with every rule enforced in Convex, and tests linked from the [index](behaviors.md). Includes the admin's Trusted Lender mark.~~ Done 2026-10-30.
 3. Pages: public, all tools, my listings, my requests, incoming requests, admin.
 4. Signing helpers, the outbox and the HTTP endpoints, with tests.
 5. docker-compose with n8n and Mailpit, and the three workflows. Settle items 3 to 5, then export the workflows and check the JSON.
@@ -49,6 +52,13 @@ The build plan, in order:
 
 ## Verification evidence
 
+Step 2, on 2026-10-30:
+
+- `npm test` passes 53 of 53 tests. Five faults were planted one at a time (overdue tools shown as free, approval after the start date, removal cancelling the loan in progress, return before the start date, approval leaving overlapping requests pending); each made the test for its rule fail.
+- `npm run typecheck` and `npm run lint` pass, and `npx convex dev` deployed the functions and indexes to the local deployment.
+- Against that deployment, with real Clerk session tokens: Alice listed a tool; the signed-out public list returned only its name and category; Dana requested it and could not approve her own request; Alice approved it; Dana's admin view listed the loan with first names only; the outbox held one notification for Alice and one for Dana.
+- No page shows listings or requests yet, so nothing from step 2 was checked in a browser.
+
 Step 1, on 2026-10-30, in a cloud container with Node 22.22:
 
 - `npm test` passes 15 of 15 tests. The access test was checked against a planted query with no session check and a `role` argument: both of its checks failed, as intended.
@@ -57,4 +67,4 @@ Step 1, on 2026-10-30, in a cloud container with Node 22.22:
 - In Chromium (Playwright), against `npm run dev`: signed out, the home page shows the name, the tagline and "Sign in to lend or borrow". Before the claims were added, signing in showed the missing-email message. After, Alice and Dana signed in through the Clerk modal, their records appeared in the `users` table with role `user`, and the page greeted them by first name. `npx convex run users:setRole` refused an email that had never signed in, then made Dana an admin, and her page showed the Admin badge.
 - `node scripts/check-docs.ts` and `node --test scripts/check-docs.test.ts` pass.
 
-Listings, requests and the n8n integration are not built, so none of their rules are tested yet.
+The n8n integration is not built, so [RULE-016](rules.md#rule-016) to [RULE-018](rules.md#rule-018) have no tests yet.

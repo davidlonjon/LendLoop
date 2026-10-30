@@ -1,0 +1,104 @@
+import { convexTest } from "convex-test";
+import { afterEach, beforeEach, vi } from "vitest";
+import { api, internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
+import schema from "./schema";
+import { modules } from "./test.setup";
+
+// The cast of docs/scenarios.md: Alice owns a drill, Bob borrows it, Carol is
+// another user and Dana is an admin. Today is 2026-11-10.
+export const TODAY = "2026-11-10";
+
+/** Freezes the clock at noon UTC on the given day for every test in the file. */
+export function freezeToday(day = TODAY) {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(`${day}T12:00:00Z`));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+}
+
+export function setToday(day: string) {
+  vi.setSystemTime(new Date(`${day}T12:00:00Z`));
+}
+
+const issuer = "https://clerk.example.test";
+const identity = (name: string) => ({
+  issuer,
+  subject: `user_${name.toLowerCase()}`,
+  email: `${name.toLowerCase()}@example.com`,
+  givenName: name,
+});
+
+export const drillFields = {
+  name: "Drill",
+  category: "Power tools",
+  condition: "Good",
+  description: "18V cordless drill with two batteries.",
+} as const;
+
+export async function neighborhood() {
+  const t = convexTest(schema, modules);
+  const alice = t.withIdentity(identity("Alice"));
+  const bob = t.withIdentity(identity("Bob"));
+  const carol = t.withIdentity(identity("Carol"));
+  const dana = t.withIdentity(identity("Dana"));
+  for (const person of [alice, bob, carol, dana]) {
+    await person.mutation(api.users.ensureCurrent, {});
+  }
+  await t.mutation(internal.users.setRole, { email: "dana@example.com", role: "admin" });
+  const drill = await alice.mutation(api.tools.create, drillFields);
+
+  const userId = async (name: string) =>
+    await t.run(async (ctx) => {
+      const user = await ctx.db
+        .query("users")
+        .withIndex("by_email", (q) => q.eq("email", `${name.toLowerCase()}@example.com`))
+        .unique();
+      return user!._id;
+    });
+  const ids = {
+    alice: await userId("Alice"),
+    bob: await userId("Bob"),
+    carol: await userId("Carol"),
+    dana: await userId("Dana"),
+  };
+
+  /**
+   * Inserts a request directly, for states the functions can't create on
+   * TODAY, such as a loan that started in the past.
+   */
+  async function insertLoan(loan: {
+    toolId?: Id<"tools">;
+    borrower: keyof typeof ids;
+    startDate: string;
+    endDate: string;
+    status: Doc<"loans">["status"];
+  }) {
+    return await t.run(async (ctx) => {
+      const toolId = loan.toolId ?? drill;
+      const tool = (await ctx.db.get(toolId))!;
+      return await ctx.db.insert("loans", {
+        toolId,
+        borrowerId: ids[loan.borrower],
+        lenderId: tool.ownerId,
+        startDate: loan.startDate,
+        endDate: loan.endDate,
+        status: loan.status,
+        statusChangedAt: Date.now(),
+      });
+    });
+  }
+
+  const loan = async (loanId: Id<"loans">) => await t.run(async (ctx) => (await ctx.db.get(loanId))!);
+
+  /** Notifications recorded so far, as [type, recipient email]. */
+  const notifications = async () =>
+    (await t.run((ctx) => ctx.db.query("outbox").collect())).map(
+      (row) => [row.type, row.payload.recipientEmail] as const,
+    );
+
+  return { t, alice, bob, carol, dana, ids, drill, insertLoan, loan, notifications };
+}

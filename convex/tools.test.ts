@@ -1,0 +1,190 @@
+import { describe, expect, test } from "vitest";
+import { api } from "./_generated/api";
+import { drillFields, freezeToday, neighborhood, setToday } from "./test.fixtures";
+
+freezeToday();
+
+describe("RULE-004: users act only on their own listings", () => {
+  test("Carol cannot edit or remove Alice's drill, even calling Convex directly", async () => {
+    const { t, carol, drill } = await neighborhood();
+    await expect(
+      carol.mutation(api.tools.update, { toolId: drill, ...drillFields, description: "Mine now" }),
+    ).rejects.toThrow("You can only edit your own listings.");
+    await expect(carol.mutation(api.tools.remove, { toolId: drill })).rejects.toThrow(
+      "You can only remove your own listings.",
+    );
+    const tool = await t.run(async (ctx) => (await ctx.db.get(drill))!);
+    expect(tool.description).toBe(drillFields.description);
+    expect(tool.removedAt).toBeUndefined();
+  });
+
+  test("Alice edits and removes her own listing", async () => {
+    const { alice, drill } = await neighborhood();
+    await alice.mutation(api.tools.update, { toolId: drill, ...drillFields, condition: "Worn" });
+    expect((await alice.query(api.tools.listMine, {}))[0]).toMatchObject({ condition: "Worn" });
+
+    await alice.mutation(api.tools.remove, { toolId: drill });
+    expect(await alice.query(api.tools.listMine, {})).toEqual([]);
+  });
+
+  test("a new listing belongs to the caller, and no owner can be passed in", async () => {
+    const { t, bob, ids } = await neighborhood();
+    const saw = await bob.mutation(api.tools.create, { ...drillFields, name: "Saw" });
+    expect((await t.run((ctx) => ctx.db.get(saw)))?.ownerId).toBe(ids.bob);
+
+    await expect(
+      bob.mutation(api.tools.create, { ...drillFields, ownerId: ids.alice } as never),
+    ).rejects.toThrow();
+  });
+});
+
+describe("RULE-005: the public tool list shows only name and category", () => {
+  test("free tools only, with exactly two fields each", async () => {
+    const { t, alice, insertLoan } = await neighborhood();
+    const ladder = await alice.mutation(api.tools.create, {
+      ...drillFields,
+      name: "Ladder",
+      category: "Hand tools",
+    });
+    const saw = await alice.mutation(api.tools.create, { ...drillFields, name: "Saw" });
+    await insertLoan({ toolId: ladder, borrower: "bob", startDate: "2026-11-08", endDate: "2026-11-12", status: "approved" });
+    // Due back yesterday and not returned: still lent out.
+    await insertLoan({ toolId: saw, borrower: "carol", startDate: "2026-11-01", endDate: "2026-11-09", status: "approved" });
+
+    // Called signed out. toEqual fails on any extra field, such as an ID.
+    expect(await t.query(api.tools.listPublic, {})).toEqual([
+      { name: "Drill", category: "Power tools" },
+    ]);
+  });
+
+  test("signed-out visitors can call it", async () => {
+    const { t } = await neighborhood();
+    expect(await t.query(api.tools.listPublic, {})).toEqual([
+      { name: "Drill", category: "Power tools" },
+    ]);
+  });
+
+  test("a tool with only a future, pending or returned loan is listed", async () => {
+    const { t, insertLoan } = await neighborhood();
+    await insertLoan({ borrower: "bob", startDate: "2026-11-20", endDate: "2026-11-21", status: "approved" });
+    await insertLoan({ borrower: "carol", startDate: "2026-11-10", endDate: "2026-11-11", status: "pending" });
+    await insertLoan({ borrower: "carol", startDate: "2026-11-01", endDate: "2026-11-05", status: "returned" });
+    expect(await t.query(api.tools.listPublic, {})).toHaveLength(1);
+  });
+
+  test("signed in, the drill shows as lent out until it is returned", async () => {
+    const { bob, insertLoan } = await neighborhood();
+    await insertLoan({ borrower: "carol", startDate: "2026-11-05", endDate: "2026-11-09", status: "approved" });
+    await insertLoan({ borrower: "carol", startDate: "2026-11-20", endDate: "2026-11-21", status: "approved" });
+
+    const [drill] = await bob.query(api.tools.listAll, {});
+    expect(drill).toMatchObject({
+      name: "Drill",
+      isMine: false,
+      ownerFirstName: "Alice",
+      availableToday: false,
+      booked: [
+        { startDate: "2026-11-05", endDate: "2026-11-09" },
+        { startDate: "2026-11-20", endDate: "2026-11-21" },
+      ],
+    });
+    expect(drill).not.toHaveProperty("ownerEmail");
+  });
+
+  test("the signed-in list filters by category", async () => {
+    const { alice, bob } = await neighborhood();
+    await alice.mutation(api.tools.create, { ...drillFields, name: "Rake", category: "Garden" });
+    const garden = await bob.query(api.tools.listAll, { category: "Garden" });
+    expect(garden.map((tool) => tool.name)).toEqual(["Rake"]);
+    expect(await bob.query(api.tools.listAll, {})).toHaveLength(2);
+  });
+});
+
+describe("RULE-006: listing fields are checked in Convex", () => {
+  test("a made-up category or a 1,000-character description is rejected, and nothing is saved", async () => {
+    const { t, alice } = await neighborhood();
+    await expect(
+      alice.mutation(api.tools.create, { ...drillFields, category: "Weapons" } as never),
+    ).rejects.toThrow();
+    await expect(
+      alice.mutation(api.tools.create, { ...drillFields, description: "x".repeat(1000) }),
+    ).rejects.toThrow("Keep the description to 280 characters or fewer.");
+    expect(await t.run((ctx) => ctx.db.query("tools").collect())).toHaveLength(1);
+  });
+
+  test("names up to 80 characters, descriptions up to 280, both required", async () => {
+    const { alice } = await neighborhood();
+    await alice.mutation(api.tools.create, {
+      ...drillFields,
+      name: "n".repeat(80),
+      description: "d".repeat(280),
+    });
+    await expect(
+      alice.mutation(api.tools.create, { ...drillFields, name: "n".repeat(81) }),
+    ).rejects.toThrow("Keep the name to 80 characters or fewer.");
+    await expect(alice.mutation(api.tools.create, { ...drillFields, name: "   " })).rejects.toThrow(
+      "Give the tool a name.",
+    );
+    await expect(
+      alice.mutation(api.tools.create, { ...drillFields, description: "" }),
+    ).rejects.toThrow("Add a short description.");
+    await expect(
+      alice.mutation(api.tools.create, { ...drillFields, condition: "Broken" } as never),
+    ).rejects.toThrow();
+  });
+
+  test("edits are checked the same way, and spaces around values are trimmed", async () => {
+    const { alice, drill } = await neighborhood();
+    await expect(
+      alice.mutation(api.tools.update, { toolId: drill, ...drillFields, name: "n".repeat(81) }),
+    ).rejects.toThrow("Keep the name to 80 characters or fewer.");
+    await alice.mutation(api.tools.update, { toolId: drill, ...drillFields, name: "  Drill  " });
+    expect((await alice.query(api.tools.listMine, {}))[0].name).toBe("Drill");
+  });
+});
+
+describe("RULE-007: removing a listing hides it and keeps its history", () => {
+  test("the scenario: future requests are cancelled and notified, the current loan stays", async () => {
+    const { t, alice, bob, carol, drill, insertLoan, loan, notifications } = await neighborhood();
+    const current = await insertLoan({ borrower: "bob", startDate: "2026-11-08", endDate: "2026-11-12", status: "approved" });
+    const later = await insertLoan({ borrower: "bob", startDate: "2026-11-25", endDate: "2026-11-26", status: "approved" });
+    const pending = await insertLoan({ borrower: "carol", startDate: "2026-11-20", endDate: "2026-11-21", status: "pending" });
+
+    await alice.mutation(api.tools.remove, { toolId: drill });
+
+    expect(await t.query(api.tools.listPublic, {})).toEqual([]);
+    expect(await carol.query(api.tools.listAll, {})).toEqual([]);
+    expect(await alice.query(api.tools.listMine, {})).toEqual([]);
+
+    expect((await loan(current)).status).toBe("approved");
+    expect((await loan(later)).status).toBe("cancelled");
+    expect((await loan(pending)).status).toBe("cancelled");
+    expect(await notifications()).toEqual([
+      ["request_cancelled_listing_removed", "bob@example.com"],
+      ["request_cancelled_listing_removed", "carol@example.com"],
+    ]);
+
+    // Nothing is deleted, and the loan in progress is still tracked.
+    expect(await t.run((ctx) => ctx.db.get(drill))).toMatchObject({ name: "Drill" });
+    setToday("2026-11-13");
+    const bobsLoans = await bob.query(api.loans.listMine, {});
+    expect(bobsLoans.find((l) => l._id === current)).toMatchObject({
+      toolName: "Drill",
+      overdue: true,
+    });
+  });
+
+  test("a removed listing can't be edited, removed again or requested", async () => {
+    const { alice, bob, drill } = await neighborhood();
+    await alice.mutation(api.tools.remove, { toolId: drill });
+    await expect(
+      alice.mutation(api.tools.update, { toolId: drill, ...drillFields }),
+    ).rejects.toThrow("This listing no longer exists.");
+    await expect(alice.mutation(api.tools.remove, { toolId: drill })).rejects.toThrow(
+      "This listing no longer exists.",
+    );
+    await expect(
+      bob.mutation(api.loans.request, { toolId: drill, startDate: "2026-11-12", endDate: "2026-11-13" }),
+    ).rejects.toThrow("This tool is no longer listed.");
+  });
+});

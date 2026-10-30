@@ -1,5 +1,11 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import {
+  categoryValidator,
+  conditionValidator,
+  loanStatusValidator,
+  notificationTypeValidator,
+} from "./lib/model";
 
 export const roleValidator = v.union(v.literal("user"), v.literal("admin"));
 
@@ -16,4 +22,52 @@ export default defineSchema({
   })
     .index("by_clerk_user_id", ["clerkUserId"])
     .index("by_email", ["email"]),
+
+  // A removed listing keeps its row, with removedAt set (RULE-007).
+  tools: defineTable({
+    ownerId: v.id("users"),
+    name: v.string(),
+    category: categoryValidator,
+    condition: conditionValidator,
+    description: v.string(),
+    removedAt: v.optional(v.number()),
+  })
+    .index("by_owner", ["ownerId"])
+    .index("by_removed_and_category", ["removedAt", "category"]),
+
+  // A borrow request, and the loan it becomes once approved. Dates are
+  // calendar days, YYYY-MM-DD, both included.
+  loans: defineTable({
+    toolId: v.id("tools"),
+    borrowerId: v.id("users"),
+    lenderId: v.id("users"),
+    startDate: v.string(),
+    endDate: v.string(),
+    status: loanStatusValidator,
+    statusChangedAt: v.number(),
+  })
+    .index("by_tool_and_status", ["toolId", "status"])
+    .index("by_borrower", ["borrowerId"])
+    .index("by_lender", ["lenderId"])
+    .index("by_status", ["status"]),
+
+  // Notifications waiting to be sent to n8n, written in the same transaction
+  // as the change they report (decision 0005). The payload holds only what
+  // the recipient needs (RULE-015). Delivery arrives in step 4 of the plan.
+  outbox: defineTable({
+    loanId: v.id("loans"),
+    type: notificationTypeValidator,
+    payload: v.object({
+      recipientEmail: v.string(),
+      recipientFirstName: v.optional(v.string()),
+      toolName: v.string(),
+      startDate: v.string(),
+      endDate: v.string(),
+      status: loanStatusValidator,
+    }),
+    status: v.union(v.literal("pending"), v.literal("delivered"), v.literal("failed")),
+    attempts: v.number(),
+  })
+    .index("by_loan", ["loanId"])
+    .index("by_status", ["status"]),
 });

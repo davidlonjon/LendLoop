@@ -1,19 +1,65 @@
-import { convexTest } from "convex-test";
+import { convexTest, type TestConvex } from "convex-test";
 import { makeFunctionReference } from "convex/server";
 import { describe, expect, test } from "vitest";
 import schema from "./schema";
 import { modules } from "./test.setup";
 
+const listing = {
+  name: "Drill",
+  category: "Power tools",
+  condition: "Good",
+  description: "Cordless.",
+} as const;
+
 // Checks that cover every function the browser can call, so a new function
 // cannot skip them. Each new public function must be added to sampleArgs, with
 // arguments that are valid apart from the missing session.
-const sampleArgs: Record<string, Record<string, unknown>> = {
-  "users:current": {},
-  "users:ensureCurrent": {},
-};
+async function sampleArgs(
+  t: TestConvex<typeof schema>,
+): Promise<Record<string, Record<string, unknown>>> {
+  const { userId, toolId, loanId } = await t.run(async (ctx) => {
+    const userId = await ctx.db.insert("users", {
+      clerkUserId: "user_alice",
+      email: "alice@example.com",
+      role: "user",
+      trustedLender: false,
+    });
+    const toolId = await ctx.db.insert("tools", { ownerId: userId, ...listing });
+    const loanId = await ctx.db.insert("loans", {
+      toolId,
+      borrowerId: userId,
+      lenderId: userId,
+      startDate: "2099-01-01",
+      endDate: "2099-01-02",
+      status: "pending",
+      statusChangedAt: 0,
+    });
+    return { userId, toolId, loanId };
+  });
+  return {
+    "admin:listLenders": {},
+    "admin:listLoans": {},
+    "admin:setTrustedLender": { userId, trusted: true },
+    "loans:approve": { loanId },
+    "loans:cancel": { loanId },
+    "loans:decline": { loanId },
+    "loans:listIncoming": {},
+    "loans:listMine": {},
+    "loans:markReturned": { loanId },
+    "loans:request": { toolId, startDate: "2099-02-01", endDate: "2099-02-02" },
+    "tools:create": listing,
+    "tools:listAll": {},
+    "tools:listMine": {},
+    "tools:listPublic": {},
+    "tools:remove": { toolId },
+    "tools:update": { toolId, ...listing },
+    "users:current": {},
+    "users:ensureCurrent": {},
+  };
+}
 
 // Public functions that signed-out visitors may call (RULE-005).
-const openToVisitors = new Set<string>();
+const openToVisitors = new Set(["tools:listPublic"]);
 
 type RegisteredFunction = {
   isPublic?: boolean;
@@ -58,16 +104,18 @@ function fieldNames(validator: unknown): string[] {
 describe("RULE-001: identity comes from the session", () => {
   test("every public function is listed in this test", async () => {
     const names = (await publicFunctions()).map((f) => f.name);
-    expect(names).toEqual(Object.keys(sampleArgs).sort());
+    const listed = Object.keys(await sampleArgs(convexTest(schema, modules)));
+    expect(names).toEqual(listed.sort());
   });
 
   test("without a session, every public function is refused", async () => {
     const t = convexTest(schema, modules);
+    const samples = await sampleArgs(t);
     for (const { name, fn } of await publicFunctions()) {
       if (openToVisitors.has(name)) {
         continue;
       }
-      const args = sampleArgs[name];
+      const args = samples[name];
       const call = fn.isQuery
         ? t.query(makeFunctionReference<"query">(name), args)
         : fn.isMutation

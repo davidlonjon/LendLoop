@@ -16,6 +16,9 @@ The [brief](../sources/raw/take-home-brief.md) leaves several behaviors open. Th
 | What happens to overlapping pending requests when one is approved? | Declined automatically · left pending, approval blocked | Declined automatically ([RULE-010](../rules.md#rule-010)) | Nobody waits on a request that can't happen. |
 | What happens when a listing with requests or a loan is removed? | Hide and keep history · block removal · delete everything | Hide and keep history ([RULE-007](../rules.md#rule-007)) | Removal always works, including for moderation. History stays for auditing. |
 | What happens to an approved loan that hasn't started when its listing is removed? | Cancel it and notify the borrower · keep it | Cancel and notify ([RULE-007](../rules.md#rule-007)) | The tool is no longer offered, so the borrower should know right away. Chosen on 2026-10-30. |
+| Is a tool still lent out once its loan is overdue? | Lent out until marked returned · available after the end date | Lent out until returned ([RULE-005](../rules.md#rule-005)) | The borrower still has it. Chosen on 2026-10-30, during step 2. |
+| Can a lender approve a request whose dates have started or passed? | Refuse after the start date · refuse after the end date · allow | Refuse after the start date ([RULE-010](../rules.md#rule-010)) | Mirrors the date check on new requests, and no loan is overdue the moment it is approved. Chosen on 2026-10-30, during step 2. |
+| Can a loan be marked returned before it starts? | Refuse before the start date · allow | Refuse ([RULE-012](../rules.md#rule-012)) | A tool can't come back before it left. Chosen on 2026-10-30, during step 2. |
 
 Proposed during planning and accepted together with the choices above:
 

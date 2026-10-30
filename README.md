@@ -4,7 +4,7 @@ Borrow what you need. Lend what you don't.
 
 LendLoop is a neighborhood tool-lending board. Neighbors list tools they are willing to lend, ask to borrow each other's tools for a date range, and receive notifications and overdue reminders sent by n8n workflows. It is built with Next.js (App Router), Clerk, Convex and n8n, as a take-home assignment.
 
-> **Status:** step 1 of 8 is built: sign-in with Clerk, user records in Convex, and admin granted from the command line. Listings, requests and the n8n workflows come next. See [current state](docs/current-state.md).
+> **Status:** steps 1 and 2 of 8 are built: sign-in with Clerk, admin granted from the command line, and listings, requests and loans in Convex, with tests for RULE-001 to RULE-015. The pages for them and the n8n workflows come next. See [current state](docs/current-state.md).
 
 ## Where to look
 

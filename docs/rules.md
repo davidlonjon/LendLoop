@@ -42,7 +42,7 @@ A user can create listings, and can edit or remove only the listings they own. O
 
 ### RULE-005 — The public tool list shows only name and category
 
-Signed-out visitors see the active tools that are not lent out today. A tool is lent out today when one of its approved loans includes today. The Convex query returns only each tool's name and category, nothing else.
+Signed-out visitors see the active tools that are not lent out today. A tool is lent out from the start date of an approved loan until its lender marks it returned, even after the end date has passed. The Convex query returns only each tool's name and category, nothing else.
 
 ## Listings
 
@@ -92,7 +92,7 @@ Both dates are included in the loan.
 
 ### RULE-010 — Approving declines the overlapping requests
 
-Only the lender approves or declines a pending request. Approval checks for overlap with approved loans again, in the same transaction. Approving a request declines every other pending request for that tool whose dates overlap it, and their borrowers are notified.
+Only the lender approves or declines a pending request. Approval is refused once the request's start date has passed, and checks for overlap with approved loans again, in the same transaction. Approving a request declines every other pending request for that tool whose dates overlap it, and their borrowers are notified.
 
 <a id="rule-011"></a>
 
@@ -104,7 +104,7 @@ A borrower can cancel their own request while it is pending, or while it is appr
 
 ### RULE-012 — Only the lender marks a loan returned
 
-Only an approved loan can be marked returned, and only by its lender. A borrower cannot do it, so a borrower cannot stop their reminders by claiming they returned the tool.
+Only an approved loan whose start date is today or earlier can be marked returned, and only by its lender. A borrower cannot do it, so a borrower cannot stop their reminders by claiming they returned the tool.
 
 <a id="rule-013"></a>
 
