@@ -62,4 +62,6 @@ Application checks, from the repository root after `npm install`:
 - `npm run lint` runs ESLint with the Next.js rules.
 - `npm run build` builds the app. It needs `NEXT_PUBLIC_CONVEX_URL` in the environment or `.env.local`; the Clerk keys are only read at run time.
 
-The workflow export check is added here when the workflows exist. Never list a check as passing before it exists.
+- `node scripts/check-workflows.ts` checks the n8n workflow JSON in `n8n/workflows`: no secret-looking values or values from `.env`, no pinned data, credentials referenced only by ID and name, every HMAC node using a credential, the error workflow linked, and no data kept from successful runs. `node --test scripts/check-workflows.test.ts` tests it.
+
+Never list a check as passing before it exists.

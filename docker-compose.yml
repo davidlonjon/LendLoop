@@ -1,0 +1,48 @@
+# n8n runs LendLoop's workflows, and Mailpit receives every email they send.
+# Convex runs on the host (`npx convex dev`). See the README for setup.
+name: lendloop
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.45.7
+    # Imports the credentials and workflows on every start, then starts n8n.
+    entrypoint: ["/sbin/tini", "--", "/bin/sh", "/lendloop/start.sh"]
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      # The two signing secrets, also set in Convex (decision 0004). They
+      # become n8n credentials at start; workflows can't read them as
+      # environment variables.
+      CONVEX_TO_N8N_SECRET: ${CONVEX_TO_N8N_SECRET:?Set CONVEX_TO_N8N_SECRET in .env, see the README}
+      N8N_TO_CONVEX_SECRET: ${N8N_TO_CONVEX_SECRET:?Set N8N_TO_CONVEX_SECRET in .env, see the README}
+      # IPv4 only: n8n's default, "::", fails where Docker has no IPv6.
+      N8N_LISTEN_ADDRESS: 0.0.0.0
+      GENERIC_TIMEZONE: UTC
+      TZ: UTC
+      # Keep no data from successful runs (RULE-015); keep failed runs for debugging.
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_ON_ERROR: all
+      EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: "false"
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+    # Lets n8n reach Convex on the host at host.docker.internal (Linux needs
+    # this line; Docker Desktop provides the name anyway).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n:/lendloop:ro
+    depends_on:
+      - mailpit
+
+  mailpit:
+    image: axllent/mailpit:v1.32.0
+    ports:
+      # The inbox, at http://localhost:8025. n8n sends to mailpit:1025 inside Docker.
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  n8n_data:

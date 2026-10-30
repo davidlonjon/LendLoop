@@ -1,6 +1,6 @@
 # Decision 0004: Signed requests between Convex and n8n
 
-Status: proposed (2026-10-30), to accept once built
+Status: accepted (built and checked, 2026-10-30)
 Date: 2026-10-30
 
 ## Context and evidence
@@ -34,4 +34,4 @@ Proposed:
 - Clocks must roughly agree. 5 minutes allows for small drift.
 - The 5-minute window limits replays without removing them entirely. Idempotency keys ([decision 0006](0006-idempotency-keys.md)) make a replayed write-back harmless.
 
-Convex's side built on 2026-10-30 (step 4): `convex/lib/signing.ts` signs and checks, using Web Crypto's `verify` for the constant-time comparison, and also rejects timestamps more than 5 minutes in the future. Signatures are lowercase hex. Tests pass, and signatures made with `openssl` were accepted in a live check. The record stays proposed until n8n's side is built and checked in step 5.
+Convex's side built on 2026-10-30 (step 4): `convex/lib/signing.ts` signs and checks, using Web Crypto's `verify` for the constant-time comparison, and also rejects timestamps more than 5 minutes in the future. Signatures are lowercase hex. Tests pass, and signatures made with `openssl` were accepted in a live check. n8n's side built on 2026-10-30 (step 5): the Crypto node takes its secret from a credential, and Extract From File gives the raw body as text, so the signature covers the exact bytes received. n8n has no constant-time comparison node, so a Code node compares the two signatures in a loop that takes the same time whatever they contain. Checked live: unsigned, forged and 10-minute-old requests got 401, and a correctly signed body with odd formatting and accented letters was accepted.

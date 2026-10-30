@@ -11,7 +11,9 @@ import { signatureHeaders } from "./lib/signing";
 export const MAX_ATTEMPTS = 5;
 /** The wait before attempts 2 to 5: 10 seconds, 1 minute, 5 minutes, 30 minutes. */
 export const RETRY_DELAYS_MS = [10_000, 60_000, 5 * 60_000, 30 * 60_000];
-const REQUEST_TIMEOUT_MS = 10_000;
+// Longer than n8n takes to send an email, retries included, so a slow success
+// is not counted as a failure and sent twice.
+const REQUEST_TIMEOUT_MS = 30_000;
 
 export const get = internalQuery({
   args: { outboxId: v.id("outbox") },

@@ -1,24 +1,26 @@
 # Current state
 
-Updated: 2026-10-30. Phase: building. Steps 1 to 4 of the plan are done.
+Updated: 2026-10-30. Phase: building. Steps 1 to 5 of the plan are done, and the seed script from step 7.
 
 ## Delivered
 
 - The brief, archived word for word with its checksum ([sources](sources/README.md)).
 - The requirements checklist and scope ([SPEC](../SPEC.md)).
 - 18 rules, each with an example ([index](behaviors.md)).
-- The design ([architecture](architecture.md)) and eight decision records ([decisions](decisions/README.md)), with [decision 0003](decisions/0003-roles-live-in-convex.md) accepted after step 2.
+- The design ([architecture](architecture.md)) and eight decision records ([decisions](decisions/README.md)), with decisions [0003](decisions/0003-roles-live-in-convex.md), [0004](decisions/0004-signed-requests-between-convex-and-n8n.md) and [0006](decisions/0006-idempotency-keys.md) accepted once built.
 - The documentation checker, ported from Python to TypeScript, with tests.
 - Step 1: a Next.js app with Clerk sign-in and a local Convex deployment. Each user's Convex record is created on their first signed-in visit from the Clerk session token, and an operator grants or removes admin from the command line. The home page shows the name, the tagline and the sign-in button.
 - Step 2: listings, requests and loans as Convex functions, and the admin's three powers ([architecture](architecture.md#convex-functions-as-built)). Every request change records its notification in the outbox, in the same transaction.
 - Step 3: the pages ([architecture](architecture.md#pages-as-built)). The public page lists the tools available today; signed-in users get All tools, My listings, My requests and Incoming requests, and admins an Admin page.
 - Step 4: Convex's side of the n8n integration ([architecture](architecture.md#http-endpoints-for-n8n-as-built)). Requests are signed both ways, the outbox is delivered to n8n's webhook with retries and marked failed after the last attempt, and n8n has two signed endpoints: the overdue list and write-backs with idempotency keys.
-- Tests for every rule, linked from the [index](behaviors.md). For [RULE-014](rules.md#rule-014) and [RULE-016](rules.md#rule-016) to [RULE-018](rules.md#rule-018), they cover Convex's side; n8n's side arrives in step 5.
+- Step 5: docker-compose with n8n 2.45.7 and Mailpit, and the three workflows ([architecture](architecture.md#n8n-workflows-as-built)), imported and published at every start, with `scripts/check-workflows.ts` to check their JSON.
+- The seed script from step 7 (`npx convex run seed:run`), needed to test the reminders: four demo neighbors, eight tools and requests in every status, including an overdue loan.
+- Tests for every rule, linked from the [index](behaviors.md). For [RULE-014](rules.md#rule-014) and [RULE-016](rules.md#rule-016) to [RULE-018](rules.md#rule-018), they cover Convex's side, and n8n's side was checked live.
 - Three rules were settled by the owner during step 2 and recorded in [decision 0007](decisions/0007-rules-for-gaps-in-the-brief.md): an overdue tool stays lent out until returned ([RULE-005](rules.md#rule-005)), approval is refused once the start date has passed ([RULE-010](rules.md#rule-010)), and a loan can't be marked returned before it starts ([RULE-012](rules.md#rule-012)).
 
 ## Active objective and scope
 
-Build LendLoop as described in SPEC. Next is step 5 of the plan below.
+Build LendLoop as described in SPEC. Next is step 6 of the plan below. The owner is away; the work continues without their input, and choices made meanwhile are listed under "For the owner to review".
 
 ## Blockers and unknowns
 
@@ -27,11 +29,11 @@ Build LendLoop as described in SPEC. Next is step 5 of the plan below.
 1. Networking. The local Convex backend serves its client API on port 3210 and HTTP actions on port 3211, listening on all interfaces. A Convex action reached a container published on `localhost:5678` (HTTP 200). A container reached Convex on both ports through `host.docker.internal`, given `extra_hosts: ["host.docker.internal:host-gateway"]`, which Linux needs and Docker Desktop provides by default. From inside Convex, `host.docker.internal` does not resolve, so Convex must call n8n at `localhost:5678`.
 2. The Clerk token. With Clerk's Convex integration on, the session token carries `aud: "convex"`, `iss` and `sub`, and no email or name. The owner added `email` and `given_name` to the session token claims on 2026-10-30 ([decision 0008](decisions/0008-profile-from-session-token-claims.md)). Convex now receives both, and rejects tokens with a bad signature.
 
-**To verify early**
+**Settled in step 5**
 
-3. n8n 2's Crypto node can take its HMAC secret from a credential, and the Webhook node's Raw Body option gives the exact bytes received. Convex's signatures are standard HMAC-SHA256 in lowercase hex: signatures made with `openssl` were accepted on 2026-10-30.
-4. Importing workflows from the command line keeps their IDs, so the link to the error workflow survives.
-5. The error workflow runs only for automatic runs, not manual ones. Confirm this, and document how a reviewer can see it work.
+3. The Crypto node (version 2) reads its HMAC secret from a `crypto` credential (from its source in the 2.45.7 image, and live). With Raw Body on, the Webhook node gives the exact bytes received, as base64 binary; Extract From File turns them into text for the HMAC. A pretty-printed body with accented letters, signed with `openssl`, was accepted.
+4. `n8n import:workflow` keeps the IDs in the JSON: `publish:workflow --id=llRequestNotify1` found it, and the error workflow ran from the link in the other workflows' settings. Two catches: import can't replace a published workflow, so `n8n/start.sh` unpublishes everything first, and n8n 2.45 runs an error workflow only if it is published.
+5. n8n calls the error workflow only when `mode !== 'manual'` (from `execution-lifecycle-hooks.js` in the image). Live, it ran for webhook runs that failed. A run started by hand in the editor was not tried. The README tells reviewers to stop Mailpit and request a tool to see it work.
 
 **Known quirks**
 
@@ -39,6 +41,20 @@ Build LendLoop as described in SPEC. Next is step 5 of the plan below.
 - Clerk asks for an email code when someone signs in from a new device. Test addresses containing `+clerk_test` accept the code `424242`. The owner's Clerk app has four such test users, created on 2026-10-30: `alice`, `bob`, `carol` and `dana`, each `+clerk_test@example.com`. Their password is not stored anywhere in the repository.
 - In automated browser runs, a sign-in sometimes takes more than 20 seconds, with ClerkJS logging "needs_client_trust not supported yet" during the new-device step. The session still completes. Seen once in five sign-ins on 2026-10-30.
 - The local Convex backend listens on all interfaces, so on a shared network other machines can reach its public functions. Fine for local development; the production note should cover it.
+- Docker Hub refused anonymous pulls of the n8n image from this cloud container (HTTP 429; `docker.n8n.io` redirects to Docker Hub). The identical image (digest `sha256:9a8d8dcea756…`) came from `mirror.gcr.io` and was tagged locally. Reviewers on their own machines are unlikely to meet the limit.
+- n8n listens on `::` by default, which fails where Docker has no IPv6; `N8N_LISTEN_ADDRESS=0.0.0.0` in docker-compose fixes it.
+- `n8n execute --id=...` only runs workflows that start with an Execute Workflow Trigger, so it can't stand in for the schedule. The scheduled path was tested by giving the reminder workflow an every-minute schedule temporarily.
+- From this container, n8n logs certificate errors when it calls api.n8n.io, because outbound HTTPS goes through an inspecting proxy. Unrelated to LendLoop.
+
+**For the owner to review**
+
+Choices made while the owner was away, each reversible:
+
+- The seed script was written during step 5, because testing the reminders needed an overdue loan. It takes an optional `you` email that makes the reviewer a borrower, a lender and an overdue borrower in the demo.
+- Convex now waits 30 seconds for n8n instead of 10, and n8n's email retries before answering Convex wait 2 seconds instead of 5. Otherwise an email that succeeded on its last retry, after Convex had given up, would be sent twice.
+- The failure key is `failure:<workflow ID>:<execution ID>:<day>`, so it stays unique if n8n's volume is reset and execution IDs restart.
+- The admin address for failure emails is `admin@lendloop.local`, written in the error workflow. Mailpit catches it like every other email.
+- The Convex address n8n calls, `http://host.docker.internal:3211`, is written in the workflows, since n8n blocks environment variables in expressions. Production would change it there.
 
 ## Next concrete action
 
@@ -48,12 +64,24 @@ The build plan, in order:
 2. ~~Listings and requests, with every rule enforced in Convex, and tests linked from the [index](behaviors.md). Includes the admin's Trusted Lender mark.~~ Done 2026-10-30.
 3. ~~Pages: public, all tools, my listings, my requests, incoming requests, admin.~~ Done 2026-10-30.
 4. ~~Signing helpers, the outbox and the HTTP endpoints, with tests.~~ Done 2026-10-30.
-5. docker-compose with n8n and Mailpit, and the three workflows. Settle items 3 to 5, then export the workflows and check the JSON.
+5. ~~docker-compose with n8n and Mailpit, and the three workflows. Settle items 3 to 5, then export the workflows and check the JSON.~~ Done 2026-10-30.
 6. Bonus: automation activity on each loan, and the admin view of failed automations.
-7. Seed script (including an overdue loan), README, production note, "How I used AI".
+7. ~~Seed script (including an overdue loan)~~ (done during step 5), README, production note, "How I used AI".
 8. Check every flow end to end in a browser, and record the evidence here.
 
 ## Verification evidence
+
+Step 5, on 2026-10-30, with `docker compose up -d` (n8n 2.45.7, Mailpit 1.32.0), the local Convex deployment and its secrets in `.env`:
+
+- At start, n8n imported 3 credentials and 3 workflows and published all three; restarting re-imported them cleanly.
+- Webhook: an unsigned and a forged request got 401, and no email was sent. A correctly signed request got 200 and the recipient's email reached Mailpit. A 10-minute-old but correctly signed request got 401. A pretty-printed body with accented letters, signed over its exact bytes, was accepted.
+- Full path: Bob requested Ana's hedge trimmer through Convex. Convex delivered on the first attempt, Ana's email reached Mailpit, and n8n's signed write-back was recorded in Convex against Bob's request.
+- Error workflow: a write-back that Convex refused (400, made-up event ID) failed the run after 3 tries; the error workflow recorded the failure in Convex and emailed the admin. Before the error workflow was published, n8n refused to run it.
+- Failure and recovery: with Mailpit stopped, Bob requested Chloé's stand mixer. Each n8n run failed and its failure was recorded in Convex, while Convex retried. With Mailpit back, the third attempt was delivered and Chloé's email arrived.
+- Reminders: after `npx convex run seed:run '{"you": "bob+clerk_test@example.com"}'`, the reminder workflow ran on a temporary every-minute schedule. The first run emailed Ben and Bob about their overdue loans and wrote back both reminders; the next run, a minute later, sent nothing. The 08:00 schedule was then restored.
+- `n8n export:workflow` from the running instance matched the repository files (nodes, credential references, connections, settings), with no pinned data, and passed `check-workflows` with the real `.env` values.
+- After raising Convex's timeout to 30 seconds and shortening n8n's email retries: with Mailpit stopped, n8n answered Convex with HTTP 500 within the timeout, and Convex scheduled its next attempt.
+- `npm test` passes 72 tests (3 new, for the seed); `node scripts/check-workflows.ts` passes, and its 5 tests pass.
 
 Step 4, on 2026-10-30:
 

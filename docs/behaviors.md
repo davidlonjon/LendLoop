@@ -39,8 +39,8 @@ Routes from each rule ID to its exact wording in [rules](rules.md), its example 
 
 | ID | Status | Rule | Scenario | Tests |
 |---|---|---|---|---|
-| RULE-014 | active | [The other party is notified](rules.md#rule-014) | [Example](scenarios.md#scenario-rule-014) | [loans](../convex/loans.test.ts) (recorded and delivered to n8n; the email arrives in step 5) |
+| RULE-014 | active | [The other party is notified](rules.md#rule-014) | [Example](scenarios.md#scenario-rule-014) | [loans](../convex/loans.test.ts), [automation](../convex/automation.test.ts); the emails were checked live ([current state](current-state.md#verification-evidence)) |
 | RULE-015 | active | [Messages carry only what the receiver needs](rules.md#rule-015) | [Example](scenarios.md#scenario-rule-015) | [loans](../convex/loans.test.ts), [automation](../convex/automation.test.ts) |
-| RULE-016 | active | [Every request between Convex and n8n is signed](rules.md#rule-016) | [Example](scenarios.md#scenario-rule-016) | [automation](../convex/automation.test.ts) (Convex's side; n8n's checks arrive in step 5) |
-| RULE-017 | active | [Retries create no duplicates](rules.md#rule-017) | [Example](scenarios.md#scenario-rule-017) | [automation](../convex/automation.test.ts) (Convex's side; the workflows arrive in step 5) |
-| RULE-018 | active | [Failures are retried, then made visible](rules.md#rule-018) | [Example](scenarios.md#scenario-rule-018) | [automation](../convex/automation.test.ts) (retries and failed deliveries; the error workflow and the admin view arrive in steps 5 and 6) |
+| RULE-016 | active | [Every request between Convex and n8n is signed](rules.md#rule-016) | [Example](scenarios.md#scenario-rule-016) | [automation](../convex/automation.test.ts); n8n's checks were tested live ([current state](current-state.md#verification-evidence)) |
+| RULE-017 | active | [Retries create no duplicates](rules.md#rule-017) | [Example](scenarios.md#scenario-rule-017) | [automation](../convex/automation.test.ts); a rerun was tested live ([current state](current-state.md#verification-evidence)) |
+| RULE-018 | active | [Failures are retried, then made visible](rules.md#rule-018) | [Example](scenarios.md#scenario-rule-018) | [automation](../convex/automation.test.ts); the error workflow was tested live, and the admin view arrives in step 6 |

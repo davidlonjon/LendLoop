@@ -1,6 +1,6 @@
 # Decision 0006: Idempotency keys on every write-back
 
-Status: proposed (2026-10-30), to accept once built
+Status: accepted (built and checked, 2026-10-30)
 Date: 2026-10-30
 
 ## Context and evidence
@@ -24,4 +24,4 @@ Proposed:
 - Delivery is at least once. If the email is sent but every retry of its write-back fails, a rerun the same day can send a second reminder. Exactly-once delivery isn't possible across two systems. The README states this limit.
 - Key lookups need an index on the key.
 
-Convex's side built on 2026-10-30 (step 4): `automation.recordEvent` stores each key once and answers `duplicate` for a repeat, and the overdue list skips loans with that day's reminder key. Only sent reminders are written back, so a failed email leaves the loan in the list for a rerun. The record stays proposed until the n8n workflows send these keys (step 5).
+Convex's side built on 2026-10-30 (step 4): `automation.recordEvent` stores each key once and answers `duplicate` for a repeat, and the overdue list skips loans with that day's reminder key. Only sent reminders are written back, so a failed email leaves the loan in the list for a rerun. The n8n workflows send these keys since step 5. Checked live on 2026-10-30: a second scheduled run a minute after the first sent no new reminders.

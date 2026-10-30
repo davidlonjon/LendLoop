@@ -41,18 +41,18 @@ Roles, enforced in Convex functions and not only in the UI
 
 Automation with n8n
 
-- [ ] Request notification: Convex calls an n8n webhook when a request is created or changes status; n8n notifies the relevant user using only the fields it needs ([RULE-014](docs/rules.md#rule-014), [RULE-015](docs/rules.md#rule-015))
-- [ ] Overdue reminders: a daily n8n workflow fetches overdue loans from a Convex HTTP endpoint, reminds each borrower and writes the reminder status back to Convex ([RULE-013](docs/rules.md#rule-013))
-- [ ] Payloads signed and verified, in both directions ([RULE-016](docs/rules.md#rule-016))
-- [ ] Secrets in environment variables and n8n credentials, never in code or exported workflow JSON
-- [ ] Idempotent write-backs: retries create no duplicate records or reminders ([RULE-017](docs/rules.md#rule-017))
-- [ ] Retries and an error workflow, so failed runs are visible and never fail silently ([RULE-018](docs/rules.md#rule-018))
+- [x] Request notification: Convex calls an n8n webhook when a request is created or changes status; n8n notifies the relevant user using only the fields it needs ([RULE-014](docs/rules.md#rule-014), [RULE-015](docs/rules.md#rule-015))
+- [x] Overdue reminders: a daily n8n workflow fetches overdue loans from a Convex HTTP endpoint, reminds each borrower and writes the reminder status back to Convex ([RULE-013](docs/rules.md#rule-013))
+- [x] Payloads signed and verified, in both directions ([RULE-016](docs/rules.md#rule-016))
+- [x] Secrets in environment variables and n8n credentials, never in code or exported workflow JSON
+- [x] Idempotent write-backs: retries create no duplicate records or reminders ([RULE-017](docs/rules.md#rule-017))
+- [x] Retries and an error workflow, so failed runs are visible and never fail silently ([RULE-018](docs/rules.md#rule-018))
 - [ ] Bonus: recent automation activity on each loan, e.g. "Reminder sent 2 days ago"
 
 Deliverables
 
 - [ ] App source code in a GitHub repository
-- [ ] Exported n8n workflow JSON files
+- [x] Exported n8n workflow JSON files
 - [ ] README: local setup (including n8n with docker-compose), environment variables, architecture, security and data-minimization decisions
 - [ ] Short note on what would change to run this in production
 

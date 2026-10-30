@@ -12,7 +12,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit && tsc --noEmit -p convex",
     "test": "vitest run",
-    "check:docs": "node scripts/check-docs.ts"
+    "check:docs": "node scripts/check-docs.ts",
+    "check:workflows": "node scripts/check-workflows.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "7.9.22",

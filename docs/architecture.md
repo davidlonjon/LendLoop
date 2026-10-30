@@ -1,6 +1,6 @@
 # Architecture
 
-Status: partly built. Identity, listings, requests, the pages and Convex's side of the n8n integration are as built (steps 1 to 4 of the plan); the n8n workflows are proposed. Sections move to "as built" as the code lands. Reasons for the main choices are in the [decision records](decisions/README.md), and exact behavior is in [rules](rules.md).
+Status: partly built. Identity, listings, requests, the pages and the n8n integration are as built (steps 1 to 5 of the plan); the admin views of automation are proposed. Sections move to "as built" as the code lands. Reasons for the main choices are in the [decision records](decisions/README.md), and exact behavior is in [rules](rules.md).
 
 ## Stack
 
@@ -11,7 +11,9 @@ Pinned to exact versions in `package.json` (current on 2026-10-30):
 - `convex` 1.48.0
 - Vitest 5.0.5 with `convex-test` 0.0.66 for tests
 
-Proposed for later steps: n8n 2.x (Docker image `n8nio/n8n`) and Mailpit. shadcn/ui was considered for the pages and not used: they need a handful of small components, written with Tailwind in `components/ui.tsx`.
+- n8n 2.45.7 (image `docker.n8n.io/n8nio/n8n:2.45.7`, n8n's stable release on 2026-10-30) and Mailpit 1.32.0, in docker-compose
+
+shadcn/ui was considered for the pages and not used: they need a handful of small components, written with Tailwind in `components/ui.tsx`.
 
 Many tutorials describe older versions. Next.js 16 uses `proxy.ts` where older versions used `middleware.ts`, and n8n 2 blocks environment variables in Code nodes by default. The Next.js docs for the installed version ship in `node_modules/next/dist/docs/`.
 
@@ -22,8 +24,8 @@ Many tutorials describe older versions. Next.js 16 uses `proxy.ts` where older v
 | Next.js (App Router) | Pages and forms. No rules of its own: it shows what Convex returns. | `localhost:3000` |
 | Clerk | Sign-up and sign-in. Tells Convex who the caller is. | Clerk's cloud (development app) |
 | Convex | Database and every rule ([RULE-001](rules.md#rule-001)). Sends events to n8n and serves HTTP endpoints for it. | Local deployment started by `npx convex dev`, with no Convex account: client API on port 3210, HTTP actions on port 3211 |
-| n8n | Three workflows: request notifications, daily overdue reminders, error handling. docker-compose imports them from the repository when n8n starts. | docker-compose, `localhost:5678` |
-| Mailpit | Local inbox that receives every email. | docker-compose, `localhost:8025` |
+| n8n | Three workflows: request notifications, daily overdue reminders, error handling. `n8n/start.sh` imports them from the repository and publishes them at every start. | docker-compose, `127.0.0.1:5678` |
+| Mailpit | Local inbox that receives every email. | docker-compose, `127.0.0.1:8025` (SMTP on `mailpit:1025` inside Docker) |
 
 ```mermaid
 flowchart LR
@@ -103,19 +105,35 @@ No view shows another user's email, except to admins in `admin.listLenders`.
 
 1. As built: a mutation changes a request and, in the same transaction, calls `notify` (`convex/lib/loans.ts`). It inserts an outbox row with only the fields in [RULE-015](rules.md#rule-015), for the recipient [RULE-014](rules.md#rule-014) names, and schedules its delivery ([decision 0005](decisions/0005-outbox-with-retries.md)).
 2. As built: the `outbox.deliver` action posts `{ eventId, type, recipientEmail, recipientFirstName, toolName, startDate, endDate, status }` to `N8N_WEBHOOK_URL`, signed with `CONVEX_TO_N8N_SECRET` ([decision 0004](decisions/0004-signed-requests-between-convex-and-n8n.md)). The event ID is the outbox row's ID, the same on every attempt. A network error, a timeout after 10 seconds or a non-2xx answer counts as a failure: `outbox.recordAttempt` stores the error and schedules the next attempt after 10 s, 1 min, 5 min, then 30 min. After the fifth failure the row is `failed`.
-3. Proposed: the n8n workflow checks the signature, emails the recipient, and writes back `{ key: eventId, kind: "notification" }`.
+3. As built: the n8n workflow checks the signature and age, emails the recipient, answers 200, then writes back `{ key: eventId, kind: "notification" }`. If the email still fails after its retries, n8n answers HTTP 500 and Convex retries.
 
 **Overdue reminders ([RULE-013](rules.md#rule-013), [RULE-017](rules.md#rule-017))**
 
-1. Every day at 08:00 UTC (or when started by hand), n8n requests the overdue list from Convex with a signed call. The endpoint is built; the workflow is proposed.
+1. As built: every day at 08:00 UTC (or when started by hand), n8n requests the overdue list from Convex with a signed call.
 2. For each loan, it emails the borrower, then writes back `{ key: "reminder:<loanId>:<YYYY-MM-DD>", kind: "reminder", loanId }`. Only sent reminders are written back; a failed email fails the run, which the error workflow reports.
 3. As built: loans with a reminder recorded under that day's key are left out of the list, so a rerun sends nothing new.
 
 **Failures ([RULE-018](rules.md#rule-018))**
 
 - As built: when delivery from Convex fails for good, its outbox row is marked `failed` with the last error.
-- When an n8n run fails, the error workflow posts `{ key: "failure:<execution ID>", kind: "failure", detail }` to Convex (the endpoint is built) and emails the admin.
+- As built: when an n8n run fails, the error workflow posts `{ key: "failure:<workflow ID>:<execution ID>:<day>", kind: "failure", detail }` to Convex and emails `admin@lendloop.local`. n8n calls it for automatic runs only (webhook, schedule), never for runs started by hand in the editor.
 - Both will show in the admin view of failed automations (step 6).
+
+## n8n workflows (as built)
+
+The JSON in `n8n/workflows` is the source of truth. Each node and credential has a fixed ID, so the error-workflow link and credential references survive import.
+
+| Workflow (ID) | Nodes, in order |
+|---|---|
+| Request notification (`llRequestNotify1`) | Webhook (raw body kept) → Extract From File (raw body as text) → Crypto HMAC with the "Convex to n8n" credential → Code (constant-time comparison, 5-minute window, parse the verified text) → If valid: Code (write the email) → Send Email → Respond 200 → Code (write-back body) → Crypto HMAC with the "n8n to Convex" credential → HTTP Request to Convex. If not: Respond 401. |
+| Overdue reminders (`llOverdueRemind1`) | Schedule (08:00 UTC) → Code (timestamp) → Crypto HMAC → HTTP GET overdue list (one item per loan) → Code (write the reminder) → Send Email → Code (write-back body) → Crypto HMAC → HTTP Request to Convex |
+| Error handler (`llErrorHandler01`) | Error Trigger → Code (describe the failure) → Crypto HMAC → HTTP Request to Convex (continues on failure) → Send Email to the admin |
+
+- **Signing in n8n.** The Crypto node (version 2) reads its HMAC secret from a `crypto` credential, so no secret appears in a workflow. It hashes a string, so the webhook's raw body is first turned back into text with Extract From File; the signature then covers the exact bytes Convex sent. Outgoing bodies are built as strings, signed, and sent unchanged with the HTTP Request node's raw body option.
+- **Credentials.** `n8n/start.sh` builds three credentials at every start: the two signing secrets from the container's environment (read from `.env`), and the Mailpit SMTP settings. n8n encrypts them on import. The script unsets the secrets before starting n8n, and `N8N_BLOCK_ENV_ACCESS_IN_NODE` stays on.
+- **Retries.** Every HTTP Request and Send Email node retries 3 times. Before n8n answers Convex, the email waits 2 seconds between tries, so n8n answers well within Convex's 30-second timeout.
+- **Kept data.** `EXECUTIONS_DATA_SAVE_ON_SUCCESS=none`, and each workflow's settings say the same, so successful runs leave no personal data in n8n ([RULE-015](rules.md#rule-015)). Failed runs are kept for debugging.
+- **Check.** `node scripts/check-workflows.ts` checks the JSON for secrets, pinned data, credential references and these settings.
 
 ## Data model
 
