@@ -23,4 +23,4 @@ Project-specific constraints:
 
 The current user instructions determine scope and can move the work to its next phase. Distinguish verified facts, accepted decisions, proposals and unknowns. Never turn a suggestion into a requirement. Preserve unrelated work.
 
-Verify documentation changes with `node scripts/check-docs.ts`, and the checker itself with `node --test scripts/check-docs.test.ts`. Add the application checks to [workflow](docs/workflow.md#verification) as they appear. Update each fact's owner and the current state when something meaningful changes. Report what changed, what was actually verified, and the remaining limits.
+Verify documentation changes with `node scripts/check-docs.ts`, and the checker itself with `node --test scripts/check-docs.test.ts`. Verify code changes with `npm test`, `npm run typecheck` and `npm run lint` ([workflow](docs/workflow.md#verification)). Add the application checks to [workflow](docs/workflow.md#verification) as they appear. Update each fact's owner and the current state when something meaningful changes. Report what changed, what was actually verified, and the remaining limits.

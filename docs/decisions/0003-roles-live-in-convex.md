@@ -19,6 +19,8 @@ Proposed: store the role and the Trusted Lender flag in the Convex `users` table
 
 ## Consequences
 
-- Every check reads the role from Convex, through shared wrappers for user and admin functions.
+- Every check reads the role from Convex. Every public function starts with the shared helper `requireUser` or `requireAdmin` (`convex/lib/auth.ts`), and a test calls each public function without a session to catch one that forgets.
 - Removing someone's admin role takes effect on their next call.
-- The README must document the command that grants the first admin.
+- The README documents the command that grants the first admin.
+
+Built on 2026-10-30 (step 1 of the plan): the `users` table, first-visit creation and the command. The Trusted Lender mark is stored but cannot be set yet, so the record stays proposed until step 2.

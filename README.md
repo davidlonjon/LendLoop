@@ -4,7 +4,7 @@ Borrow what you need. Lend what you don't.
 
 LendLoop is a neighborhood tool-lending board. Neighbors list tools they are willing to lend, ask to borrow each other's tools for a date range, and receive notifications and overdue reminders sent by n8n workflows. It is built with Next.js (App Router), Clerk, Convex and n8n, as a take-home assignment.
 
-> **Status:** the design and rules are written, and the app is not built yet. See [current state](docs/current-state.md).
+> **Status:** step 1 of 8 is built: sign-in with Clerk, user records in Convex, and admin granted from the command line. Listings, requests and the n8n workflows come next. See [current state](docs/current-state.md).
 
 ## Where to look
 
@@ -15,12 +15,83 @@ LendLoop is a neighborhood tool-lending board. Neighbors list tools they are wil
 
 ## Setup
 
-Arrives with the first working version. You will need Node 22.18 or later, Docker, and a free Clerk development app.
+You need Node 22.18 or later and a free Clerk account. Convex runs on your machine and needs no account. Docker arrives with the n8n workflows.
 
-## Documentation checks
+**1. Create the Clerk app.** In the [Clerk dashboard](https://dashboard.clerk.com), create a development application with email sign-in, then:
+
+- Under Sessions → Customize session token, set these claims and save. Convex accepts only tokens whose audience is `convex` (Clerk's Convex integration adds that line for you). LendLoop stores the email and first name on each user's first visit.
+
+  ```json
+  {
+    "aud": "convex",
+    "email": "{{user.primary_email_address}}",
+    "given_name": "{{user.first_name}}"
+  }
+  ```
+
+- From API keys, note the publishable key, the secret key and the Frontend API URL.
+
+**2. Install and configure.**
+
+```bash
+npm install
+```
+
+```bash
+cp .env.example .env.local
+```
+
+Put the two Clerk keys in `.env.local`.
+
+**3. Start Convex.** In its own terminal:
+
+```bash
+npx convex dev
+```
+
+When asked, choose to start without an account, which runs the backend locally. It writes the deployment's addresses to `.env.local` and keeps running. Its first push fails until Convex knows the Clerk issuer, so in another terminal:
+
+```bash
+npx convex env set CLERK_FRONTEND_API_URL https://your-app.clerk.accounts.dev
+```
+
+**4. Start the app.**
+
+```bash
+npm run dev
+```
+
+Open <http://localhost:3000> and sign in. Your user record is created on that first visit.
+
+**5. Make someone an admin.** Roles are granted only from the command line ([RULE-002](docs/rules.md#rule-002)). The person must have signed in once:
+
+```bash
+npx convex run users:setRole '{"email": "dana@example.com", "role": "admin"}'
+```
+
+Run it again with `"role": "user"` to remove the role. It takes effect on that person's next call.
+
+## Environment variables
+
+| Variable | Read by | Set in |
+|---|---|---|
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Next.js (browser) | `.env.local` |
+| `CLERK_SECRET_KEY` | Next.js (server) | `.env.local` |
+| `NEXT_PUBLIC_CONVEX_URL` | Next.js (browser) | `.env.local`, written by `npx convex dev` |
+| `CLERK_FRONTEND_API_URL` | Convex, to check session tokens | `npx convex env set` |
+
+## Checks
+
+```bash
+npm test
+```
+
+```bash
+npm run typecheck && npm run lint && npm run build
+```
 
 ```bash
 node scripts/check-docs.ts
 ```
 
-This checks that links between the documents work and that the archived brief is unchanged. See [workflow](docs/workflow.md#verification).
+The tests run the Convex functions in memory with `convex-test`. The last command checks that links between the documents work and that the archived brief is unchanged. See [workflow](docs/workflow.md#verification).

@@ -19,9 +19,9 @@ Requirements from the brief:
 
 Public page
 
-- [ ] Name LendLoop and a short tagline
+- [x] Name LendLoop and a short tagline
 - [ ] Read-only list of available tools from Convex, name and category only, no owner details ([RULE-005](docs/rules.md#rule-005))
-- [ ] "Sign in to lend or borrow" button wired to Clerk
+- [x] "Sign in to lend or borrow" button wired to Clerk
 
 Signed-in users
 

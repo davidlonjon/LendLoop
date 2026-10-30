@@ -14,3 +14,9 @@ dist/
 # Logs and OS noise
 *.log
 .DS_Store
+
+# Next.js and test output
+next-env.d.ts
+coverage/
+.vercel
+*.pem

@@ -55,4 +55,11 @@ Before making the repository public:
 - `node --test scripts/check-docs.test.ts` tests the checker itself.
 - `git diff --check` catches whitespace errors.
 
-Application checks (type-checking, tests, build, the workflow export check) are added here as they appear. Never list a check as passing before it exists.
+Application checks, from the repository root after `npm install`:
+
+- `npm test` runs the Convex tests with Vitest and `convex-test`, in memory, with no deployment. [`convex/access.test.ts`](../convex/access.test.ts) lists every public function: a new one fails the test until it is added there.
+- `npm run typecheck` type-checks the app and, separately, the `convex/` folder with its own settings.
+- `npm run lint` runs ESLint with the Next.js rules.
+- `npm run build` builds the app. It needs `NEXT_PUBLIC_CONVEX_URL` in the environment or `.env.local`; the Clerk keys are only read at run time.
+
+The workflow export check is added here when the workflows exist. Never list a check as passing before it exists.

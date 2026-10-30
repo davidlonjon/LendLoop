@@ -1,0 +1,79 @@
+import { ConvexError, v } from "convex/values";
+import { internalMutation, mutation, query } from "./_generated/server";
+import { findUserByClerkId, requireIdentity } from "./lib/auth";
+import { roleValidator } from "./schema";
+
+/**
+ * Creates the caller's user record on their first signed-in visit, and keeps
+ * their email and first name in step with Clerk afterwards. Everything comes
+ * from the session token; the function takes no arguments (RULE-001).
+ */
+export const ensureCurrent = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await requireIdentity(ctx);
+    if (!identity.email) {
+      throw new ConvexError(
+        "The Clerk session token has no email claim. Add it in the Clerk dashboard as the README describes.",
+      );
+    }
+    const email = identity.email.toLowerCase();
+    const firstName = identity.givenName || undefined;
+
+    const existing = await findUserByClerkId(ctx, identity.subject);
+    if (existing === null) {
+      // Every account starts as a user (RULE-002).
+      await ctx.db.insert("users", {
+        clerkUserId: identity.subject,
+        email,
+        firstName,
+        role: "user",
+        trustedLender: false,
+      });
+    } else if (existing.email !== email || existing.firstName !== firstName) {
+      await ctx.db.patch(existing._id, { email, firstName });
+    }
+    return null;
+  },
+});
+
+/** The caller's own profile, or null until ensureCurrent has created it. */
+export const current = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await requireIdentity(ctx);
+    const user = await findUserByClerkId(ctx, identity.subject);
+    if (user === null) {
+      return null;
+    }
+    return {
+      email: user.email,
+      firstName: user.firstName ?? null,
+      role: user.role,
+      trustedLender: user.trustedLender,
+    };
+  },
+});
+
+/**
+ * Grants or removes the admin role. Internal, so the browser cannot call it
+ * (RULE-002). An operator runs it from the command line:
+ *
+ *   npx convex run users:setRole '{"email": "dana@example.com", "role": "admin"}'
+ */
+export const setRole = internalMutation({
+  args: { email: v.string(), role: roleValidator },
+  handler: async (ctx, { email, role }) => {
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_email", (q) => q.eq("email", email.toLowerCase()))
+      .unique();
+    if (user === null) {
+      throw new ConvexError(
+        `No user with the email ${email}. They must sign in to LendLoop once first.`,
+      );
+    }
+    await ctx.db.patch(user._id, { role });
+    return `${user.email} is now ${role === "admin" ? "an admin" : "a user"}.`;
+  },
+});

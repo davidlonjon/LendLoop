@@ -11,3 +11,4 @@ One record per durable choice: its context, the alternatives, the outcome and th
 | 0005 | [An outbox delivers events to n8n, with retries](0005-outbox-with-retries.md) | proposed |
 | 0006 | [Idempotency keys on every write-back](0006-idempotency-keys.md) | proposed |
 | 0007 | [Rules for the gaps in the brief](0007-rules-for-gaps-in-the-brief.md) | accepted |
+| 0008 | [Email and first name come from the session token](0008-profile-from-session-token-claims.md) | accepted |

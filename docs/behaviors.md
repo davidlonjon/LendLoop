@@ -6,8 +6,8 @@ Routes from each rule ID to its exact wording in [rules](rules.md), its example 
 
 | ID | Status | Rule | Scenario | Tests |
 |---|---|---|---|---|
-| RULE-001 | active | [Identity comes from the session](rules.md#rule-001) | [Example](scenarios.md#scenario-rule-001) | — |
-| RULE-002 | active | [Two roles, granted outside the app](rules.md#rule-002) | [Example](scenarios.md#scenario-rule-002) | — |
+| RULE-001 | active | [Identity comes from the session](rules.md#rule-001) | [Example](scenarios.md#scenario-rule-001) | [access](../convex/access.test.ts), [users](../convex/users.test.ts) |
+| RULE-002 | active | [Two roles, granted outside the app](rules.md#rule-002) | [Example](scenarios.md#scenario-rule-002) | [access](../convex/access.test.ts), [users](../convex/users.test.ts) |
 | RULE-003 | active | [Admins have exactly three extra powers](rules.md#rule-003) | [Example](scenarios.md#scenario-rule-003) | — |
 | RULE-004 | active | [Users act only on their own listings and requests](rules.md#rule-004) | [Example](scenarios.md#scenario-rule-004) | — |
 
