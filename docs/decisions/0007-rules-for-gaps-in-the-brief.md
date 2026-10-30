@@ -15,6 +15,7 @@ The [brief](../sources/raw/take-home-brief.md) leaves several behaviors open. Th
 | Which tools does the public page list? | Not lent out today · all active listings | Not lent out today ([RULE-005](../rules.md#rule-005)) | Matches the brief's contrast between "available tools" (public) and "all tools with availability status" (signed in). |
 | What happens to overlapping pending requests when one is approved? | Declined automatically · left pending, approval blocked | Declined automatically ([RULE-010](../rules.md#rule-010)) | Nobody waits on a request that can't happen. |
 | What happens when a listing with requests or a loan is removed? | Hide and keep history · block removal · delete everything | Hide and keep history ([RULE-007](../rules.md#rule-007)) | Removal always works, including for moderation. History stays for auditing. |
+| What happens to an approved loan that hasn't started when its listing is removed? | Cancel it and notify the borrower · keep it | Cancel and notify ([RULE-007](../rules.md#rule-007)) | The tool is no longer offered, so the borrower should know right away. Chosen on 2026-10-30. |
 
 Proposed during planning and accepted together with the four choices above:
 
@@ -28,7 +29,7 @@ The exact list values and length limits in RULE-006 are a routine choice and may
 
 ## Consequences
 
-Each rule gets an example and a test ([index](../behaviors.md)). One gap is still open: what happens to an approved loan that hasn't started when its listing is removed. It's tracked in [current state](../current-state.md#blockers-and-unknowns).
+Each rule gets an example and a test ([index](../behaviors.md)).
 
 ## Supersession
 

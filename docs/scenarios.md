@@ -56,9 +56,9 @@ Then: Convex rejects it, and nothing is saved.
 
 ## Example for RULE-007
 
-Given: Bob has borrowed the drill from 2026-11-08 to 2026-11-12, and Carol has a pending request for 2026-11-20 to 2026-11-21.
+Given: Bob has borrowed the drill from 2026-11-08 to 2026-11-12. Carol has a pending request for 2026-11-20 to 2026-11-21. Dana's request for 2026-11-25 to 2026-11-26 is approved.
 When: Alice removes the drill.
-Then: the drill disappears from every list. Carol's request becomes `cancelled` and Carol is notified. Bob's loan stays, and he will be reminded if it becomes overdue.
+Then: the drill disappears from every list. Carol's request and Dana's loan become `cancelled`, and Carol and Dana are notified. Bob's loan stays, and he will be reminded if it becomes overdue.
 
 <a id="scenario-rule-008"></a>
 

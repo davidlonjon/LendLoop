@@ -61,7 +61,7 @@ Convex rejects anything else, whatever the form allows.
 
 ### RULE-007 — Removing a listing hides it and keeps its history
 
-A removed tool disappears from every tool list. Its pending requests become `cancelled`, and their borrowers are notified. A loan in progress stays tracked, reminders included, until it is returned. Nothing is deleted.
+A removed tool disappears from every tool list. Its pending requests, and its approved loans that have not started (start date after today), become `cancelled`, and their borrowers are notified. A loan in progress stays tracked, reminders included, until it is returned. Nothing is deleted.
 
 ## Requests and loans
 

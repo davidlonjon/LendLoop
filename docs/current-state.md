@@ -29,10 +29,6 @@ Build LendLoop as described in SPEC, starting with step 1 of the plan below.
 4. Importing workflows from the command line keeps their IDs, so the link to the error workflow survives.
 5. The error workflow runs only for automatic runs, not manual ones. Confirm this, and document how a reviewer can see it work.
 
-**Open question**
-
-- What happens to an approved loan that hasn't started when its listing is removed? [RULE-007](rules.md#rule-007) only covers pending requests and loans in progress. Proposal: cancel it and notify the borrower, like a pending request.
-
 **Possible snags (unverified)**
 
 - `create-next-app` may refuse a folder that isn't empty. If so, scaffold in a temporary folder and move the files in.
