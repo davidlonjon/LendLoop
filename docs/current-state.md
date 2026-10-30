@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-10-30. Phase: building. Steps 1 to 7 of the plan are done; step 8, the end-to-end browser check, is next.
+Updated: 2026-10-30. Phase: built. All 8 steps of the plan are done. Left for the owner: the items under "For the owner to review", including their own paragraph in the README's "How I used AI" and a judgment on the layout.
 
 ## Delivered
 
@@ -21,7 +21,7 @@ Updated: 2026-10-30. Phase: building. Steps 1 to 7 of the plan are done; step 8,
 
 ## Active objective and scope
 
-Build LendLoop as described in SPEC. Next is step 8 of the plan below. The owner is away; the work continues without their input, and choices made meanwhile are listed under "For the owner to review".
+LendLoop is built as described in SPEC. While the owner was away, the work went on without their input; the choices made meanwhile are listed under "For the owner to review". Whether to add a hosted demo is still open ([decision 0001](decisions/0001-run-everything-locally.md)).
 
 ## Blockers and unknowns
 
@@ -52,12 +52,14 @@ Build LendLoop as described in SPEC. Next is step 8 of the plan below. The owner
 Choices made while the owner was away, each reversible:
 
 - The seed script was written during step 5, because testing the reminders needed an overdue loan. It takes an optional `you` email that makes the reviewer a borrower, a lender and an overdue borrower in the demo.
-- Convex now waits 30 seconds for n8n instead of 10, and n8n's email retries before answering Convex wait 2 seconds instead of 5. Otherwise an email that succeeded on its last retry, after Convex had given up, would be sent twice.
+- n8n's webhook answers Convex as soon as the request is verified, before sending the email. Step 8 found that when the mail server was down, n8n kept Convex waiting past its timeout, Convex resent the event, and the email went out twice once the server returned. A 30-second timeout tried during step 5 only made that rarer, so it went back to 10 seconds. Trade-off: an email that fails after n8n's retries is reported (admin page and admin email) but not resent; Convex's retries now cover n8n being unreachable. Recorded in [decision 0005](decisions/0005-outbox-with-retries.md).
 - The failure key is `failure:<workflow ID>:<execution ID>:<day>`, so it stays unique if n8n's volume is reset and execution IDs restart.
 - The admin address for failure emails is `admin@lendloop.local`, written in the error workflow. Mailpit catches it like every other email.
 - The Convex address n8n calls, `http://host.docker.internal:3211`, is written in the workflows, since n8n blocks environment variables in expressions. Production would change it there.
 - The README's "How I used AI" is written in the owner's voice from what is known in the repository and this session. It ends with a visible placeholder, "[Owner: add what you reviewed and changed yourself.]", for the part only the owner can write; the SPEC item stays unchecked until then.
 - The README's production note lists changes the owner may want to reorder or trim.
+- SPEC's "Nice, minimal layout" is left unchecked for the owner to judge; screenshots of every page were taken in steps 3 and 8.
+- Delivery summaries on the admin page show dates as `2026-11-10`, while the rest of the app shows `Nov 10`. Cosmetic, left as is.
 
 ## Next concrete action
 
@@ -70,9 +72,22 @@ The build plan, in order:
 5. ~~docker-compose with n8n and Mailpit, and the three workflows. Settle items 3 to 5, then export the workflows and check the JSON.~~ Done 2026-10-30.
 6. ~~Bonus: automation activity on each loan, and the admin view of failed automations.~~ Done 2026-10-30.
 7. ~~Seed script (including an overdue loan), README, production note, "How I used AI".~~ Done 2026-10-30, except the owner's own paragraph in "How I used AI".
-8. Check every flow end to end in a browser, and record the evidence here.
+8. ~~Check every flow end to end in a browser, and record the evidence here.~~ Done 2026-10-30.
 
 ## Verification evidence
+
+Step 8, on 2026-10-30, in Chromium (Playwright) against `npm run dev`, the local Convex deployment, and n8n and Mailpit in docker-compose, signed in as Alice, Bob, Carol and Dana (admin), after the seed:
+
+- Signed out: the home page lists the seeded tools available today, and hides the overdue ladder and the camping stove lent out now.
+- Alice listed a tool; Bob requested it, and n8n emailed Alice ("A neighbor asked to borrow…", no borrower named). Alice approved, n8n emailed Bob, and the loan showed its activity lines. Bob cancelled the approved loan before its start, and n8n emailed Alice.
+- Carol requested a tool for today; Alice approved and marked it returned, and n8n emailed Carol.
+- Bob's seeded overdue wheelbarrow showed Overdue and "Overdue reminder sent … ago" from that morning's reminder run.
+- Inbox down: Carol's request was delivered to n8n on the first attempt; the email failed and the admin page showed the failed n8n run; no copy was sent after the inbox returned.
+- n8n down: Bob's request showed on the admin page as "Retrying" with "Connection refused"; after n8n restarted, a retry delivered it, the entry left the list, and Chloé received exactly one email.
+- 31 of 31 checks passed, with no console errors from the app. An earlier run of the same flows, before the webhook change, found the duplicate email described under "For the owner to review".
+- After the change: `npm test` (74 tests), `npm run typecheck`, `npm run lint`, `npm run build`, `node scripts/check-docs.ts` and `node scripts/check-workflows.ts` pass.
+
+Not exercised: a run of the reminder workflow started by hand in the n8n editor (the scheduled path was tested instead), the error page shown when a query fails, and a fresh setup from the README on another machine.
 
 Step 6, on 2026-10-30:
 
@@ -85,10 +100,10 @@ Step 5, on 2026-10-30, with `docker compose up -d` (n8n 2.45.7, Mailpit 1.32.0),
 - Webhook: an unsigned and a forged request got 401, and no email was sent. A correctly signed request got 200 and the recipient's email reached Mailpit. A 10-minute-old but correctly signed request got 401. A pretty-printed body with accented letters, signed over its exact bytes, was accepted.
 - Full path: Bob requested Ana's hedge trimmer through Convex. Convex delivered on the first attempt, Ana's email reached Mailpit, and n8n's signed write-back was recorded in Convex against Bob's request.
 - Error workflow: a write-back that Convex refused (400, made-up event ID) failed the run after 3 tries; the error workflow recorded the failure in Convex and emailed the admin. Before the error workflow was published, n8n refused to run it.
-- Failure and recovery: with Mailpit stopped, Bob requested Chloé's stand mixer. Each n8n run failed and its failure was recorded in Convex, while Convex retried. With Mailpit back, the third attempt was delivered and Chloé's email arrived.
+- Failure and recovery: with Mailpit stopped, Bob requested Chloé's stand mixer. Each n8n run failed and its failure was recorded in Convex, while Convex retried. With Mailpit back, the third attempt was delivered and Chloé's email arrived. (That design changed in step 8: n8n now accepts the event before sending the email, so an inbox outage no longer makes Convex retry.)
 - Reminders: after `npx convex run seed:run '{"you": "bob+clerk_test@example.com"}'`, the reminder workflow ran on a temporary every-minute schedule. The first run emailed Ben and Bob about their overdue loans and wrote back both reminders; the next run, a minute later, sent nothing. The 08:00 schedule was then restored.
 - `n8n export:workflow` from the running instance matched the repository files (nodes, credential references, connections, settings), with no pinned data, and passed `check-workflows` with the real `.env` values.
-- After raising Convex's timeout to 30 seconds and shortening n8n's email retries: with Mailpit stopped, n8n answered Convex with HTTP 500 within the timeout, and Convex scheduled its next attempt.
+- After raising Convex's timeout to 30 seconds and shortening n8n's email retries: with Mailpit stopped, n8n answered Convex with HTTP 500 within the timeout, and Convex scheduled its next attempt. (Replaced in step 8: n8n now answers before sending the email.)
 - `npm test` passes 72 tests (3 new, for the seed); `node scripts/check-workflows.ts` passes, and its 5 tests pass.
 
 Step 4, on 2026-10-30:

@@ -47,7 +47,7 @@ Automation with n8n
 - [x] Secrets in environment variables and n8n credentials, never in code or exported workflow JSON
 - [x] Idempotent write-backs: retries create no duplicate records or reminders ([RULE-017](docs/rules.md#rule-017))
 - [x] Retries and an error workflow, so failed runs are visible and never fail silently ([RULE-018](docs/rules.md#rule-018))
-- [ ] Bonus: recent automation activity on each loan, e.g. "Reminder sent 2 days ago"
+- [x] Bonus: recent automation activity on each loan, e.g. "Reminder sent 2 days ago"
 
 Deliverables
 
@@ -59,7 +59,7 @@ Deliverables
 Added by the owner (2026-10-30)
 
 - [x] Tests for every rule in the [behavior index](docs/behaviors.md)
-- [ ] An admin view of failed automations
+- [x] An admin view of failed automations
 - [x] A seed script with demo data, including an overdue loan (the request form can't create one)
 - [ ] A "How I used AI" section in the README
 

@@ -13,7 +13,7 @@ LendLoop is a neighborhood tool-lending board. Neighbors list tools they are wil
 
 Every rule is enforced in Convex, with a stable ID, an example and tests: see the [rule index](docs/behaviors.md).
 
-> **Status:** built; the final end-to-end check in a browser is in progress. See [current state](docs/current-state.md).
+> **Status:** built, and checked end to end in a browser on 2026-10-30. The evidence and the remaining limits are in [current state](docs/current-state.md).
 
 ## Setup
 
@@ -149,7 +149,7 @@ The three workflows in `n8n/workflows`:
 
 | Workflow | Runs | Does |
 |---|---|---|
-| LendLoop: Request notification | When Convex calls its webhook | Checks the signature and age, emails the recipient, answers Convex, then writes back the event ID |
+| LendLoop: Request notification | When Convex calls its webhook | Checks the signature and age, answers Convex, emails the recipient, then writes back the event ID |
 | LendLoop: Overdue reminders | Daily at 08:00 UTC | Fetches the overdue list, emails each borrower, writes back `reminder:<loanId>:<day>` |
 | LendLoop: Error handler | When either of the others fails | Records the failure in Convex and emails `admin@lendloop.local` |
 
@@ -157,7 +157,12 @@ Secrets live only in n8n's credential store; the workflows reference credentials
 
 In the app, each loan shows its recent automation activity, such as "Overdue reminder sent 2 days ago". Admins see failed automations on the Admin page: deliveries to n8n that failed or are being retried, and n8n runs reported by the error workflow.
 
-**Seeing it work.** Request a tool: the lender's email appears in Mailpit within seconds. To send reminders without waiting for 08:00, open "LendLoop: Overdue reminders" in the n8n editor and run it; the demo data's overdue loan gets one, and a second run the same day sends nothing new. To see a failure, stop the inbox with `docker compose stop mailpit` and request a tool: each n8n run fails, the error handler records it, and the Admin page lists the failed runs and the delivery as "Retrying". Start the inbox again within about 35 minutes (`docker compose start mailpit`) and a retry delivers the email. Runs started by hand from the editor never call the error handler; that is how n8n works.
+**Seeing it work.** Request a tool: the lender's email appears in Mailpit within seconds. To send reminders without waiting for 08:00, open "LendLoop: Overdue reminders" in the n8n editor and run it; the demo data's overdue loan gets one, and a second run the same day sends nothing new. There are two ways to see failures handled:
+
+- **n8n down.** Run `docker compose stop n8n` and request a tool. The Admin page shows the delivery as "Retrying" with its last error. Start n8n again within about 35 minutes (`docker compose start n8n`) and a retry delivers the email, once.
+- **Inbox down.** Run `docker compose stop mailpit` and request a tool. n8n accepts the event, but the email fails after its retries, and the Admin page shows the failed n8n run. That email is not resent later; the failure is the record. Start the inbox again with `docker compose start mailpit`.
+
+Runs started by hand from the n8n editor never call the error handler; that is how n8n works.
 
 Delivery is at least once. If n8n sends an email but every retry of its write-back fails, a rerun that day can send a second reminder ([decision 0006](docs/decisions/0006-idempotency-keys.md)).
 

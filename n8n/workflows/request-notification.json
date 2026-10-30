@@ -129,12 +129,28 @@
       }
     },
     {
+      "id": "15f466e0-dbe6-585e-a3b3-c31bde23d2e7",
+      "name": "Accept: 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1100,
+        200
+      ],
+      "parameters": {
+        "respondWith": "noData",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
       "id": "2a1a3b70-df8a-526b-87fa-bf3bd909cfa4",
       "name": "Write the email",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1100,
+        1320,
         200
       ],
       "parameters": {
@@ -148,7 +164,7 @@
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
       "position": [
-        1320,
+        1540,
         200
       ],
       "parameters": {
@@ -169,23 +185,7 @@
       },
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 2000
-    },
-    {
-      "id": "15f466e0-dbe6-585e-a3b3-c31bde23d2e7",
-      "name": "Accept: 200",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.4,
-      "position": [
-        1540,
-        200
-      ],
-      "parameters": {
-        "respondWith": "noData",
-        "options": {
-          "responseCode": 200
-        }
-      }
+      "waitBetweenTries": 5000
     },
     {
       "id": "2288518b-cfcd-58a7-aab2-b969fd6ed3f3",
@@ -311,7 +311,7 @@
       "main": [
         [
           {
-            "node": "Write the email",
+            "node": "Accept: 200",
             "type": "main",
             "index": 0
           }
@@ -319,6 +319,17 @@
         [
           {
             "node": "Reject: 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accept: 200": {
+      "main": [
+        [
+          {
+            "node": "Write the email",
             "type": "main",
             "index": 0
           }
@@ -337,17 +348,6 @@
       ]
     },
     "Send the email": {
-      "main": [
-        [
-          {
-            "node": "Accept: 200",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Accept: 200": {
       "main": [
         [
           {

@@ -106,8 +106,8 @@ No view shows another user's email, except to admins in `admin.listLenders`.
 **Request notification ([RULE-014](rules.md#rule-014))**
 
 1. As built: a mutation changes a request and, in the same transaction, calls `notify` (`convex/lib/loans.ts`). It inserts an outbox row with only the fields in [RULE-015](rules.md#rule-015), for the recipient [RULE-014](rules.md#rule-014) names, and schedules its delivery ([decision 0005](decisions/0005-outbox-with-retries.md)).
-2. As built: the `outbox.deliver` action posts `{ eventId, type, recipientEmail, recipientFirstName, toolName, startDate, endDate, status }` to `N8N_WEBHOOK_URL`, signed with `CONVEX_TO_N8N_SECRET` ([decision 0004](decisions/0004-signed-requests-between-convex-and-n8n.md)). The event ID is the outbox row's ID, the same on every attempt. A network error, a timeout after 10 seconds or a non-2xx answer counts as a failure: `outbox.recordAttempt` stores the error and schedules the next attempt after 10 s, 1 min, 5 min, then 30 min. After the fifth failure the row is `failed`.
-3. As built: the n8n workflow checks the signature and age, emails the recipient, answers 200, then writes back `{ key: eventId, kind: "notification" }`. If the email still fails after its retries, n8n answers HTTP 500 and Convex retries.
+2. As built: the `outbox.deliver` action posts `{ eventId, type, recipientEmail, recipientFirstName, toolName, startDate, endDate, status }` to `N8N_WEBHOOK_URL`, signed with `CONVEX_TO_N8N_SECRET` ([decision 0004](decisions/0004-signed-requests-between-convex-and-n8n.md)). The event ID is the outbox row's ID, the same on every attempt. A network error, no answer within 10 seconds or a non-2xx answer counts as a failure: `outbox.recordAttempt` stores the error and schedules the next attempt after 10 s, 1 min, 5 min, then 30 min. After the fifth failure the row is `failed`.
+3. As built: the n8n workflow checks the signature and age and answers 200 at once, then emails the recipient and writes back `{ key: eventId, kind: "notification" }`. From then on the email is n8n's job: if it still fails after its retries, the error workflow reports the run. Convex retries only when n8n can't be reached or refuses the request, so a slow mail server can't make Convex send an event twice.
 
 **Overdue reminders ([RULE-013](rules.md#rule-013), [RULE-017](rules.md#rule-017))**
 
@@ -131,13 +131,13 @@ The JSON in `n8n/workflows` is the source of truth. Each node and credential has
 
 | Workflow (ID) | Nodes, in order |
 |---|---|
-| Request notification (`llRequestNotify1`) | Webhook (raw body kept) → Extract From File (raw body as text) → Crypto HMAC with the "Convex to n8n" credential → Code (constant-time comparison, 5-minute window, parse the verified text) → If valid: Code (write the email) → Send Email → Respond 200 → Code (write-back body) → Crypto HMAC with the "n8n to Convex" credential → HTTP Request to Convex. If not: Respond 401. |
+| Request notification (`llRequestNotify1`) | Webhook (raw body kept) → Extract From File (raw body as text) → Crypto HMAC with the "Convex to n8n" credential → Code (constant-time comparison, 5-minute window, parse the verified text) → If valid: Respond 200 → Code (write the email) → Send Email → Code (write-back body) → Crypto HMAC with the "n8n to Convex" credential → HTTP Request to Convex. If not: Respond 401. |
 | Overdue reminders (`llOverdueRemind1`) | Schedule (08:00 UTC) → Code (timestamp) → Crypto HMAC → HTTP GET overdue list (one item per loan) → Code (write the reminder) → Send Email → Code (write-back body) → Crypto HMAC → HTTP Request to Convex |
 | Error handler (`llErrorHandler01`) | Error Trigger → Code (describe the failure) → Crypto HMAC → HTTP Request to Convex (continues on failure) → Send Email to the admin |
 
 - **Signing in n8n.** The Crypto node (version 2) reads its HMAC secret from a `crypto` credential, so no secret appears in a workflow. It hashes a string, so the webhook's raw body is first turned back into text with Extract From File; the signature then covers the exact bytes Convex sent. Outgoing bodies are built as strings, signed, and sent unchanged with the HTTP Request node's raw body option.
 - **Credentials.** `n8n/start.sh` builds three credentials at every start: the two signing secrets from the container's environment (read from `.env`), and the Mailpit SMTP settings. n8n encrypts them on import. The script unsets the secrets before starting n8n, and `N8N_BLOCK_ENV_ACCESS_IN_NODE` stays on.
-- **Retries.** Every HTTP Request and Send Email node retries 3 times. Before n8n answers Convex, the email waits 2 seconds between tries, so n8n answers well within Convex's 30-second timeout.
+- **Retries.** Every HTTP Request and Send Email node retries 3 times, 5 seconds apart. A run that still fails goes to the error workflow.
 - **Kept data.** `EXECUTIONS_DATA_SAVE_ON_SUCCESS=none`, and each workflow's settings say the same, so successful runs leave no personal data in n8n ([RULE-015](rules.md#rule-015)). Failed runs are kept for debugging.
 - **Check.** `node scripts/check-workflows.ts` checks the JSON for secrets, pinned data, credential references and these settings.
 

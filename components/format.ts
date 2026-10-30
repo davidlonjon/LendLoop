@@ -33,7 +33,7 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["minute", 60_000],
 ];
 
-/** "2 days ago", "yesterday", "5 minutes ago", or "just now". */
+/** "2 days ago", "yesterday", "in 5 minutes", "just now" or "in under a minute". */
 export function timeAgo(at: number, now = Date.now()) {
   const elapsed = now - at;
   for (const [unit, ms] of UNITS) {
@@ -41,7 +41,7 @@ export function timeAgo(at: number, now = Date.now()) {
       return relative.format(-Math.round(elapsed / ms), unit);
     }
   }
-  return "just now";
+  return elapsed >= 0 ? "just now" : "in under a minute";
 }
 
 /** The message Convex refused with, or a generic one for anything unexpected. */
