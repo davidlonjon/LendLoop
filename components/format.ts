@@ -1,0 +1,43 @@
+import { ConvexError } from "convex/values";
+import type { BadgeTone } from "./ui";
+
+const sameYear = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+const otherYear = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** "Nov 15", or "Jan 3, 2027" outside the current year. Dates are UTC days. */
+export function formatDate(day: string) {
+  const date = new Date(`${day}T00:00:00Z`);
+  const format = date.getUTCFullYear() === new Date().getUTCFullYear() ? sameYear : otherYear;
+  return format.format(date);
+}
+
+export function formatRange(range: { startDate: string; endDate: string }) {
+  return range.startDate === range.endDate
+    ? formatDate(range.startDate)
+    : `${formatDate(range.startDate)} – ${formatDate(range.endDate)}`;
+}
+
+/** The message Convex refused with, or a generic one for anything unexpected. */
+export function errorMessage(error: unknown) {
+  if (error instanceof ConvexError && typeof error.data === "string") {
+    return error.data;
+  }
+  return "Something went wrong. Please try again.";
+}
+
+export const statusLabels = {
+  pending: { label: "Pending", tone: "amber" },
+  approved: { label: "Approved", tone: "green" },
+  declined: { label: "Declined", tone: "neutral" },
+  cancelled: { label: "Cancelled", tone: "neutral" },
+  returned: { label: "Returned", tone: "blue" },
+} as const satisfies Record<string, { label: string; tone: BadgeTone }>;

@@ -1,9 +1,22 @@
-import { clerkMiddleware } from "@clerk/nextjs/server";
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+
+const isSignedInPage = createRouteMatcher([
+  "/tools(.*)",
+  "/listings(.*)",
+  "/requests(.*)",
+  "/incoming(.*)",
+  "/admin(.*)",
+]);
 
 // Next.js 16 calls this file "proxy" (it was "middleware" before). Clerk reads
-// the session here so pages and server components know who is signed in.
-// Access rules are not enforced here but in Convex (RULE-001).
-export default clerkMiddleware();
+// the session here so pages know who is signed in, and sends signed-out
+// visitors of signed-in pages to sign in. That is for convenience only: the
+// rules are enforced in Convex (RULE-001).
+export default clerkMiddleware(async (auth, request) => {
+  if (isSignedInPage(request)) {
+    await auth.protect();
+  }
+});
 
 export const config = {
   matcher: [

@@ -1,0 +1,97 @@
+"use client";
+
+import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import { useState } from "react";
+import { api } from "@/convex/_generated/api";
+import { formatRange } from "./format";
+import { RemoveListingButton } from "./RemoveListingButton";
+import { ToolForm } from "./ToolForm";
+import { Badge, Button, Card, Empty, Loading, PageHeader } from "./ui";
+
+type Listing = FunctionReturnType<typeof api.tools.listMine>[number];
+
+export function MyListings() {
+  const listings = useQuery(api.tools.listMine, {});
+  const create = useMutation(api.tools.create);
+  const [adding, setAdding] = useState(false);
+
+  return (
+    <>
+      <PageHeader title="My listings">
+        {!adding && <Button onClick={() => setAdding(true)}>List a tool</Button>}
+      </PageHeader>
+      {adding && (
+        <Card className="mb-6">
+          <h2 className="mb-3 font-semibold">List a tool</h2>
+          <ToolForm submitLabel="List it" onSubmit={create} onCancel={() => setAdding(false)} />
+        </Card>
+      )}
+      {listings === undefined ? (
+        <Loading />
+      ) : listings.length === 0 ? (
+        <Empty>You haven&apos;t listed any tools yet.</Empty>
+      ) : (
+        <ul className="grid gap-3">
+          {listings.map((listing) => (
+            <li key={listing._id}>
+              <ListingCard listing={listing} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function ListingCard({ listing }: { listing: Listing }) {
+  const update = useMutation(api.tools.update);
+  const [editing, setEditing] = useState(false);
+
+  if (editing) {
+    return (
+      <Card>
+        <ToolForm
+          initial={{
+            name: listing.name,
+            category: listing.category,
+            condition: listing.condition,
+            description: listing.description,
+          }}
+          submitLabel="Save changes"
+          onSubmit={(fields) => update({ toolId: listing._id, ...fields })}
+          onCancel={() => setEditing(false)}
+        />
+      </Card>
+    );
+  }
+  return (
+    <Card className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="font-semibold">{listing.name}</h2>
+          {listing.availableToday ? (
+            <Badge tone="green">Available today</Badge>
+          ) : (
+            <Badge tone="amber">Lent out</Badge>
+          )}
+        </div>
+        <p className="mt-0.5 text-sm text-stone-500">
+          {listing.category} · {listing.condition}
+        </p>
+        <p className="mt-2 text-sm text-stone-700">{listing.description}</p>
+        {listing.booked.length > 0 && (
+          <p className="mt-2 text-sm text-stone-600">
+            Booked: {listing.booked.map(formatRange).join(", ")}
+          </p>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" onClick={() => setEditing(true)}>
+          Edit
+        </Button>
+        <RemoveListingButton toolId={listing._id} />
+      </div>
+    </Card>
+  );
+}

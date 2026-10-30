@@ -1,0 +1,158 @@
+"use client";
+
+import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import Link from "next/link";
+import { useState, type FormEvent } from "react";
+import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
+import { todayUtc } from "@/convex/lib/dates";
+import { CATEGORIES, type Category } from "@/convex/lib/model";
+import { formatRange } from "./format";
+import { RemoveListingButton } from "./RemoveListingButton";
+import { useMe } from "./SignedInGate";
+import { Badge, Button, Card, Empty, ErrorText, Field, inputStyles, Loading, PageHeader } from "./ui";
+import { useRunner } from "./useRunner";
+
+type Tool = FunctionReturnType<typeof api.tools.listAll>[number];
+
+export function AllTools() {
+  const me = useMe();
+  const [category, setCategory] = useState<Category | "">("");
+  const tools = useQuery(api.tools.listAll, category ? { category } : {});
+
+  return (
+    <>
+      <PageHeader title="All tools">
+        <label className="flex items-center gap-2 text-sm text-stone-600">
+          Category
+          <select
+            className={`${inputStyles} w-auto`}
+            value={category}
+            onChange={(e) => setCategory(e.target.value as Category | "")}
+          >
+            <option value="">All categories</option>
+            {CATEGORIES.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
+      </PageHeader>
+      {tools === undefined ? (
+        <Loading />
+      ) : tools.length === 0 ? (
+        <Empty>{category ? `No tools in ${category} yet.` : "No tools are listed yet."}</Empty>
+      ) : (
+        <ul className="grid gap-3 md:grid-cols-2">
+          {tools.map((tool) => (
+            <li key={tool._id}>
+              <ToolCard tool={tool} isAdmin={me.role === "admin"} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function ToolCard({ tool, isAdmin }: { tool: Tool; isAdmin: boolean }) {
+  const [requesting, setRequesting] = useState(false);
+  return (
+    <Card className="flex h-full flex-col gap-3">
+      <div>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="font-semibold">{tool.name}</h2>
+          {tool.availableToday ? (
+            <Badge tone="green">Available today</Badge>
+          ) : (
+            <Badge tone="amber">Lent out</Badge>
+          )}
+        </div>
+        <p className="mt-0.5 text-sm text-stone-500">
+          {tool.category} · {tool.condition}
+        </p>
+        <p className="mt-2 text-sm text-stone-700">{tool.description}</p>
+      </div>
+      <p className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
+        {tool.isMine ? "Your listing" : `Lent by ${tool.ownerFirstName ?? "a neighbor"}`}
+        {tool.ownerTrustedLender && <Badge tone="blue">Trusted Lender</Badge>}
+      </p>
+      {tool.booked.length > 0 && (
+        <p className="text-sm text-stone-600">Booked: {tool.booked.map(formatRange).join(", ")}</p>
+      )}
+      <div className="mt-auto flex flex-wrap gap-2">
+        {!tool.isMine &&
+          (requesting ? (
+            <RequestForm toolId={tool._id} onClose={() => setRequesting(false)} />
+          ) : (
+            <Button onClick={() => setRequesting(true)}>Request to borrow</Button>
+          ))}
+        {isAdmin && !tool.isMine && <RemoveListingButton toolId={tool._id} label="Remove (admin)" />}
+      </div>
+    </Card>
+  );
+}
+
+function RequestForm({ toolId, onClose }: { toolId: Id<"tools">; onClose: () => void }) {
+  const request = useMutation(api.loans.request);
+  const today = todayUtc();
+  const [startDate, setStartDate] = useState(today);
+  const [endDate, setEndDate] = useState(today);
+  const [sent, setSent] = useState(false);
+  const { run, pending, error } = useRunner();
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (await run(() => request({ toolId, startDate, endDate }))) {
+      setSent(true);
+    }
+  }
+
+  if (sent) {
+    return (
+      <p className="text-sm text-emerald-800">
+        Request sent. Follow it in{" "}
+        <Link href="/requests" className="underline">
+          My requests
+        </Link>
+        .
+      </p>
+    );
+  }
+  return (
+    <form onSubmit={submit} className="flex w-full flex-wrap items-end gap-2">
+      <Field label="From">
+        <input
+          type="date"
+          className={inputStyles}
+          min={today}
+          value={startDate}
+          required
+          onChange={(e) => {
+            setStartDate(e.target.value);
+            if (endDate < e.target.value) setEndDate(e.target.value);
+          }}
+        />
+      </Field>
+      <Field label="To">
+        <input
+          type="date"
+          className={inputStyles}
+          min={startDate}
+          value={endDate}
+          required
+          onChange={(e) => setEndDate(e.target.value)}
+        />
+      </Field>
+      <Button type="submit" disabled={pending}>
+        Send request
+      </Button>
+      <Button variant="secondary" onClick={onClose}>
+        Cancel
+      </Button>
+      <div className="w-full">
+        <ErrorText>{error}</ErrorText>
+      </div>
+    </form>
+  );
+}

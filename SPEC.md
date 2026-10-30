@@ -20,24 +20,24 @@ Requirements from the brief:
 Public page
 
 - [x] Name LendLoop and a short tagline
-- [ ] Read-only list of available tools from Convex, name and category only, no owner details ([RULE-005](docs/rules.md#rule-005))
+- [x] Read-only list of available tools from Convex, name and category only, no owner details ([RULE-005](docs/rules.md#rule-005))
 - [x] "Sign in to lend or borrow" button wired to Clerk
 
 Signed-in users
 
-- [ ] List a tool: name, category, condition, short description ([RULE-006](docs/rules.md#rule-006))
-- [ ] Edit and delete their own listings ([RULE-004](docs/rules.md#rule-004), [RULE-007](docs/rules.md#rule-007))
-- [ ] Request to borrow a tool for a date range ([RULE-009](docs/rules.md#rule-009))
-- [ ] Approve or decline requests on their own tools ([RULE-010](docs/rules.md#rule-010))
-- [ ] Mark a loan as returned ([RULE-012](docs/rules.md#rule-012))
-- [ ] All tools with availability status, filterable by category
-- [ ] "My listings", "My requests" and "Incoming requests" views
+- [x] List a tool: name, category, condition, short description ([RULE-006](docs/rules.md#rule-006))
+- [x] Edit and delete their own listings ([RULE-004](docs/rules.md#rule-004), [RULE-007](docs/rules.md#rule-007))
+- [x] Request to borrow a tool for a date range ([RULE-009](docs/rules.md#rule-009))
+- [x] Approve or decline requests on their own tools ([RULE-010](docs/rules.md#rule-010))
+- [x] Mark a loan as returned ([RULE-012](docs/rules.md#rule-012))
+- [x] All tools with availability status, filterable by category
+- [x] "My listings", "My requests" and "Incoming requests" views
 - [ ] Nice, minimal layout
 
 Roles, enforced in Convex functions and not only in the UI
 
-- [ ] admin: remove any listing, view all loans, mark a lender as Trusted Lender ([RULE-003](docs/rules.md#rule-003))
-- [ ] user: create, edit and delete only their own listings; act only on requests for their own tools or their own borrowing ([RULE-004](docs/rules.md#rule-004))
+- [x] admin: remove any listing, view all loans, mark a lender as Trusted Lender ([RULE-003](docs/rules.md#rule-003))
+- [x] user: create, edit and delete only their own listings; act only on requests for their own tools or their own borrowing ([RULE-004](docs/rules.md#rule-004))
 
 Automation with n8n
 

@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-10-30. Phase: building. Steps 1 and 2 of the plan are done.
+Updated: 2026-10-30. Phase: building. Steps 1 to 3 of the plan are done.
 
 ## Delivered
 
@@ -10,13 +10,14 @@ Updated: 2026-10-30. Phase: building. Steps 1 and 2 of the plan are done.
 - The design ([architecture](architecture.md)) and eight decision records ([decisions](decisions/README.md)), with [decision 0003](decisions/0003-roles-live-in-convex.md) accepted after step 2.
 - The documentation checker, ported from Python to TypeScript, with tests.
 - Step 1: a Next.js app with Clerk sign-in and a local Convex deployment. Each user's Convex record is created on their first signed-in visit from the Clerk session token, and an operator grants or removes admin from the command line. The home page shows the name, the tagline and the sign-in button.
-- Step 2: listings, requests and loans as Convex functions, and the admin's three powers ([architecture](architecture.md#convex-functions-as-built)). Every request change records its notification in the outbox, in the same transaction; nothing sends them yet. There are no pages for any of this yet.
+- Step 2: listings, requests and loans as Convex functions, and the admin's three powers ([architecture](architecture.md#convex-functions-as-built)). Every request change records its notification in the outbox, in the same transaction; nothing sends them yet.
+- Step 3: the pages ([architecture](architecture.md#pages-as-built)). The public page lists the tools available today; signed-in users get All tools, My listings, My requests and Incoming requests, and admins an Admin page.
 - Tests for [RULE-001](rules.md#rule-001) to [RULE-015](rules.md#rule-015), linked from the [index](behaviors.md). For RULE-013 to RULE-015, the parts that involve n8n arrive in step 4.
 - Three rules were settled by the owner during step 2 and recorded in [decision 0007](decisions/0007-rules-for-gaps-in-the-brief.md): an overdue tool stays lent out until returned ([RULE-005](rules.md#rule-005)), approval is refused once the start date has passed ([RULE-010](rules.md#rule-010)), and a loan can't be marked returned before it starts ([RULE-012](rules.md#rule-012)).
 
 ## Active objective and scope
 
-Build LendLoop as described in SPEC. Next is step 3 of the plan below.
+Build LendLoop as described in SPEC. Next is step 4 of the plan below.
 
 ## Blockers and unknowns
 
@@ -34,7 +35,8 @@ Build LendLoop as described in SPEC. Next is step 3 of the plan below.
 **Known quirks**
 
 - `next dev` (Next.js 16.4) appends its own block to `AGENTS.md`. `agentRules: false` in `next.config.ts` turns that off.
-- Clerk asks for an email code when someone signs in from a new device. Test addresses containing `+clerk_test` accept the code `424242`. The owner's Clerk app has two such test users, `alice+clerk_test@example.com` and `dana+clerk_test@example.com`, created on 2026-10-30. Their password is not stored anywhere in the repository.
+- Clerk asks for an email code when someone signs in from a new device. Test addresses containing `+clerk_test` accept the code `424242`. The owner's Clerk app has four such test users, created on 2026-10-30: `alice`, `bob`, `carol` and `dana`, each `+clerk_test@example.com`. Their password is not stored anywhere in the repository.
+- In automated browser runs, a sign-in sometimes takes more than 20 seconds, with ClerkJS logging "needs_client_trust not supported yet" during the new-device step. The session still completes. Seen once in five sign-ins on 2026-10-30.
 - The local Convex backend listens on all interfaces, so on a shared network other machines can reach its public functions. Fine for local development; the production note should cover it.
 
 ## Next concrete action
@@ -43,7 +45,7 @@ The build plan, in order:
 
 1. ~~Set up Next.js, the local Convex deployment and Clerk. Sign-in works, users are created on their first visit, and the first admin is granted from the command line. Settle items 1 and 2 above.~~ Done 2026-10-30.
 2. ~~Listings and requests, with every rule enforced in Convex, and tests linked from the [index](behaviors.md). Includes the admin's Trusted Lender mark.~~ Done 2026-10-30.
-3. Pages: public, all tools, my listings, my requests, incoming requests, admin.
+3. ~~Pages: public, all tools, my listings, my requests, incoming requests, admin.~~ Done 2026-10-30.
 4. Signing helpers, the outbox and the HTTP endpoints, with tests.
 5. docker-compose with n8n and Mailpit, and the three workflows. Settle items 3 to 5, then export the workflows and check the JSON.
 6. Bonus: automation activity on each loan, and the admin view of failed automations.
@@ -51,6 +53,19 @@ The build plan, in order:
 8. Check every flow end to end in a browser, and record the evidence here.
 
 ## Verification evidence
+
+Step 3, on 2026-10-30, in Chromium (Playwright) against `npm run dev` and the local Convex deployment, signed in as Alice, Bob, Carol and Dana (admin):
+
+- Signed out: the home page shows the tagline and the available tools; opening `/tools` redirects to Clerk's sign-in page.
+- Alice listed a drill and edited its condition. Carol listed a tent. Bob filtered All tools by category, then requested the drill from today, the tent and a hedge trimmer.
+- Carol's request overlapping Bob's pending one went through; her request overlapping an approved loan showed Convex's refusal message on the card.
+- Alice approved Bob's drill request: Carol's overlapping request moved to Past as Declined, and the drill left the public list. Alice marked it returned, and it came back. The hedge trimmer loan, which starts later, offered no Mark returned button.
+- Bob cancelled a pending request. Alice declined a request for a rake, and Bob saw it declined. Alice removed the rake from My listings, after the confirmation.
+- Dana marked Alice as Trusted Lender (the badge appeared on Alice's tools), saw both loans in All loans with first names only, and removed Carol's tent from All tools; Bob's tent request became Cancelled. Bob has no Admin link, and `/admin` tells him it is for admins.
+- At 390 px wide, All tools has no sideways scrolling.
+- 45 of 46 checks passed. The failure was a sign-in that exceeded the script's 20-second wait (see Known quirks); the flows after it ran signed in and passed.
+- `npm test` (53 tests), `npm run typecheck`, `npm run lint`, `npm run build` and `node scripts/check-docs.ts` pass.
+- Not exercised: the error page shown when a query fails.
 
 Step 2, on 2026-10-30:
 

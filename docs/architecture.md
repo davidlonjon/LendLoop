@@ -1,6 +1,6 @@
 # Architecture
 
-Status: partly built. Identity, listings and requests are as built (steps 1 and 2 of the plan); pages and the n8n integration are proposed. Sections move to "as built" as the code lands. Reasons for the main choices are in the [decision records](decisions/README.md), and exact behavior is in [rules](rules.md).
+Status: partly built. Identity, listings, requests and the pages are as built (steps 1 to 3 of the plan); the n8n integration is proposed. Sections move to "as built" as the code lands. Reasons for the main choices are in the [decision records](decisions/README.md), and exact behavior is in [rules](rules.md).
 
 ## Stack
 
@@ -11,7 +11,7 @@ Pinned to exact versions in `package.json` (current on 2026-10-30):
 - `convex` 1.48.0
 - Vitest 5.0.5 with `convex-test` 0.0.66 for tests
 
-Proposed for later steps: shadcn/ui, n8n 2.x (Docker image `n8nio/n8n`) and Mailpit.
+Proposed for later steps: n8n 2.x (Docker image `n8nio/n8n`) and Mailpit. shadcn/ui was considered for the pages and not used: they need a handful of small components, written with Tailwind in `components/ui.tsx`.
 
 Many tutorials describe older versions. Next.js 16 uses `proxy.ts` where older versions used `middleware.ts`, and n8n 2 blocks environment variables in Code nodes by default. The Next.js docs for the installed version ship in `node_modules/next/dist/docs/`.
 
@@ -45,6 +45,21 @@ flowchart LR
 6. An operator grants or removes admin with `npx convex run users:setRole`, an internal function the browser cannot call ([RULE-002](rules.md#rule-002)).
 
 `proxy.ts` runs Clerk's middleware so pages know who is signed in. It enforces nothing: every rule is in Convex.
+
+## Pages (as built)
+
+| Path | Page | Calls |
+|---|---|---|
+| `/` | Name, tagline, sign-in button, and the tools available today | `tools.listPublic` |
+| `/tools` | All tools with availability and a category filter; request form; Remove for admins | `tools.listAll`, `loans.request`, `tools.remove` |
+| `/listings` | My listings: list, edit and remove tools | `tools.listMine`, `tools.create`, `tools.update`, `tools.remove` |
+| `/requests` | My requests, grouped by status, with Cancel when allowed | `loans.listMine`, `loans.cancel` |
+| `/incoming` | Incoming requests: Approve, Decline, Mark returned | `loans.listIncoming`, `loans.approve`, `loans.decline`, `loans.markReturned` |
+| `/admin` | Lenders with the Trusted Lender mark, and all loans | `admin.listLenders`, `admin.setTrustedLender`, `admin.listLoans` |
+
+- The signed-in pages live in the `app/(signed-in)` route group. `proxy.ts` sends signed-out visitors to Clerk's sign-in page, and `SignedInGate` renders a page only once Convex has the Clerk token and the user's record exists, so its queries don't fail while a first visit is being set up.
+- Pages show a button only when the rule allows it (no Approve after the start date, no Mark returned before it), but Convex checks again and the page shows its refusal message. The Admin link appears only for admins, and the admin page shows nothing to users.
+- `app/(signed-in)/error.tsx` catches a failed query and offers to try again.
 
 ## Convex functions (as built)
 
