@@ -1,0 +1,157 @@
+# Rules
+
+The exact behavior LendLoop enforces. Each rule has a stable ID, an example in [scenarios](scenarios.md) and, once built, a test listed in the [index](behaviors.md). The brief sets most of them; [decision 0007](decisions/0007-rules-for-gaps-in-the-brief.md) explains the rules that fill its gaps. How a rule is implemented belongs in [architecture](architecture.md) and the decision records.
+
+Dates are calendar days written `YYYY-MM-DD`, and "today" is the current date in UTC everywhere.
+
+## Access
+
+<a id="rule-001"></a>
+
+### RULE-001 — Identity comes from the session
+
+Every Convex function the browser can call identifies the caller from the Clerk session (`ctx.auth`), never from an argument. Without a session, every call fails except the public tool list ([RULE-005](#rule-005)). The rules on this page are enforced in Convex. The UI only reflects them.
+
+<a id="rule-002"></a>
+
+### RULE-002 — Two roles, granted outside the app
+
+Every account is a `user` by default. Only an operator can make someone an `admin`, from the command line. No page and no function the browser can call can change a role.
+
+<a id="rule-003"></a>
+
+### RULE-003 — Admins have exactly three extra powers
+
+On top of what every user can do, an admin can:
+
+- remove any listing, with the effects of [RULE-007](#rule-007);
+- view all loans;
+- mark or unmark a lender as Trusted Lender.
+
+Admins cannot edit other people's listings, approve or decline other people's requests, or mark other people's loans as returned.
+
+<a id="rule-004"></a>
+
+### RULE-004 — Users act only on their own listings and requests
+
+A user can create listings, and can edit or remove only the listings they own. On a request, a user acts only as its borrower (create, cancel) or as the lender of its tool (approve, decline, mark returned).
+
+## What people see
+
+<a id="rule-005"></a>
+
+### RULE-005 — The public tool list shows only name and category
+
+Signed-out visitors see the active tools that are not lent out today. A tool is lent out today when one of its approved loans includes today. The Convex query returns only each tool's name and category, nothing else.
+
+## Listings
+
+<a id="rule-006"></a>
+
+### RULE-006 — Listing fields are checked in Convex
+
+- Name: required, at most 80 characters.
+- Category: one of Power tools, Hand tools, Garden, Kitchen, Camping, Cleaning, Other.
+- Condition: one of New, Good, Fair, Worn.
+- Description: required, at most 280 characters.
+
+Convex rejects anything else, whatever the form allows.
+
+<a id="rule-007"></a>
+
+### RULE-007 — Removing a listing hides it and keeps its history
+
+A removed tool disappears from every tool list. Its pending requests become `cancelled`, and their borrowers are notified. A loan in progress stays tracked, reminders included, until it is returned. Nothing is deleted.
+
+## Requests and loans
+
+<a id="rule-008"></a>
+
+### RULE-008 — Request statuses
+
+- `pending` can become `approved`, `declined` or `cancelled`.
+- `approved` can become `returned`, or `cancelled` before its start date.
+- `declined`, `cancelled` and `returned` are final.
+
+Overdue is not a status. It is worked out from the dates ([RULE-013](#rule-013)). An approved request is also called a loan.
+
+<a id="rule-009"></a>
+
+### RULE-009 — A request must be possible
+
+A borrow request is accepted only when:
+
+- the tool is active (not removed);
+- the borrower is not the tool's owner;
+- the start date is today or later, and the end date is on or after the start date;
+- the dates do not overlap an approved loan of that tool.
+
+Both dates are included in the loan.
+
+<a id="rule-010"></a>
+
+### RULE-010 — Approving declines the overlapping requests
+
+Only the lender approves or declines a pending request. Approval checks for overlap with approved loans again, in the same transaction. Approving a request declines every other pending request for that tool whose dates overlap it, and their borrowers are notified.
+
+<a id="rule-011"></a>
+
+### RULE-011 — Borrowers can cancel before the loan starts
+
+A borrower can cancel their own request while it is pending, or while it is approved and its start date is after today.
+
+<a id="rule-012"></a>
+
+### RULE-012 — Only the lender marks a loan returned
+
+Only an approved loan can be marked returned, and only by its lender. A borrower cannot do it, so a borrower cannot stop their reminders by claiming they returned the tool.
+
+<a id="rule-013"></a>
+
+### RULE-013 — When a loan is overdue
+
+A loan is overdue when it is approved, not returned, and its end date is before today.
+
+## Automation
+
+<a id="rule-014"></a>
+
+### RULE-014 — The other party is notified
+
+Each new request and each status change sends one notification, to whoever did not cause it:
+
+| Event | Notified |
+|---|---|
+| New request | Lender |
+| Approved or declined by the lender | Borrower |
+| Declined automatically ([RULE-010](#rule-010)) | Borrower |
+| Cancelled by the borrower | Lender |
+| Cancelled because the listing was removed | Borrower |
+| Marked returned | Borrower |
+
+<a id="rule-015"></a>
+
+### RULE-015 — Messages carry only what the receiver needs
+
+- A notification sent from Convex to n8n contains the event ID and type, the recipient's email and first name, the tool name, the dates and the new status.
+- The overdue list sent to n8n contains, for each loan, its ID, the borrower's email and first name, the tool name and the end date.
+
+Nothing else is sent: no other user's details, no tool descriptions, no full profiles. n8n does not keep the data of successful runs.
+
+<a id="rule-016"></a>
+
+### RULE-016 — Every request between Convex and n8n is signed
+
+This applies in both directions. Before reading a request, the receiver rejects it if the signature is missing or wrong, or if its timestamp is too old. [Decision 0004](decisions/0004-signed-requests-between-convex-and-n8n.md) describes the scheme.
+
+<a id="rule-017"></a>
+
+### RULE-017 — Retries create no duplicates
+
+Each write-back from n8n carries an idempotency key. A second write with the same key changes nothing and still reports success. If the reminder workflow runs again on the same day, a loan already recorded as reminded that day gets no second reminder.
+
+<a id="rule-018"></a>
+
+### RULE-018 — Failures are retried, then made visible
+
+Convex retries a failed delivery to n8n with growing delays. After the last attempt, the delivery is marked failed and shown to admins. When an n8n run fails, the error workflow records the failure in Convex, where admins see it too. No failure is silent.

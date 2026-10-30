@@ -1,0 +1,35 @@
+# Decision 0007: Rules for the gaps in the brief
+
+Status: accepted (owner, 2026-10-30)
+Date: 2026-10-30
+
+## Context and evidence
+
+The [brief](../sources/raw/take-home-brief.md) leaves several behaviors open. The owner chose the answers below on 2026-10-30. The exact rules live in [rules](../rules.md). This record keeps the reasons.
+
+## Alternatives and decision
+
+| Question | Options considered | Chosen | Why |
+|---|---|---|---|
+| Who marks a loan returned? | Lender only · borrower claims and lender confirms · either | Lender only ([RULE-012](../rules.md#rule-012)) | The lender knows the tool is back. A borrower can't silence reminders by claiming a return. |
+| Which tools does the public page list? | Not lent out today · all active listings | Not lent out today ([RULE-005](../rules.md#rule-005)) | Matches the brief's contrast between "available tools" (public) and "all tools with availability status" (signed in). |
+| What happens to overlapping pending requests when one is approved? | Declined automatically · left pending, approval blocked | Declined automatically ([RULE-010](../rules.md#rule-010)) | Nobody waits on a request that can't happen. |
+| What happens when a listing with requests or a loan is removed? | Hide and keep history · block removal · delete everything | Hide and keep history ([RULE-007](../rules.md#rule-007)) | Removal always works, including for moderation. History stays for auditing. |
+
+Proposed during planning and accepted together with the four choices above:
+
+- Request dates: [RULE-009](../rules.md#rule-009).
+- The overdue definition and UTC dates: [RULE-013](../rules.md#rule-013).
+- Who is notified: [RULE-014](../rules.md#rule-014).
+- Cancellation by borrowers: [RULE-011](../rules.md#rule-011).
+- Fixed category and condition lists: [RULE-006](../rules.md#rule-006).
+
+The exact list values and length limits in RULE-006 are a routine choice and may be adjusted.
+
+## Consequences
+
+Each rule gets an example and a test ([index](../behaviors.md)). One gap is still open: what happens to an approved loan that hasn't started when its listing is removed. It's tracked in [current state](../current-state.md#blockers-and-unknowns).
+
+## Supersession
+
+None.

@@ -1,0 +1,46 @@
+# Rule index
+
+Routes from each rule ID to its exact wording in [rules](rules.md), its example in [scenarios](scenarios.md) and its tests. Scope lives in [SPEC](../SPEC.md). Tests stay "—" until a real test exists. A retired ID keeps its row with the reason, and an ID is never reused.
+
+## Access
+
+| ID | Status | Rule | Scenario | Tests |
+|---|---|---|---|---|
+| RULE-001 | active | [Identity comes from the session](rules.md#rule-001) | [Example](scenarios.md#scenario-rule-001) | — |
+| RULE-002 | active | [Two roles, granted outside the app](rules.md#rule-002) | [Example](scenarios.md#scenario-rule-002) | — |
+| RULE-003 | active | [Admins have exactly three extra powers](rules.md#rule-003) | [Example](scenarios.md#scenario-rule-003) | — |
+| RULE-004 | active | [Users act only on their own listings and requests](rules.md#rule-004) | [Example](scenarios.md#scenario-rule-004) | — |
+
+## What people see
+
+| ID | Status | Rule | Scenario | Tests |
+|---|---|---|---|---|
+| RULE-005 | active | [The public tool list shows only name and category](rules.md#rule-005) | [Example](scenarios.md#scenario-rule-005) | — |
+
+## Listings
+
+| ID | Status | Rule | Scenario | Tests |
+|---|---|---|---|---|
+| RULE-006 | active | [Listing fields are checked in Convex](rules.md#rule-006) | [Example](scenarios.md#scenario-rule-006) | — |
+| RULE-007 | active | [Removing a listing hides it and keeps its history](rules.md#rule-007) | [Example](scenarios.md#scenario-rule-007) | — |
+
+## Requests and loans
+
+| ID | Status | Rule | Scenario | Tests |
+|---|---|---|---|---|
+| RULE-008 | active | [Request statuses](rules.md#rule-008) | [Example](scenarios.md#scenario-rule-008) | — |
+| RULE-009 | active | [A request must be possible](rules.md#rule-009) | [Example](scenarios.md#scenario-rule-009) | — |
+| RULE-010 | active | [Approving declines the overlapping requests](rules.md#rule-010) | [Example](scenarios.md#scenario-rule-010) | — |
+| RULE-011 | active | [Borrowers can cancel before the loan starts](rules.md#rule-011) | [Example](scenarios.md#scenario-rule-011) | — |
+| RULE-012 | active | [Only the lender marks a loan returned](rules.md#rule-012) | [Example](scenarios.md#scenario-rule-012) | — |
+| RULE-013 | active | [When a loan is overdue](rules.md#rule-013) | [Example](scenarios.md#scenario-rule-013) | — |
+
+## Automation
+
+| ID | Status | Rule | Scenario | Tests |
+|---|---|---|---|---|
+| RULE-014 | active | [The other party is notified](rules.md#rule-014) | [Example](scenarios.md#scenario-rule-014) | — |
+| RULE-015 | active | [Messages carry only what the receiver needs](rules.md#rule-015) | [Example](scenarios.md#scenario-rule-015) | — |
+| RULE-016 | active | [Every request between Convex and n8n is signed](rules.md#rule-016) | [Example](scenarios.md#scenario-rule-016) | — |
+| RULE-017 | active | [Retries create no duplicates](rules.md#rule-017) | [Example](scenarios.md#scenario-rule-017) | — |
+| RULE-018 | active | [Failures are retried, then made visible](rules.md#rule-018) | [Example](scenarios.md#scenario-rule-018) | — |

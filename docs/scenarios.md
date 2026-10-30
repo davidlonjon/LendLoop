@@ -1,0 +1,149 @@
+# Scenarios
+
+One concrete example per rule in [rules](rules.md), including the failure cases that matter. An example is not a test. The [index](behaviors.md) links the tests once they exist.
+
+In these examples, Alice owns a drill and Bob borrows it. Carol is another user and Dana is an admin. Today is 2026-11-10.
+
+<a id="scenario-rule-001"></a>
+
+## Example for RULE-001
+
+Given: Bob is signed in.
+When: he calls the "approve request" function with an argument claiming to be Alice.
+Then: Convex ignores the argument, identifies Bob from his session, and refuses because Bob isn't the lender. A call to the same function with no session at all is refused before anything is read.
+
+<a id="scenario-rule-002"></a>
+
+## Example for RULE-002
+
+Given: Carol is a user.
+When: she looks for a way to make herself an admin, through the pages or by calling Convex functions directly.
+Then: she finds none, because no function the browser can call accepts a role. Dana became an admin only through the operator's command.
+
+<a id="scenario-rule-003"></a>
+
+## Example for RULE-003
+
+Given: Dana is an admin, and Bob has a pending request for Alice's drill.
+When: Dana opens all loans, marks Alice as Trusted Lender, then tries to approve Bob's request.
+Then: the first two work. The approval is refused, because only Alice can approve requests for her drill.
+
+<a id="scenario-rule-004"></a>
+
+## Example for RULE-004
+
+Given: Alice owns the drill.
+When: Carol tries to edit the drill's description.
+Then: Convex refuses, because Carol doesn't own the listing, even if she calls the function directly.
+
+<a id="scenario-rule-005"></a>
+
+## Example for RULE-005
+
+Given: Alice's drill is free today, and her ladder is lent out from 2026-11-08 to 2026-11-12.
+When: a signed-out visitor opens the home page.
+Then: the list shows `{ name: "Drill", category: "Power tools" }` and no ladder. The data received by the browser contains no owner, description, condition or ID.
+
+<a id="scenario-rule-006"></a>
+
+## Example for RULE-006
+
+Given: Alice is signed in.
+When: she submits a listing with category "Weapons" or a 1,000-character description by calling Convex directly.
+Then: Convex rejects it, and nothing is saved.
+
+<a id="scenario-rule-007"></a>
+
+## Example for RULE-007
+
+Given: Bob has borrowed the drill from 2026-11-08 to 2026-11-12, and Carol has a pending request for 2026-11-20 to 2026-11-21.
+When: Alice removes the drill.
+Then: the drill disappears from every list. Carol's request becomes `cancelled` and Carol is notified. Bob's loan stays, and he will be reminded if it becomes overdue.
+
+<a id="scenario-rule-008"></a>
+
+## Example for RULE-008
+
+Given: Bob's request was declined.
+When: Alice tries to approve it.
+Then: Convex refuses, because `declined` is final.
+
+<a id="scenario-rule-009"></a>
+
+## Example for RULE-009
+
+Given: the drill is lent to Carol from 2026-11-12 to 2026-11-14.
+When: Bob requests 2026-11-14 to 2026-11-16, Alice requests her own drill, or someone requests a start date of 2026-11-09.
+Then: all three are refused. A request from Bob for 2026-11-15 to 2026-11-16 is accepted.
+
+<a id="scenario-rule-010"></a>
+
+## Example for RULE-010
+
+Given: Bob asked for 2026-11-15 to 2026-11-17, and Carol for 2026-11-16 to 2026-11-18.
+When: Alice approves Bob's request.
+Then: Carol's request is declined in the same transaction, and Carol is notified.
+
+<a id="scenario-rule-011"></a>
+
+## Example for RULE-011
+
+Given: Bob's approved loan runs from 2026-11-15 to 2026-11-17.
+When: Bob cancels on 2026-11-10.
+Then: the loan becomes `cancelled` and Alice is notified. The same attempt on 2026-11-15, the start date, is refused.
+
+<a id="scenario-rule-012"></a>
+
+## Example for RULE-012
+
+Given: Bob is borrowing the drill.
+When: Bob tries to mark it returned.
+Then: Convex refuses. When Alice marks it returned, the loan becomes `returned` and Bob is notified.
+
+<a id="scenario-rule-013"></a>
+
+## Example for RULE-013
+
+Given: Bob's loan ended on 2026-11-09 and the drill is not marked returned.
+When: the overdue list is fetched on 2026-11-10.
+Then: Bob's loan is in it. A loan ending on 2026-11-10 is not overdue until 2026-11-11.
+
+<a id="scenario-rule-014"></a>
+
+## Example for RULE-014
+
+Given: Bob has just requested the drill.
+When: the request is saved.
+Then: Alice gets one email, and Bob gets none. When Alice approves, Bob gets one email, and Alice gets none.
+
+<a id="scenario-rule-015"></a>
+
+## Example for RULE-015
+
+Given: Alice approves Bob's request.
+When: Convex calls the n8n webhook.
+Then: the payload holds the event ID and type, Bob's email and first name, "Drill", the dates and `approved`, and nothing about Alice.
+
+<a id="scenario-rule-016"></a>
+
+## Example for RULE-016
+
+Given: someone has captured a genuine signed request from yesterday, and someone else forges one without the secret.
+When: either is sent to n8n or to Convex.
+Then: both are rejected before their content is used, the first because its timestamp is too old, the second because its signature doesn't match.
+
+<a id="scenario-rule-017"></a>
+
+## Example for RULE-017
+
+Given: n8n reminded Bob today, and its write-back reached Convex.
+When: the n8n node retries the same write-back, and later someone runs the reminder workflow again by hand.
+Then: Convex keeps one reminder record, and the second run doesn't include Bob's loan, so Bob receives one email.
+
+<a id="scenario-rule-018"></a>
+
+## Example for RULE-018
+
+Given: n8n is stopped.
+When: Alice approves Bob's request.
+Then: Convex retries the delivery with growing delays. After the last attempt, it is marked failed and appears in the admin view of failed automations. If n8n comes back in time, Bob gets his email.

@@ -1,0 +1,58 @@
+# Document ownership and workflow
+
+## Ownership
+
+| Information | Authoritative home |
+|---|---|
+| Intended outcome, scope, acceptance | [SPEC](../SPEC.md) |
+| Delivered work, active objective, blockers, next action, evidence | [Current state](current-state.md) |
+| How agents enter the project | [AGENTS](../AGENTS.md) |
+| Exact product and access rules | [Rules](rules.md), with examples in [scenarios](scenarios.md) and tests listed in the [index](behaviors.md) |
+| System design, data model, endpoints | [Architecture](architecture.md) |
+| Reasons for durable choices | [Decision records](decisions/README.md) |
+| The original brief | [Sources](sources/README.md) |
+| Setup and running, for reviewers | [README](../README.md) |
+| Maintenance, branches, commits, publishing | This document |
+
+Each fact has one home, and other documents link to it. If two documents disagree, settle it from the owner's intent and the evidence, then update both. A rule change updates the rule, its example, the code and its tests together.
+
+This structure is adapted from the author's project blueprint, version 1.0.0.
+
+## Work loop
+
+Read current state and the relevant route in AGENTS. Inspect the affected code and rules. Agree on the outcome and how to check it. Do the work, verify it, update the documents whose facts changed, then report the results and their limits. Current state is the only status document, so don't start another.
+
+## Branches, commits and publishing
+
+- Work happens on a branch and reaches `main` through a pull request merged with **Rebase and merge**. That keeps every commit and a straight-line history, which re-signing needs.
+- Commits are authored as David Lonjon <david.lonjon@gmail.com>, with no AI co-author or session lines. The README's "How I used AI" section covers AI use.
+- The repository stays private until it is ready.
+
+Before making the repository public:
+
+1. Sign every commit on the owner's machine. The private key never goes into a cloud environment. One-time setup with git 2.34 or later:
+
+   ```bash
+   git config --global gpg.format ssh
+   git config --global user.signingkey ~/.ssh/id_ed25519.pub
+   git config --global commit.gpgsign true
+   ```
+
+   On GitHub, add the same public key under Settings → SSH and GPG keys → New SSH key, with Key type **Signing Key**. `david.lonjon@gmail.com` must be a verified email on the account. Then re-sign the whole history and push it. This rewrites commit IDs, which is harmless while the repository is private:
+
+   ```bash
+   git checkout main && git pull
+   git rebase --root --exec 'git commit --amend --no-edit --no-verify -S'
+   git push --force-with-lease origin main
+   ```
+
+2. Scan the history for secrets, for example with gitleaks.
+3. Make the repository public.
+
+## Verification
+
+- `node scripts/check-docs.ts` (Node 22.18 or later, no dependencies, no network) checks the root and `docs/` Markdown. It checks that the core files exist, that local links and anchors resolve outside code blocks, that the rule index points to unique anchors, and that the archived brief matches its checksum. It does not check external links or whether the content is right.
+- `node --test scripts/check-docs.test.ts` tests the checker itself.
+- `git diff --check` catches whitespace errors.
+
+Application checks (type-checking, tests, build, the workflow export check) are added here as they appear. Never list a check as passing before it exists.
