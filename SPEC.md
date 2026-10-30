@@ -51,16 +51,16 @@ Automation with n8n
 
 Deliverables
 
-- [ ] App source code in a GitHub repository
+- [x] App source code in a GitHub repository
 - [x] Exported n8n workflow JSON files
-- [ ] README: local setup (including n8n with docker-compose), environment variables, architecture, security and data-minimization decisions
-- [ ] Short note on what would change to run this in production
+- [x] README: local setup (including n8n with docker-compose), environment variables, architecture, security and data-minimization decisions
+- [x] Short note on what would change to run this in production
 
 Added by the owner (2026-10-30)
 
-- [ ] Tests for every rule in the [behavior index](docs/behaviors.md)
+- [x] Tests for every rule in the [behavior index](docs/behaviors.md)
 - [ ] An admin view of failed automations
-- [ ] A seed script with demo data, including an overdue loan (the request form can't create one)
+- [x] A seed script with demo data, including an overdue loan (the request form can't create one)
 - [ ] A "How I used AI" section in the README
 
 ## Exclusions and constraints

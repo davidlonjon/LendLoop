@@ -4,14 +4,16 @@ Borrow what you need. Lend what you don't.
 
 LendLoop is a neighborhood tool-lending board. Neighbors list tools they are willing to lend, ask to borrow each other's tools for a date range, and receive notifications and overdue reminders sent by n8n workflows. It is built with Next.js (App Router), Clerk, Convex and n8n, as a take-home assignment.
 
-> **Status:** steps 1 to 5 of 8 are built: sign-in with Clerk, listings, requests and loans enforced in Convex, the pages, and the n8n integration (signed requests both ways, delivery with retries, three workflows, emails to a local inbox). The final README and the end-to-end check come next. See [current state](docs/current-state.md).
+## What it does
 
-## Where to look
+- **Visitors** see the tools available today, by name and category only, and a button to sign in.
+- **Signed-in neighbors** list tools, edit and remove their own, browse all tools with their availability and a category filter, request a tool for a date range, and approve, decline or mark returned the requests for their own tools. My listings, My requests and Incoming requests gather each side.
+- **Admins** also remove any listing, see every loan, mark lenders as Trusted Lender, and see failed automations.
+- **n8n** emails the other party on every new request and status change, reminds borrowers of overdue loans every morning, and reports any failed run. Each loan shows its recent automation activity, such as "Overdue reminder sent 2 days ago".
 
-- What it must do: [SPEC](SPEC.md)
-- The rules it enforces, each with an example and, once built, its test: [rule index](docs/behaviors.md)
-- How it fits together: [architecture](docs/architecture.md) and the [decision records](docs/decisions/README.md)
-- The original brief: [sources](docs/sources/README.md)
+Every rule is enforced in Convex, with a stable ID, an example and tests: see the [rule index](docs/behaviors.md).
+
+> **Status:** built; the final end-to-end check in a browser is in progress. See [current state](docs/current-state.md).
 
 ## Setup
 
@@ -115,6 +117,25 @@ npx convex run seed:run '{"you": "you@example.com"}'
 | `CONVEX_TO_N8N_SECRET` | Convex, to sign what it sends to n8n; n8n, to check it | `npx convex env set`, and `.env` for Docker Compose |
 | `N8N_TO_CONVEX_SECRET` | n8n, to sign what it sends to Convex; Convex, to check it | `npx convex env set`, and `.env` for Docker Compose |
 
+## Architecture
+
+```mermaid
+flowchart LR
+  Browser -->|pages| Next[Next.js]
+  Browser -->|sign-in| Clerk
+  Next -->|queries and mutations, with the Clerk token| Convex
+  Convex -->|signed webhook| n8n
+  n8n -->|signed HTTP calls: overdue list, write-backs| Convex
+  n8n -->|SMTP| Mailpit
+```
+
+- **Next.js** renders the pages and holds no rules: it shows what Convex returns, and offers only the actions the rules allow.
+- **Clerk** signs people in. Its session token, verified by Convex, carries the user ID, email and first name ([decision 0008](docs/decisions/0008-profile-from-session-token-claims.md)).
+- **Convex** stores everything and enforces every rule in its functions ([`convex/`](convex)). It runs locally, so it can reach n8n and n8n can reach it ([decision 0001](docs/decisions/0001-run-everything-locally.md)).
+- **n8n** runs three workflows, and **Mailpit** catches every email ([decision 0002](docs/decisions/0002-email-to-a-local-inbox.md)).
+
+The data model, functions, pages, endpoints and workflows are described in [architecture](docs/architecture.md), and the reasons for the main choices in the [decision records](docs/decisions/README.md).
+
 ## Notifications and n8n
 
 Each new request and each status change records one notification for the other party ([RULE-014](docs/rules.md#rule-014)), and Convex posts it to `N8N_WEBHOOK_URL`, signed ([RULE-016](docs/rules.md#rule-016)). A failed delivery is retried after 10 seconds, 1 minute, 5 minutes and 30 minutes; after the fifth attempt it is marked failed ([RULE-018](docs/rules.md#rule-018)). These settings are `MAX_ATTEMPTS` and `RETRY_DELAYS_MS` in `convex/outbox.ts`.
@@ -140,6 +161,52 @@ In the app, each loan shows its recent automation activity, such as "Overdue rem
 
 Delivery is at least once. If n8n sends an email but every retry of its write-back fails, a rerun that day can send a second reminder ([decision 0006](docs/decisions/0006-idempotency-keys.md)).
 
+## Security and data minimization
+
+**Who can do what.** Every Convex function identifies the caller from the Clerk session, never from an argument, and checks the rule before touching data ([RULE-001](docs/rules.md#rule-001)). Roles live in Convex, not in Clerk metadata a user might edit, and only an operator grants admin, from the command line ([decision 0003](docs/decisions/0003-roles-live-in-convex.md)). A test lists every function the browser can call, checks each refuses a caller without a session, and checks none accepts a role ([`convex/access.test.ts`](convex/access.test.ts)). Admins get exactly three extra powers, and still can't act on other people's requests ([RULE-003](docs/rules.md#rule-003)).
+
+**What each party sees.**
+
+- The public list returns a tool's name and category, nothing else, not even its ID ([RULE-005](docs/rules.md#rule-005)).
+- Signed-in users see other people by first name only. Emails are shown to nobody but their owner, and to admins in the lender list, to tell apart two neighbors with the same name.
+- All tools shows when a tool is booked, not who booked it.
+- Activity lines and failure reports name roles ("Approval email sent to the borrower"), not people.
+
+**What travels to n8n.** A notification carries the event ID and type, the recipient's email and first name, the tool name, the dates and the new status; the overdue list carries the loan ID, the borrower's email and first name, the tool name and the end date ([RULE-015](docs/rules.md#rule-015)). n8n keeps no data from successful runs.
+
+**The integration.**
+
+- Every request between Convex and n8n carries an HMAC-SHA256 signature over its timestamp and exact body, with one secret per direction. The receiver rejects a missing or wrong signature, or a timestamp more than five minutes off, before reading the content, and compares signatures in constant time ([RULE-016](docs/rules.md#rule-016), [decision 0004](docs/decisions/0004-signed-requests-between-convex-and-n8n.md)). A rejected request learns nothing about why; the reason goes to the logs.
+- Each write-back carries an idempotency key, so retries create nothing twice ([RULE-017](docs/rules.md#rule-017), [decision 0006](docs/decisions/0006-idempotency-keys.md)).
+- Notifications are written in the same transaction as the change they report, then delivered with retries. Every failure shows on the admin page, and a failed n8n run also emails the admin ([RULE-018](docs/rules.md#rule-018), [decision 0005](docs/decisions/0005-outbox-with-retries.md)).
+
+**Secrets.** Clerk keys live in `.env.local`, the signing secrets in Convex's environment and in `.env` for Docker Compose, and all of these files are ignored by git. In n8n, the secrets exist only as encrypted credentials, which workflows reference by ID; environment variables are blocked in workflow expressions. `node scripts/check-workflows.ts` fails if a workflow holds anything that looks like a secret, or any value from your `.env`. n8n and Mailpit listen on `127.0.0.1` only.
+
+## Running it in production
+
+What I would change:
+
+- **Hosting.** A production Convex deployment, the Next.js app on Vercel, and n8n on n8n Cloud or self-hosted with Postgres and HTTPS. A real email provider replaces Mailpit by editing one n8n credential. Clerk moves to a production instance on the app's domain.
+- **Configuration.** The Convex address in the workflows and the admin's email address are written in the workflow JSON today; production would keep one copy per environment, deployed from CI.
+- **Network.** HTTPS everywhere, and n8n reachable from the internet only at its webhook path. The local Convex backend listens on all interfaces, which is acceptable for development only.
+- **Secrets.** A secret manager, and rotation without downtime: accept the old and the new secret during a changeover.
+- **Reliability.** A scheduled sweep that re-sends outbox rows left pending by a crash mid-delivery, and a "send again" button on failed deliveries. Delivery stays at least once, so the n8n side could also check whether an event was already emailed.
+- **Abuse.** Rate limits on requests and listings per user, and moderation tools beyond removal.
+- **Users and data.** Keep users in sync with Clerk through its webhooks (deleted accounts, changed emails) instead of on each visit. Delete delivered outbox rows after a few weeks, since they hold emails, and define retention for everything else. Backups.
+- **Time.** "Today" is UTC everywhere; a real neighborhood would use its own time zone.
+- **Monitoring.** Failures also sent to an on-call channel, and alerts on Convex and n8n error rates.
+- **Tests in CI.** The Convex tests, type checks, lint, build and both checkers on every pull request, and the browser checks run with Clerk's testing tokens.
+
+## How I used AI
+
+I used Claude Code, Anthropic's coding agent, as the brief allows.
+
+- **What I decided:** the scope, the rules for the gaps in the brief ([decision 0007](docs/decisions/0007-rules-for-gaps-in-the-brief.md)), and each trade-off the agent brought back to me as a question, such as whether an overdue tool still counts as lent out, or whether a lender can approve a request after its start date.
+- **What the agent did:** the planning documents from my instructions, the code, the tests, the n8n workflows, and the checks. It ran the tests, planted faults to confirm the tests catch them, drove the app in a headless browser as four test users, and tested the n8n integration live with Mailpit.
+- **How the work was kept honest:** [AGENTS.md](AGENTS.md) sets the constraints the agent works under (every rule in Convex, data minimization, no secrets). Every rule has an example and a test, and every step ends with a record of what was actually verified and what wasn't ([current state](docs/current-state.md)).
+
+[Owner: add what you reviewed and changed yourself.]
+
 ## Checks
 
 ```bash
@@ -159,3 +226,11 @@ node scripts/check-workflows.ts
 ```
 
 The tests run the Convex functions in memory with `convex-test`. `check-docs` checks that links between the documents work and that the archived brief is unchanged. `check-workflows` checks that the exported workflows hold no secrets (including any value from your `.env`) and no pinned data, and that they keep no data from successful runs. See [workflow](docs/workflow.md#verification).
+
+## Where to look
+
+- What it must do: [SPEC](SPEC.md)
+- The rules it enforces, each with an example and its tests: [rule index](docs/behaviors.md)
+- How it fits together: [architecture](docs/architecture.md) and the [decision records](docs/decisions/README.md)
+- What was verified, and what wasn't: [current state](docs/current-state.md)
+- The original brief: [sources](docs/sources/README.md)

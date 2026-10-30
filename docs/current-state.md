@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-10-30. Phase: building. Steps 1 to 6 of the plan are done, and the seed script from step 7.
+Updated: 2026-10-30. Phase: building. Steps 1 to 7 of the plan are done; step 8, the end-to-end browser check, is next.
 
 ## Delivered
 
@@ -15,13 +15,13 @@ Updated: 2026-10-30. Phase: building. Steps 1 to 6 of the plan are done, and the
 - Step 4: Convex's side of the n8n integration ([architecture](architecture.md#http-endpoints-for-n8n-as-built)). Requests are signed both ways, the outbox is delivered to n8n's webhook with retries and marked failed after the last attempt, and n8n has two signed endpoints: the overdue list and write-backs with idempotency keys.
 - Step 5: docker-compose with n8n 2.45.7 and Mailpit, and the three workflows ([architecture](architecture.md#n8n-workflows-as-built)), imported and published at every start, with `scripts/check-workflows.ts` to check their JSON.
 - Step 6: each loan shows its recent automation activity ("Overdue reminder sent 2 days ago"), and the admin page lists failed automations: deliveries that failed or are being retried, and failed n8n runs.
-- The seed script from step 7 (`npx convex run seed:run`), needed to test the reminders: four demo neighbors, eight tools and requests in every status, including an overdue loan.
+- Step 7: the README for reviewers (setup, environment variables, architecture, n8n, security and data-minimization decisions, the production note, and a draft "How I used AI"), and the seed script (`npx convex run seed:run`), needed to test the reminders: four demo neighbors, eight tools and requests in every status, including an overdue loan.
 - Tests for every rule, linked from the [index](behaviors.md). For [RULE-014](rules.md#rule-014) and [RULE-016](rules.md#rule-016) to [RULE-018](rules.md#rule-018), they cover Convex's side, and n8n's side was checked live.
 - Three rules were settled by the owner during step 2 and recorded in [decision 0007](decisions/0007-rules-for-gaps-in-the-brief.md): an overdue tool stays lent out until returned ([RULE-005](rules.md#rule-005)), approval is refused once the start date has passed ([RULE-010](rules.md#rule-010)), and a loan can't be marked returned before it starts ([RULE-012](rules.md#rule-012)).
 
 ## Active objective and scope
 
-Build LendLoop as described in SPEC. Next is step 7 of the plan below. The owner is away; the work continues without their input, and choices made meanwhile are listed under "For the owner to review".
+Build LendLoop as described in SPEC. Next is step 8 of the plan below. The owner is away; the work continues without their input, and choices made meanwhile are listed under "For the owner to review".
 
 ## Blockers and unknowns
 
@@ -56,6 +56,8 @@ Choices made while the owner was away, each reversible:
 - The failure key is `failure:<workflow ID>:<execution ID>:<day>`, so it stays unique if n8n's volume is reset and execution IDs restart.
 - The admin address for failure emails is `admin@lendloop.local`, written in the error workflow. Mailpit catches it like every other email.
 - The Convex address n8n calls, `http://host.docker.internal:3211`, is written in the workflows, since n8n blocks environment variables in expressions. Production would change it there.
+- The README's "How I used AI" is written in the owner's voice from what is known in the repository and this session. It ends with a visible placeholder, "[Owner: add what you reviewed and changed yourself.]", for the part only the owner can write; the SPEC item stays unchecked until then.
+- The README's production note lists changes the owner may want to reorder or trim.
 
 ## Next concrete action
 
@@ -67,7 +69,7 @@ The build plan, in order:
 4. ~~Signing helpers, the outbox and the HTTP endpoints, with tests.~~ Done 2026-10-30.
 5. ~~docker-compose with n8n and Mailpit, and the three workflows. Settle items 3 to 5, then export the workflows and check the JSON.~~ Done 2026-10-30.
 6. ~~Bonus: automation activity on each loan, and the admin view of failed automations.~~ Done 2026-10-30.
-7. ~~Seed script (including an overdue loan)~~ (done during step 5), README, production note, "How I used AI".
+7. ~~Seed script (including an overdue loan), README, production note, "How I used AI".~~ Done 2026-10-30, except the owner's own paragraph in "How I used AI".
 8. Check every flow end to end in a browser, and record the evidence here.
 
 ## Verification evidence
