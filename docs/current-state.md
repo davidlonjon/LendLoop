@@ -87,7 +87,9 @@ Step 8, on 2026-10-30, in Chromium (Playwright) against `npm run dev`, the local
 - 31 of 31 checks passed, with no console errors from the app. An earlier run of the same flows, before the webhook change, found the duplicate email described under "For the owner to review".
 - After the change: `npm test` (74 tests), `npm run typecheck`, `npm run lint`, `npm run build`, `node scripts/check-docs.ts` and `node scripts/check-workflows.ts` pass.
 
-Not exercised: a run of the reminder workflow started by hand in the n8n editor (the scheduled path was tested instead), the error page shown when a query fails, and a fresh setup from the README on another machine.
+Fresh setup from the README, on 2026-10-30: a new clone of this branch, `npm install`, `.env.local` from `.env.example`, a new local Convex deployment, the README's `env set` commands, `.env` written with its command, `docker compose up -d` on a new n8n volume, and `npm run dev` with the Clerk keys only in `.env.local`. The first push failed until the issuer was set, as the README says. Then, in the browser: the public page loaded empty; first visits created Alice's and Dana's records; the README's commands made Dana an admin and added the demo data with Alice in it; Alice saw her seeded overdue loan and incoming request; Bob's request reached the new Mailpit as an email to the lender; the admin page showed nothing failed. 13 of 13 checks passed. Not covered by this: creating a Clerk app (the owner's existing app was used), Convex's interactive "start without an account" prompt (its non-interactive equivalent, `CONVEX_AGENT_MODE=anonymous`, was used), and pulling the Docker images (they were already present).
+
+Not exercised: a run of the reminder workflow started by hand in the n8n editor (the scheduled path was tested instead), and the error page shown when a query fails.
 
 Step 6, on 2026-10-30:
 
