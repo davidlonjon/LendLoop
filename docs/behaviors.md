@@ -33,14 +33,14 @@ Routes from each rule ID to its exact wording in [rules](rules.md), its example 
 | RULE-010 | active | [Approving declines the overlapping requests](rules.md#rule-010) | [Example](scenarios.md#scenario-rule-010) | [loans](../convex/loans.test.ts) |
 | RULE-011 | active | [Borrowers can cancel before the loan starts](rules.md#rule-011) | [Example](scenarios.md#scenario-rule-011) | [loans](../convex/loans.test.ts) |
 | RULE-012 | active | [Only the lender marks a loan returned](rules.md#rule-012) | [Example](scenarios.md#scenario-rule-012) | [loans](../convex/loans.test.ts) |
-| RULE-013 | active | [When a loan is overdue](rules.md#rule-013) | [Example](scenarios.md#scenario-rule-013) | [loans](../convex/loans.test.ts) (the overdue flag; the overdue list for n8n arrives in step 4) |
+| RULE-013 | active | [When a loan is overdue](rules.md#rule-013) | [Example](scenarios.md#scenario-rule-013) | [loans](../convex/loans.test.ts), [automation](../convex/automation.test.ts) |
 
 ## Automation
 
 | ID | Status | Rule | Scenario | Tests |
 |---|---|---|---|---|
-| RULE-014 | active | [The other party is notified](rules.md#rule-014) | [Example](scenarios.md#scenario-rule-014) | [loans](../convex/loans.test.ts) (recorded in the outbox; sending arrives in step 4) |
-| RULE-015 | active | [Messages carry only what the receiver needs](rules.md#rule-015) | [Example](scenarios.md#scenario-rule-015) | [loans](../convex/loans.test.ts) (stored payload and request lists; the request sent to n8n arrives in step 4) |
-| RULE-016 | active | [Every request between Convex and n8n is signed](rules.md#rule-016) | [Example](scenarios.md#scenario-rule-016) | — |
-| RULE-017 | active | [Retries create no duplicates](rules.md#rule-017) | [Example](scenarios.md#scenario-rule-017) | — |
-| RULE-018 | active | [Failures are retried, then made visible](rules.md#rule-018) | [Example](scenarios.md#scenario-rule-018) | — |
+| RULE-014 | active | [The other party is notified](rules.md#rule-014) | [Example](scenarios.md#scenario-rule-014) | [loans](../convex/loans.test.ts) (recorded and delivered to n8n; the email arrives in step 5) |
+| RULE-015 | active | [Messages carry only what the receiver needs](rules.md#rule-015) | [Example](scenarios.md#scenario-rule-015) | [loans](../convex/loans.test.ts), [automation](../convex/automation.test.ts) |
+| RULE-016 | active | [Every request between Convex and n8n is signed](rules.md#rule-016) | [Example](scenarios.md#scenario-rule-016) | [automation](../convex/automation.test.ts) (Convex's side; n8n's checks arrive in step 5) |
+| RULE-017 | active | [Retries create no duplicates](rules.md#rule-017) | [Example](scenarios.md#scenario-rule-017) | [automation](../convex/automation.test.ts) (Convex's side; the workflows arrive in step 5) |
+| RULE-018 | active | [Failures are retried, then made visible](rules.md#rule-018) | [Example](scenarios.md#scenario-rule-018) | [automation](../convex/automation.test.ts) (retries and failed deliveries; the error workflow and the admin view arrive in steps 5 and 6) |

@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-10-30. Phase: building. Steps 1 to 3 of the plan are done.
+Updated: 2026-10-30. Phase: building. Steps 1 to 4 of the plan are done.
 
 ## Delivered
 
@@ -10,14 +10,15 @@ Updated: 2026-10-30. Phase: building. Steps 1 to 3 of the plan are done.
 - The design ([architecture](architecture.md)) and eight decision records ([decisions](decisions/README.md)), with [decision 0003](decisions/0003-roles-live-in-convex.md) accepted after step 2.
 - The documentation checker, ported from Python to TypeScript, with tests.
 - Step 1: a Next.js app with Clerk sign-in and a local Convex deployment. Each user's Convex record is created on their first signed-in visit from the Clerk session token, and an operator grants or removes admin from the command line. The home page shows the name, the tagline and the sign-in button.
-- Step 2: listings, requests and loans as Convex functions, and the admin's three powers ([architecture](architecture.md#convex-functions-as-built)). Every request change records its notification in the outbox, in the same transaction; nothing sends them yet.
+- Step 2: listings, requests and loans as Convex functions, and the admin's three powers ([architecture](architecture.md#convex-functions-as-built)). Every request change records its notification in the outbox, in the same transaction.
 - Step 3: the pages ([architecture](architecture.md#pages-as-built)). The public page lists the tools available today; signed-in users get All tools, My listings, My requests and Incoming requests, and admins an Admin page.
-- Tests for [RULE-001](rules.md#rule-001) to [RULE-015](rules.md#rule-015), linked from the [index](behaviors.md). For RULE-013 to RULE-015, the parts that involve n8n arrive in step 4.
+- Step 4: Convex's side of the n8n integration ([architecture](architecture.md#http-endpoints-for-n8n-as-built)). Requests are signed both ways, the outbox is delivered to n8n's webhook with retries and marked failed after the last attempt, and n8n has two signed endpoints: the overdue list and write-backs with idempotency keys.
+- Tests for every rule, linked from the [index](behaviors.md). For [RULE-014](rules.md#rule-014) and [RULE-016](rules.md#rule-016) to [RULE-018](rules.md#rule-018), they cover Convex's side; n8n's side arrives in step 5.
 - Three rules were settled by the owner during step 2 and recorded in [decision 0007](decisions/0007-rules-for-gaps-in-the-brief.md): an overdue tool stays lent out until returned ([RULE-005](rules.md#rule-005)), approval is refused once the start date has passed ([RULE-010](rules.md#rule-010)), and a loan can't be marked returned before it starts ([RULE-012](rules.md#rule-012)).
 
 ## Active objective and scope
 
-Build LendLoop as described in SPEC. Next is step 4 of the plan below.
+Build LendLoop as described in SPEC. Next is step 5 of the plan below.
 
 ## Blockers and unknowns
 
@@ -28,7 +29,7 @@ Build LendLoop as described in SPEC. Next is step 4 of the plan below.
 
 **To verify early**
 
-3. n8n 2's Crypto node can take its HMAC secret from a credential, and the Webhook node's Raw Body option gives the exact bytes received.
+3. n8n 2's Crypto node can take its HMAC secret from a credential, and the Webhook node's Raw Body option gives the exact bytes received. Convex's signatures are standard HMAC-SHA256 in lowercase hex: signatures made with `openssl` were accepted on 2026-10-30.
 4. Importing workflows from the command line keeps their IDs, so the link to the error workflow survives.
 5. The error workflow runs only for automatic runs, not manual ones. Confirm this, and document how a reviewer can see it work.
 
@@ -46,13 +47,21 @@ The build plan, in order:
 1. ~~Set up Next.js, the local Convex deployment and Clerk. Sign-in works, users are created on their first visit, and the first admin is granted from the command line. Settle items 1 and 2 above.~~ Done 2026-10-30.
 2. ~~Listings and requests, with every rule enforced in Convex, and tests linked from the [index](behaviors.md). Includes the admin's Trusted Lender mark.~~ Done 2026-10-30.
 3. ~~Pages: public, all tools, my listings, my requests, incoming requests, admin.~~ Done 2026-10-30.
-4. Signing helpers, the outbox and the HTTP endpoints, with tests.
+4. ~~Signing helpers, the outbox and the HTTP endpoints, with tests.~~ Done 2026-10-30.
 5. docker-compose with n8n and Mailpit, and the three workflows. Settle items 3 to 5, then export the workflows and check the JSON.
 6. Bonus: automation activity on each loan, and the admin view of failed automations.
 7. Seed script (including an overdue loan), README, production note, "How I used AI".
 8. Check every flow end to end in a browser, and record the evidence here.
 
 ## Verification evidence
+
+Step 4, on 2026-10-30:
+
+- `npm test` passes 69 of 69 tests. Six faults were planted one at a time (no timestamp check, write-backs not idempotent, the overdue list ignoring today's reminders, no retries, an extra field in the webhook payload, only missing signatures rejected); each made a test fail.
+- `npm run typecheck` and `npm run lint` pass.
+- Against the local deployment, with the three settings set and a stand-in for n8n's webhook in `node` that checks signatures the way n8n will: with nothing on port 5678, Bob's request got one failed attempt ("Connection refused") and a retry scheduled 10 seconds later. The stand-in, started before then, received the retry with a valid signature and only the RULE-015 fields, and the row became `delivered` after 2 attempts.
+- With `curl` and `openssl` signatures: the overdue list answered 401 without a signature, with a wrong secret and with a 10-minute-old timestamp, and 200 when signed. A notification write-back answered `recorded`, then `duplicate`; a failure write-back was recorded; a malformed one got 400. Each rejection's reason appeared in the Convex logs.
+- The webhook stand-in is not n8n: n8n's own checks arrive in step 5.
 
 Step 3, on 2026-10-30, in Chromium (Playwright) against `npm run dev` and the local Convex deployment, signed in as Alice, Bob, Carol and Dana (admin):
 
@@ -82,4 +91,4 @@ Step 1, on 2026-10-30, in a cloud container with Node 22.22:
 - In Chromium (Playwright), against `npm run dev`: signed out, the home page shows the name, the tagline and "Sign in to lend or borrow". Before the claims were added, signing in showed the missing-email message. After, Alice and Dana signed in through the Clerk modal, their records appeared in the `users` table with role `user`, and the page greeted them by first name. `npx convex run users:setRole` refused an email that had never signed in, then made Dana an admin, and her page showed the Admin badge.
 - `node scripts/check-docs.ts` and `node --test scripts/check-docs.test.ts` pass.
 
-The n8n integration is not built, so [RULE-016](rules.md#rule-016) to [RULE-018](rules.md#rule-018) have no tests yet.
+The n8n workflows are not built yet, so the tests for [RULE-014](rules.md#rule-014) and [RULE-016](rules.md#rule-016) to [RULE-018](rules.md#rule-018) cover Convex's side only.

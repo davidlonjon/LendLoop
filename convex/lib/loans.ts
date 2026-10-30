@@ -1,5 +1,6 @@
 import { ConvexError, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
+import { internal } from "../_generated/api";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { isLentOut, isOverdue, rangesOverlap } from "./dates";
 import type { loanStatusValidator, notificationTypeValidator } from "./model";
@@ -65,9 +66,9 @@ const RECIPIENT: Record<NotificationType, "lender" | "borrower"> = {
 
 /**
  * Records a notification in the outbox, in the caller's transaction, so it
- * exists only if the change is saved (decision 0005). Call it after the
- * status change, so the payload carries the new status. The payload holds
- * only what the recipient needs (RULE-015).
+ * exists only if the change is saved, and schedules its delivery to n8n
+ * (decision 0005). Call it after the status change, so the payload carries
+ * the new status. The payload holds only what the recipient needs (RULE-015).
  */
 export async function notify(ctx: MutationCtx, loanId: Id<"loans">, type: NotificationType) {
   const loan = await getLoan(ctx, loanId);
@@ -78,7 +79,7 @@ export async function notify(ctx: MutationCtx, loanId: Id<"loans">, type: Notifi
   if (tool === null || recipient === null) {
     throw new Error(`Loan ${loanId} points to a missing tool or user.`);
   }
-  await ctx.db.insert("outbox", {
+  const outboxId = await ctx.db.insert("outbox", {
     loanId,
     type,
     payload: {
@@ -92,6 +93,7 @@ export async function notify(ctx: MutationCtx, loanId: Id<"loans">, type: Notifi
     status: "pending",
     attempts: 0,
   });
+  await ctx.scheduler.runAfter(0, internal.outbox.deliver, { outboxId });
 }
 
 /**

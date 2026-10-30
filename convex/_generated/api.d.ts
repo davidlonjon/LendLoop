@@ -9,11 +9,15 @@
  */
 
 import type * as admin from "../admin.js";
+import type * as automation from "../automation.js";
+import type * as http from "../http.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_dates from "../lib/dates.js";
 import type * as lib_loans from "../lib/loans.js";
 import type * as lib_model from "../lib/model.js";
+import type * as lib_signing from "../lib/signing.js";
 import type * as loans from "../loans.js";
+import type * as outbox from "../outbox.js";
 import type * as tools from "../tools.js";
 import type * as users from "../users.js";
 
@@ -25,11 +29,15 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
+  automation: typeof automation;
+  http: typeof http;
   "lib/auth": typeof lib_auth;
   "lib/dates": typeof lib_dates;
   "lib/loans": typeof lib_loans;
   "lib/model": typeof lib_model;
+  "lib/signing": typeof lib_signing;
   loans: typeof loans;
+  outbox: typeof outbox;
   tools: typeof tools;
   users: typeof users;
 }>;

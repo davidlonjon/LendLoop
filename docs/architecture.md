@@ -1,6 +1,6 @@
 # Architecture
 
-Status: partly built. Identity, listings, requests and the pages are as built (steps 1 to 3 of the plan); the n8n integration is proposed. Sections move to "as built" as the code lands. Reasons for the main choices are in the [decision records](decisions/README.md), and exact behavior is in [rules](rules.md).
+Status: partly built. Identity, listings, requests, the pages and Convex's side of the n8n integration are as built (steps 1 to 4 of the plan); the n8n workflows are proposed. Sections move to "as built" as the code lands. Reasons for the main choices are in the [decision records](decisions/README.md), and exact behavior is in [rules](rules.md).
 
 ## Stack
 
@@ -69,8 +69,10 @@ flowchart LR
 | `tools` | `create`, `update`, `remove`, `listPublic`, `listAll`, `listMine` | [RULE-004](rules.md#rule-004) to [RULE-007](rules.md#rule-007) |
 | `loans` | `request`, `approve`, `decline`, `cancel`, `markReturned`, `listMine`, `listIncoming` | [RULE-008](rules.md#rule-008) to [RULE-014](rules.md#rule-014) |
 | `admin` | `listLenders`, `setTrustedLender`, `listLoans` | [RULE-003](rules.md#rule-003) |
+| `outbox` | none; internal `deliver`, `recordAttempt`, `get` | [RULE-016](rules.md#rule-016), [RULE-018](rules.md#rule-018) |
+| `automation` | none; internal `overdueLoans`, `recordEvent`, called by `http.ts` | [RULE-013](rules.md#rule-013), [RULE-015](rules.md#rule-015), [RULE-017](rules.md#rule-017) |
 
-Shared code lives in `convex/lib/`: `auth.ts` (who is calling), `dates.ts` (today in UTC, overlap, lent out, overdue), `loans.ts` (allowed status changes, recording notifications, the request view) and `model.ts` (the category, condition and status lists, which the UI also imports).
+Shared code lives in `convex/lib/`: `auth.ts` (who is calling), `dates.ts` (today in UTC, overlap, lent out, overdue), `loans.ts` (allowed status changes, recording notifications, the request view), `model.ts` (the category, condition and status lists, which the UI also imports) and `signing.ts` (signing and checking requests).
 
 Every public function except `tools.listPublic` starts with `requireUser` or `requireAdmin`. `convex/access.test.ts` lists every public function and fails when a new one is missing from it, calls each without a session, and checks that none accepts a `role`.
 
@@ -99,50 +101,52 @@ No view shows another user's email, except to admins in `admin.listLenders`.
 
 **Request notification ([RULE-014](rules.md#rule-014))**
 
-1. A mutation changes a request and, in the same transaction, inserts an outbox row with the event ([decision 0005](decisions/0005-outbox-with-retries.md)). As built: `notify` in `convex/lib/loans.ts` picks the recipient from the event type and stores only the fields in [RULE-015](rules.md#rule-015).
-2. A scheduled action signs the event ([decision 0004](decisions/0004-signed-requests-between-convex-and-n8n.md)) and posts it to n8n's webhook, retrying with growing delays if it fails.
-3. The n8n workflow checks the signature, emails the recipient, and writes the delivery status back to Convex with the event ID as its idempotency key.
+1. As built: a mutation changes a request and, in the same transaction, calls `notify` (`convex/lib/loans.ts`). It inserts an outbox row with only the fields in [RULE-015](rules.md#rule-015), for the recipient [RULE-014](rules.md#rule-014) names, and schedules its delivery ([decision 0005](decisions/0005-outbox-with-retries.md)).
+2. As built: the `outbox.deliver` action posts `{ eventId, type, recipientEmail, recipientFirstName, toolName, startDate, endDate, status }` to `N8N_WEBHOOK_URL`, signed with `CONVEX_TO_N8N_SECRET` ([decision 0004](decisions/0004-signed-requests-between-convex-and-n8n.md)). The event ID is the outbox row's ID, the same on every attempt. A network error, a timeout after 10 seconds or a non-2xx answer counts as a failure: `outbox.recordAttempt` stores the error and schedules the next attempt after 10 s, 1 min, 5 min, then 30 min. After the fifth failure the row is `failed`.
+3. Proposed: the n8n workflow checks the signature, emails the recipient, and writes back `{ key: eventId, kind: "notification" }`.
 
 **Overdue reminders ([RULE-013](rules.md#rule-013), [RULE-017](rules.md#rule-017))**
 
-1. Every day at 08:00 UTC (or when started by hand), n8n requests the overdue list from Convex with a signed call.
-2. For each loan, it emails the borrower, then writes back `reminder:<loanId>:<date>` with the outcome.
-3. Loans already reminded that day are not in the list, so a rerun sends nothing new.
+1. Every day at 08:00 UTC (or when started by hand), n8n requests the overdue list from Convex with a signed call. The endpoint is built; the workflow is proposed.
+2. For each loan, it emails the borrower, then writes back `{ key: "reminder:<loanId>:<YYYY-MM-DD>", kind: "reminder", loanId }`. Only sent reminders are written back; a failed email fails the run, which the error workflow reports.
+3. As built: loans with a reminder recorded under that day's key are left out of the list, so a rerun sends nothing new.
 
 **Failures ([RULE-018](rules.md#rule-018))**
 
-- When delivery from Convex fails for good, its outbox row is marked failed.
-- When an n8n run fails, the error workflow posts the failure to Convex and emails the admin.
-- Both show in the admin view of failed automations.
+- As built: when delivery from Convex fails for good, its outbox row is marked `failed` with the last error.
+- When an n8n run fails, the error workflow posts `{ key: "failure:<execution ID>", kind: "failure", detail }` to Convex (the endpoint is built) and emails the admin.
+- Both will show in the admin view of failed automations (step 6).
 
-## Proposed data model
+## Data model
 
 | Table | Holds |
 |---|---|
 | `users` (as built) | `clerkUserId`, `email` (lowercase), `firstName` (optional), `role` (`user` or `admin`), `trustedLender`. Indexed by Clerk user ID and by email. |
 | `tools` (as built) | `ownerId`, `name`, `category`, `condition`, `description`, and `removedAt` once removed. Indexed by owner, and by removal and category. |
 | `loans` (as built) | `toolId`, `borrowerId`, `lenderId`, `startDate` and `endDate` (`YYYY-MM-DD`, both included), `status`, `statusChangedAt`. Indexed by tool and status, borrower, lender, and status. |
-| `outbox` (partly built) | `loanId`, event `type`, `payload`, `status`, `attempts`. Step 4 adds the next attempt, the last error and the event ID sent to n8n. |
-| `automationEvents` | Loan, kind (notification, reminder, failure), status, idempotency key, date |
+| `outbox` (as built) | `loanId`, event `type`, `payload`, `status` (`pending`, `delivered`, `failed`), `attempts`, `nextAttemptAt`, `lastError`. The row's ID is the event ID. |
+| `automationEvents` (as built) | `key` (the idempotency key), `kind` (`notification`, `reminder`, `failure`), `loanId` for notifications and reminders, `detail` for failures. Indexed by key, loan and kind. |
 
 `automationEvents` also feeds the "Reminder sent 2 days ago" line on each loan.
 
-## Proposed HTTP endpoints for n8n
+## HTTP endpoints for n8n (as built)
 
-All are signed ([RULE-016](rules.md#rule-016)) and served at Convex's HTTP address, which differs from its client address (port 3211 rather than 3210 locally).
+Defined in `convex/http.ts` and served at Convex's HTTP address, which differs from its client address (port 3211 rather than 3210 locally). Both check the signature with `N8N_TO_CONVEX_SECRET` before reading the body ([RULE-016](rules.md#rule-016)), then call internal functions in `convex/automation.ts`.
 
 | Method and path | Purpose |
 |---|---|
-| `GET /n8n/overdue-loans` | Overdue loans not yet reminded today, with only the fields in [RULE-015](rules.md#rule-015) |
-| `POST /n8n/automation-events` | Write-back of a notification, reminder or failure, with an idempotency key |
+| `GET /n8n/overdue-loans` | Overdue loans not yet reminded today: `[{ loanId, borrowerEmail, borrowerFirstName, toolName, endDate }]` ([RULE-015](rules.md#rule-015)) |
+| `POST /n8n/automation-events` | A write-back `{ key, kind, loanId?, detail? }`. Answers `{ result: "recorded" }`, or `{ result: "duplicate" }` when the key is already stored ([RULE-017](rules.md#rule-017)) |
+
+A missing, wrong or stale signature gets `401` with no detail; the reason goes to the Convex logs. A malformed write-back gets `400`, and a deployment without `N8N_TO_CONVEX_SECRET` answers `503`. Signatures are lowercase hex, so any standard HMAC tool can produce them: `openssl dgst -sha256 -hmac` did in the live check.
 
 ## Secrets
 
 | Secret | Kept in |
 |---|---|
 | Clerk keys | `.env.local` (Next.js); Convex holds only the Clerk issuer address, in its `CLERK_FRONTEND_API_URL` environment variable |
-| Convex → n8n signing secret | Convex environment variable and an n8n credential |
-| n8n → Convex signing secret | Convex environment variable and an n8n credential |
+| Convex → n8n signing secret | Convex environment variable `CONVEX_TO_N8N_SECRET`, and an n8n credential |
+| n8n → Convex signing secret | Convex environment variable `N8N_TO_CONVEX_SECRET`, and an n8n credential |
 | SMTP settings | n8n credential |
 
 None of these are committed. Exported workflows reference credentials by name only.

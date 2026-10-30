@@ -9,10 +9,14 @@ import { modules } from "./test.setup";
 // another user and Dana is an admin. Today is 2026-11-10.
 export const TODAY = "2026-11-10";
 
-/** Freezes the clock at noon UTC on the given day for every test in the file. */
+/**
+ * Freezes the clock at noon UTC on the given day for every test in the file.
+ * Timers are fake too, so scheduled functions, such as outbox deliveries, run
+ * only when a test advances them.
+ */
 export function freezeToday(day = TODAY) {
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.useFakeTimers();
     vi.setSystemTime(new Date(`${day}T12:00:00Z`));
   });
   afterEach(() => {

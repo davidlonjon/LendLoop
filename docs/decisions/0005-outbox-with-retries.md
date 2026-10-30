@@ -23,4 +23,4 @@ Proposed: the outbox table, written by hand, with a small number of attempts (fo
 - Each delivery carries a stable event ID, so n8n can recognize a repeat.
 - The delays and the number of attempts are settings, documented in the README.
 
-Partly built on 2026-10-30 (step 2): every request mutation writes its outbox rows in its own transaction, and tests check who each one goes to. Sending, retries and failure marking arrive in step 4.
+Partly built on 2026-10-30. Step 2: every request mutation writes its outbox rows in its own transaction. Step 4: delivery (`convex/outbox.ts`) with 5 attempts, retried after 10 s, 1 min, 5 min and 30 min, and failed rows marked with their last error. Checked live: with nothing listening on n8n's port, the first attempt failed, and the retry 10 seconds later reached a stand-in webhook. The record stays proposed until the admin view of failed rows exists (step 6).

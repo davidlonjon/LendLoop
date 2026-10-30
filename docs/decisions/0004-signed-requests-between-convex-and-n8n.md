@@ -33,3 +33,5 @@ Proposed:
 - Still to verify: the Crypto node can use a credential for its HMAC secret, and the Raw Body option gives the exact bytes (see [current state](../current-state.md#blockers-and-unknowns)).
 - Clocks must roughly agree. 5 minutes allows for small drift.
 - The 5-minute window limits replays without removing them entirely. Idempotency keys ([decision 0006](0006-idempotency-keys.md)) make a replayed write-back harmless.
+
+Convex's side built on 2026-10-30 (step 4): `convex/lib/signing.ts` signs and checks, using Web Crypto's `verify` for the constant-time comparison, and also rejects timestamps more than 5 minutes in the future. Signatures are lowercase hex. Tests pass, and signatures made with `openssl` were accepted in a live check. The record stays proposed until n8n's side is built and checked in step 5.

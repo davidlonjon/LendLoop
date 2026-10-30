@@ -4,7 +4,7 @@ Borrow what you need. Lend what you don't.
 
 LendLoop is a neighborhood tool-lending board. Neighbors list tools they are willing to lend, ask to borrow each other's tools for a date range, and receive notifications and overdue reminders sent by n8n workflows. It is built with Next.js (App Router), Clerk, Convex and n8n, as a take-home assignment.
 
-> **Status:** steps 1 to 3 of 8 are built: sign-in with Clerk, admin granted from the command line, listings, requests and loans enforced in Convex with tests for RULE-001 to RULE-015, and the pages for all of it. The n8n workflows come next. See [current state](docs/current-state.md).
+> **Status:** steps 1 to 4 of 8 are built: sign-in with Clerk, admin granted from the command line, listings, requests and loans enforced in Convex, the pages for all of it, and Convex's side of the n8n integration (signed requests, delivery with retries, endpoints for n8n). The n8n workflows come next. See [current state](docs/current-state.md).
 
 ## Where to look
 
@@ -55,6 +55,20 @@ When asked, choose to start without an account, which runs the backend locally. 
 npx convex env set CLERK_FRONTEND_API_URL https://your-app.clerk.accounts.dev
 ```
 
+Then give Convex what it needs to talk to n8n: one signing secret for each direction, and the webhook it calls. n8n will need the same two secrets; `npx convex env get CONVEX_TO_N8N_SECRET` prints one back.
+
+```bash
+npx convex env set CONVEX_TO_N8N_SECRET "$(openssl rand -hex 32)"
+```
+
+```bash
+npx convex env set N8N_TO_CONVEX_SECRET "$(openssl rand -hex 32)"
+```
+
+```bash
+npx convex env set N8N_WEBHOOK_URL http://localhost:5678/webhook/lendloop-notification
+```
+
 **4. Start the app.**
 
 ```bash
@@ -79,6 +93,22 @@ Run it again with `"role": "user"` to remove the role. It takes effect on that p
 | `CLERK_SECRET_KEY` | Next.js (server) | `.env.local` |
 | `NEXT_PUBLIC_CONVEX_URL` | Next.js (browser) | `.env.local`, written by `npx convex dev` |
 | `CLERK_FRONTEND_API_URL` | Convex, to check session tokens | `npx convex env set` |
+| `N8N_WEBHOOK_URL` | Convex, to deliver notifications | `npx convex env set` |
+| `CONVEX_TO_N8N_SECRET` | Convex, to sign what it sends to n8n | `npx convex env set`, and an n8n credential |
+| `N8N_TO_CONVEX_SECRET` | Convex, to check what n8n sends | `npx convex env set`, and an n8n credential |
+
+## Notifications and n8n
+
+Each new request and each status change records one notification for the other party ([RULE-014](docs/rules.md#rule-014)), and Convex posts it to `N8N_WEBHOOK_URL`, signed ([RULE-016](docs/rules.md#rule-016)). A failed delivery is retried after 10 seconds, 1 minute, 5 minutes and 30 minutes; after the fifth attempt it is marked failed ([RULE-018](docs/rules.md#rule-018)). These settings are `MAX_ATTEMPTS` and `RETRY_DELAYS_MS` in `convex/outbox.ts`.
+
+n8n calls two Convex endpoints at the HTTP actions address (`http://127.0.0.1:3211` locally), each signed with `N8N_TO_CONVEX_SECRET`:
+
+- `GET /n8n/overdue-loans`: overdue loans not reminded yet today.
+- `POST /n8n/automation-events`: what n8n did (a notification or reminder sent, or a failed run), with a key that makes retries harmless ([RULE-017](docs/rules.md#rule-017)).
+
+Delivery is at least once. If n8n sends an email but every retry of its write-back fails, a rerun that day can send a second reminder ([decision 0006](docs/decisions/0006-idempotency-keys.md)).
+
+The n8n workflows arrive in step 5 of the plan. Until then, deliveries fail and are marked failed after their five attempts.
 
 ## Checks
 

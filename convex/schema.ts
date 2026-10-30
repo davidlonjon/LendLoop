@@ -51,9 +51,9 @@ export default defineSchema({
     .index("by_lender", ["lenderId"])
     .index("by_status", ["status"]),
 
-  // Notifications waiting to be sent to n8n, written in the same transaction
-  // as the change they report (decision 0005). The payload holds only what
-  // the recipient needs (RULE-015). Delivery arrives in step 4 of the plan.
+  // Notifications for n8n, written in the same transaction as the change they
+  // report, then delivered with retries (decision 0005). The payload holds
+  // only what the recipient needs (RULE-015). The row's ID is the event ID.
   outbox: defineTable({
     loanId: v.id("loans"),
     type: notificationTypeValidator,
@@ -67,7 +67,22 @@ export default defineSchema({
     }),
     status: v.union(v.literal("pending"), v.literal("delivered"), v.literal("failed")),
     attempts: v.number(),
+    nextAttemptAt: v.optional(v.number()),
+    lastError: v.optional(v.string()),
   })
     .index("by_loan", ["loanId"])
     .index("by_status", ["status"]),
+
+  // What n8n reports back: a notification sent, a reminder sent, or a failed
+  // run. The key makes each write-back idempotent (RULE-017, decision 0006).
+  automationEvents: defineTable({
+    key: v.string(),
+    kind: v.union(v.literal("notification"), v.literal("reminder"), v.literal("failure")),
+    loanId: v.optional(v.id("loans")),
+    // For failures: the workflow, the node and the error message.
+    detail: v.optional(v.string()),
+  })
+    .index("by_key", ["key"])
+    .index("by_loan", ["loanId"])
+    .index("by_kind", ["kind"]),
 });
