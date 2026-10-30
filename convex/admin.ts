@@ -3,7 +3,8 @@ import type { Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import { requireAdmin } from "./lib/auth";
 import { todayUtc } from "./lib/dates";
-import { describeLoan, firstNameOf } from "./lib/loans";
+import { describeLoan, emailName, firstNameOf } from "./lib/loans";
+import { MAX_ATTEMPTS } from "./outbox";
 
 // An admin's three extra powers (RULE-003): remove any listing (tools.remove),
 // view all loans, and mark or unmark a lender as Trusted Lender.
@@ -73,5 +74,60 @@ export const listLoans = query({
         borrowerFirstName: await firstNameOf(ctx, loan.borrowerId),
       })),
     );
+  },
+});
+
+/**
+ * Automations that failed or are being retried, newest first (RULE-018):
+ * deliveries from Convex to n8n, and n8n runs reported by its error workflow.
+ * Deliveries name the event and the tool, not the recipient.
+ */
+export const listFailedAutomations = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    const deliveries = [
+      ...(await ctx.db
+        .query("outbox")
+        .withIndex("by_status", (q) => q.eq("status", "failed"))
+        .order("desc")
+        .take(50)),
+      ...(await ctx.db
+        .query("outbox")
+        .withIndex("by_status", (q) => q.eq("status", "pending"))
+        .filter((q) => q.gt(q.field("attempts"), 0))
+        .take(50)),
+    ];
+    const failedDeliveries = await Promise.all(
+      deliveries.map(async (row) => {
+        const loan = await ctx.db.get(row.loanId);
+        return {
+          _id: row._id as string,
+          source: "delivery" as const,
+          state: row.status === "failed" ? ("failed" as const) : ("retrying" as const),
+          at: row._creationTime,
+          summary: `${emailName(row.type)} · ${row.payload.toolName}${loan ? ` (${loan.startDate} to ${loan.endDate})` : ""}`,
+          error: row.lastError ?? null,
+          attempts: `${row.attempts} of ${MAX_ATTEMPTS}`,
+          nextAttemptAt: row.status === "pending" ? (row.nextAttemptAt ?? null) : null,
+        };
+      }),
+    );
+    const runs = await ctx.db
+      .query("automationEvents")
+      .withIndex("by_kind", (q) => q.eq("kind", "failure"))
+      .order("desc")
+      .take(50);
+    const failedRuns = runs.map((event) => ({
+      _id: event._id as string,
+      source: "n8n" as const,
+      state: "failed" as const,
+      at: event._creationTime,
+      summary: event.detail ?? "An n8n run failed.",
+      error: null,
+      attempts: null,
+      nextAttemptAt: null,
+    }));
+    return [...failedDeliveries, ...failedRuns].sort((a, b) => b.at - a.at).slice(0, 50);
   },
 });

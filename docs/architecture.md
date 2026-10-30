@@ -1,6 +1,6 @@
 # Architecture
 
-Status: partly built. Identity, listings, requests, the pages and the n8n integration are as built (steps 1 to 5 of the plan); the admin views of automation are proposed. Sections move to "as built" as the code lands. Reasons for the main choices are in the [decision records](decisions/README.md), and exact behavior is in [rules](rules.md).
+Status: as built (steps 1 to 6 of the plan, 2026-10-30). Sections move to "as built" as the code lands. Reasons for the main choices are in the [decision records](decisions/README.md), and exact behavior is in [rules](rules.md).
 
 ## Stack
 
@@ -57,7 +57,7 @@ flowchart LR
 | `/listings` | My listings: list, edit and remove tools | `tools.listMine`, `tools.create`, `tools.update`, `tools.remove` |
 | `/requests` | My requests, grouped by status, with Cancel when allowed | `loans.listMine`, `loans.cancel` |
 | `/incoming` | Incoming requests: Approve, Decline, Mark returned | `loans.listIncoming`, `loans.approve`, `loans.decline`, `loans.markReturned` |
-| `/admin` | Lenders with the Trusted Lender mark, and all loans | `admin.listLenders`, `admin.setTrustedLender`, `admin.listLoans` |
+| `/admin` | Failed automations, lenders with the Trusted Lender mark, and all loans | `admin.listFailedAutomations`, `admin.listLenders`, `admin.setTrustedLender`, `admin.listLoans` |
 
 - The signed-in pages live in the `app/(signed-in)` route group. `proxy.ts` sends signed-out visitors to Clerk's sign-in page, and `SignedInGate` renders a page only once Convex has the Clerk token and the user's record exists, so its queries don't fail while a first visit is being set up.
 - Pages show a button only when the rule allows it (no Approve after the start date, no Mark returned before it), but Convex checks again and the page shows its refusal message. The Admin link appears only for admins, and the admin page shows nothing to users.
@@ -70,7 +70,8 @@ flowchart LR
 | `users` | `ensureCurrent`, `current`; internal `setRole` | [RULE-001](rules.md#rule-001), [RULE-002](rules.md#rule-002) |
 | `tools` | `create`, `update`, `remove`, `listPublic`, `listAll`, `listMine` | [RULE-004](rules.md#rule-004) to [RULE-007](rules.md#rule-007) |
 | `loans` | `request`, `approve`, `decline`, `cancel`, `markReturned`, `listMine`, `listIncoming` | [RULE-008](rules.md#rule-008) to [RULE-014](rules.md#rule-014) |
-| `admin` | `listLenders`, `setTrustedLender`, `listLoans` | [RULE-003](rules.md#rule-003) |
+| `admin` | `listLenders`, `setTrustedLender`, `listLoans`, `listFailedAutomations` | [RULE-003](rules.md#rule-003), [RULE-018](rules.md#rule-018) |
+| `seed` | none; internal `run`, for demo data | |
 | `outbox` | none; internal `deliver`, `recordAttempt`, `get` | [RULE-016](rules.md#rule-016), [RULE-018](rules.md#rule-018) |
 | `automation` | none; internal `overdueLoans`, `recordEvent`, called by `http.ts` | [RULE-013](rules.md#rule-013), [RULE-015](rules.md#rule-015), [RULE-017](rules.md#rule-017) |
 
@@ -85,9 +86,10 @@ Every public function except `tools.listPublic` starts with `requireUser` or `re
 | `tools.listPublic` | Name and category of each tool that is not lent out. No ID. |
 | `tools.listAll` | Each active tool's fields, the owner's first name and Trusted Lender mark, whether it is the caller's, whether it is free today, and its booked date ranges, without the borrowers. |
 | `tools.listMine` | The caller's active tools, with the same availability. |
-| `loans.listMine` | The caller's requests: tool name, lender's first name, dates, status, overdue. |
-| `loans.listIncoming` | Requests for the caller's tools: tool name, borrower's first name, dates, status, overdue. |
+| `loans.listMine` | The caller's requests: tool name, lender's first name, dates, status, overdue, and recent automation activity. |
+| `loans.listIncoming` | Requests for the caller's tools: tool name, borrower's first name, dates, status, overdue, and recent automation activity. |
 | `admin.listLoans` | Approved and returned requests, with both first names. |
+| `admin.listFailedAutomations` | Deliveries to n8n that failed or are being retried (the email's purpose and recipient role, the tool, the dates, the last error, the attempt count), and failed n8n runs (workflow, node, message). No emails. |
 | `admin.listLenders` | Everyone who has listed a tool: first name, email, Trusted Lender mark, active listings. The email lets an admin tell apart two people with the same first name. |
 
 No view shows another user's email, except to admins in `admin.listLenders`.
@@ -117,7 +119,11 @@ No view shows another user's email, except to admins in `admin.listLenders`.
 
 - As built: when delivery from Convex fails for good, its outbox row is marked `failed` with the last error.
 - As built: when an n8n run fails, the error workflow posts `{ key: "failure:<workflow ID>:<execution ID>:<day>", kind: "failure", detail }` to Convex and emails `admin@lendloop.local`. n8n calls it for automatic runs only (webhook, schedule), never for runs started by hand in the editor.
-- Both will show in the admin view of failed automations (step 6).
+- As built: both show in the admin page's "Failed automations", with deliveries still being retried marked "Retrying".
+
+**Automation activity on each loan (as built)**
+
+Each loan in My requests, Incoming requests and the admin's All loans shows the three latest things n8n reported for it, such as "Overdue reminder sent 2 days ago" or "Approval email sent to the borrower 5 minutes ago". `recentActivity` in `convex/lib/loans.ts` reads `automationEvents` by loan; labels name the recipient's role, never a person.
 
 ## n8n workflows (as built)
 
@@ -145,7 +151,7 @@ The JSON in `n8n/workflows` is the source of truth. Each node and credential has
 | `outbox` (as built) | `loanId`, event `type`, `payload`, `status` (`pending`, `delivered`, `failed`), `attempts`, `nextAttemptAt`, `lastError`. The row's ID is the event ID. |
 | `automationEvents` (as built) | `key` (the idempotency key), `kind` (`notification`, `reminder`, `failure`), `loanId` for notifications and reminders, `detail` for failures. Indexed by key, loan and kind. |
 
-`automationEvents` also feeds the "Reminder sent 2 days ago" line on each loan.
+`automationEvents` also feeds the activity lines on each loan, such as "Overdue reminder sent 2 days ago".
 
 ## HTTP endpoints for n8n (as built)
 

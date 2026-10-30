@@ -97,8 +97,9 @@ export async function notify(ctx: MutationCtx, loanId: Id<"loans">, type: Notifi
 }
 
 /**
- * What a request list shows: the tool's name, the dates and the status. Each
- * list adds the first name of the other party, never an email.
+ * What a request list shows: the tool's name, the dates, the status and the
+ * recent automation activity. Each list adds the first name of the other
+ * party, never an email.
  */
 export async function describeLoan(ctx: QueryCtx, loan: Doc<"loans">, today: string) {
   const tool = await ctx.db.get(loan.toolId);
@@ -109,7 +110,46 @@ export async function describeLoan(ctx: QueryCtx, loan: Doc<"loans">, today: str
     endDate: loan.endDate,
     status: loan.status,
     overdue: isOverdue(loan, today),
+    activity: await recentActivity(ctx, loan._id),
   };
+}
+
+const EMAIL_NAMES: Record<NotificationType, string> = {
+  request_created: "Request email",
+  request_approved: "Approval email",
+  request_declined: "Decline email",
+  request_declined_overlap: "Decline email",
+  request_cancelled_by_borrower: "Cancellation email",
+  request_cancelled_listing_removed: "Cancellation email",
+  loan_returned: "Return email",
+};
+
+/** "Approval email to the borrower": names the role, not the person. */
+export function emailName(type: NotificationType) {
+  return `${EMAIL_NAMES[type]} to the ${RECIPIENT[type]}`;
+}
+
+/**
+ * The three latest things n8n reported doing for a loan, newest first, such
+ * as "Overdue reminder sent" with its time. Labels name roles, not people.
+ */
+export async function recentActivity(ctx: QueryCtx, loanId: Id<"loans">) {
+  const events = await ctx.db
+    .query("automationEvents")
+    .withIndex("by_loan", (q) => q.eq("loanId", loanId))
+    .order("desc")
+    .take(3);
+  return await Promise.all(
+    events.map(async (event) => {
+      let label = "Overdue reminder sent";
+      if (event.kind === "notification") {
+        const outboxId = ctx.db.normalizeId("outbox", event.key);
+        const row = outboxId && (await ctx.db.get(outboxId));
+        label = row ? `${EMAIL_NAMES[row.type]} sent to the ${RECIPIENT[row.type]}` : "Email sent";
+      }
+      return { label, at: event._creationTime };
+    }),
+  );
 }
 
 export async function firstNameOf(ctx: QueryCtx, userId: Id<"users">) {

@@ -1,6 +1,6 @@
 # Decision 0005: An outbox delivers events to n8n, with retries
 
-Status: proposed (2026-10-30), to accept once built
+Status: accepted (built and checked, 2026-10-30)
 Date: 2026-10-30
 
 ## Context and evidence
@@ -23,4 +23,4 @@ Proposed: the outbox table, written by hand, with a small number of attempts (fo
 - Each delivery carries a stable event ID, so n8n can recognize a repeat.
 - The delays and the number of attempts are settings, documented in the README.
 
-Partly built on 2026-10-30. Step 2: every request mutation writes its outbox rows in its own transaction. Step 4: delivery (`convex/outbox.ts`) with 5 attempts, retried after 10 s, 1 min, 5 min and 30 min, and failed rows marked with their last error. Checked live: with nothing listening on n8n's port, the first attempt failed, and the retry 10 seconds later reached a stand-in webhook. The record stays proposed until the admin view of failed rows exists (step 6).
+Partly built on 2026-10-30. Step 2: every request mutation writes its outbox rows in its own transaction. Step 4: delivery (`convex/outbox.ts`) with 5 attempts, retried after 10 s, 1 min, 5 min and 30 min, and failed rows marked with their last error. Checked live: with nothing listening on n8n's port, the first attempt failed, and the retry 10 seconds later reached a stand-in webhook. Step 6 added the admin view: failed deliveries, and those being retried, appear under "Failed automations" on the admin page.

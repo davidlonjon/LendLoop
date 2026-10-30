@@ -37,6 +37,7 @@ async function sampleArgs(
     return { userId, toolId, loanId };
   });
   return {
+    "admin:listFailedAutomations": {},
     "admin:listLenders": {},
     "admin:listLoans": {},
     "admin:setTrustedLender": { userId, trusted: true },

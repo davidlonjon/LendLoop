@@ -307,3 +307,59 @@ describe("RULE-018: failures are retried, then made visible", () => {
     expect(await events(t)).toEqual([expect.objectContaining({ kind: "failure", detail: failure.detail })]);
   });
 });
+
+describe("RULE-018: failures are shown to admins", () => {
+  test("admins see retrying and failed deliveries, and failed n8n runs, without anyone's email", async () => {
+    const world = await neighborhood();
+    fakeN8n(["down"]);
+    await approveBobsRequest(world);
+    await vi.advanceTimersByTimeAsync(1000);
+    await world.t.finishInProgressScheduledFunctions();
+
+    const retrying = await world.dana.query(api.admin.listFailedAutomations, {});
+    expect(retrying).toEqual([
+      expect.objectContaining({
+        source: "delivery",
+        state: "retrying",
+        summary: "Approval email to the borrower · Drill (2026-11-15 to 2026-11-17)",
+        error: "fetch failed",
+        attempts: "1 of 5",
+      }),
+    ]);
+
+    await world.t.finishAllScheduledFunctions(vi.runAllTimers);
+    const failure = { key: "failure:llOverdueRemind1:7:2026-11-10", kind: "failure", detail: "Overdue reminders · Send the reminder: timeout" };
+    await fromN8n(world.t, "/n8n/automation-events", { body: failure });
+
+    const failed = await world.dana.query(api.admin.listFailedAutomations, {});
+    expect(failed.map((f) => [f.source, f.state, f.attempts])).toEqual([
+      ["n8n", "failed", null],
+      ["delivery", "failed", "5 of 5"],
+    ]);
+    expect(JSON.stringify(failed)).not.toContain("@");
+    await expect(world.carol.query(api.admin.listFailedAutomations, {})).rejects.toThrow(
+      "Only admins can do this.",
+    );
+  });
+});
+
+describe("automation activity on each loan", () => {
+  test("a sent notification and a sent reminder show on their loans, with the time, naming roles only", async () => {
+    const world = await neighborhood();
+    const { request, row } = await approveBobsRequest(world);
+    await fromN8n(world.t, "/n8n/automation-events", { body: { key: row._id, kind: "notification" } });
+    vi.advanceTimersByTime(60_000);
+    const late = await world.insertLoan({ borrower: "bob", startDate: "2026-11-05", endDate: "2026-11-09", status: "approved" });
+    await fromN8n(world.t, "/n8n/automation-events", {
+      body: { key: `reminder:${late}:2026-11-10`, kind: "reminder", loanId: late },
+    });
+
+    const mine = await world.bob.query(api.loans.listMine, {});
+    const activity = (id: string) => mine.find((l) => l._id === id)?.activity.map((a) => a.label);
+    expect(activity(request)).toEqual(["Approval email sent to the borrower"]);
+    expect(activity(late)).toEqual(["Overdue reminder sent"]);
+    const [incoming] = await world.alice.query(api.loans.listIncoming, {});
+    expect(incoming.activity[0].label).toBe("Overdue reminder sent");
+    expect(Math.abs(incoming.activity[0].at - Date.now())).toBeLessThan(1000);
+  });
+});

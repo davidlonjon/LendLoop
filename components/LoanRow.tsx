@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { formatRange, statusLabels } from "./format";
+import { formatRange, statusLabels, timeAgo } from "./format";
 import { Badge } from "./ui";
 
 type Loan = {
@@ -8,6 +8,7 @@ type Loan = {
   endDate: string;
   status: keyof typeof statusLabels;
   overdue: boolean;
+  activity: { label: string; at: number }[];
 };
 
 /** One request or loan in a list: tool, other party, dates, status, actions. */
@@ -32,6 +33,15 @@ export function LoanRow({
         <p className="mt-0.5 text-sm text-stone-600">
           {formatRange(loan)} · {party}
         </p>
+        {loan.activity.length > 0 && (
+          <ul className="mt-1 text-xs text-stone-500" aria-label="Recent automation activity">
+            {loan.activity.map((event) => (
+              <li key={`${event.label}-${event.at}`}>
+                {event.label} {timeAgo(event.at)}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </li>

@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import Link from "next/link";
 import { api } from "@/convex/_generated/api";
+import { timeAgo } from "./format";
 import { LoanRow } from "./LoanRow";
 import { useMe } from "./SignedInGate";
 import { Badge, Button, Empty, ErrorText, Loading, PageHeader, Section } from "./ui";
@@ -27,6 +28,7 @@ export function AdminPanel() {
         </Link>
         .
       </p>
+      <FailedAutomations />
       <Lenders />
       <AllLoans />
     </>
@@ -99,6 +101,48 @@ function AllLoans() {
               loan={loan}
               party={`${loan.lenderFirstName ?? "A neighbor"} lent to ${loan.borrowerFirstName ?? "a neighbor"}`}
             />
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+/** Deliveries to n8n that failed or are being retried, and failed n8n runs (RULE-018). */
+function FailedAutomations() {
+  const failures = useQuery(api.admin.listFailedAutomations, {});
+  return (
+    <Section title="Failed automations">
+      {failures === undefined ? (
+        <Loading />
+      ) : failures.length === 0 ? (
+        <Empty>Nothing has failed.</Empty>
+      ) : (
+        <ul className="grid gap-2">
+          {failures.map((failure) => (
+            <li
+              key={failure._id}
+              className="rounded-lg border border-stone-200 bg-white px-4 py-3 text-sm"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                {failure.state === "failed" ? (
+                  <Badge tone="red">Failed</Badge>
+                ) : (
+                  <Badge tone="amber">Retrying</Badge>
+                )}
+                <span className="font-medium">
+                  {failure.source === "delivery" ? "Convex to n8n" : "n8n run"}
+                </span>
+                <span className="text-stone-500">{timeAgo(failure.at)}</span>
+              </div>
+              <p className="mt-1 text-stone-700">{failure.summary}</p>
+              {failure.error && (
+                <p className="mt-0.5 text-stone-500">
+                  Last error: {failure.error} · attempt {failure.attempts}
+                  {failure.nextAttemptAt && ` · next try ${timeAgo(failure.nextAttemptAt)}`}
+                </p>
+              )}
+            </li>
           ))}
         </ul>
       )}

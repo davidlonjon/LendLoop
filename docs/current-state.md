@@ -1,26 +1,27 @@
 # Current state
 
-Updated: 2026-10-30. Phase: building. Steps 1 to 5 of the plan are done, and the seed script from step 7.
+Updated: 2026-10-30. Phase: building. Steps 1 to 6 of the plan are done, and the seed script from step 7.
 
 ## Delivered
 
 - The brief, archived word for word with its checksum ([sources](sources/README.md)).
 - The requirements checklist and scope ([SPEC](../SPEC.md)).
 - 18 rules, each with an example ([index](behaviors.md)).
-- The design ([architecture](architecture.md)) and eight decision records ([decisions](decisions/README.md)), with decisions [0003](decisions/0003-roles-live-in-convex.md), [0004](decisions/0004-signed-requests-between-convex-and-n8n.md) and [0006](decisions/0006-idempotency-keys.md) accepted once built.
+- The design ([architecture](architecture.md)) and eight decision records ([decisions](decisions/README.md)), with decisions [0003](decisions/0003-roles-live-in-convex.md) to [0006](decisions/0006-idempotency-keys.md) accepted once built.
 - The documentation checker, ported from Python to TypeScript, with tests.
 - Step 1: a Next.js app with Clerk sign-in and a local Convex deployment. Each user's Convex record is created on their first signed-in visit from the Clerk session token, and an operator grants or removes admin from the command line. The home page shows the name, the tagline and the sign-in button.
 - Step 2: listings, requests and loans as Convex functions, and the admin's three powers ([architecture](architecture.md#convex-functions-as-built)). Every request change records its notification in the outbox, in the same transaction.
 - Step 3: the pages ([architecture](architecture.md#pages-as-built)). The public page lists the tools available today; signed-in users get All tools, My listings, My requests and Incoming requests, and admins an Admin page.
 - Step 4: Convex's side of the n8n integration ([architecture](architecture.md#http-endpoints-for-n8n-as-built)). Requests are signed both ways, the outbox is delivered to n8n's webhook with retries and marked failed after the last attempt, and n8n has two signed endpoints: the overdue list and write-backs with idempotency keys.
 - Step 5: docker-compose with n8n 2.45.7 and Mailpit, and the three workflows ([architecture](architecture.md#n8n-workflows-as-built)), imported and published at every start, with `scripts/check-workflows.ts` to check their JSON.
+- Step 6: each loan shows its recent automation activity ("Overdue reminder sent 2 days ago"), and the admin page lists failed automations: deliveries that failed or are being retried, and failed n8n runs.
 - The seed script from step 7 (`npx convex run seed:run`), needed to test the reminders: four demo neighbors, eight tools and requests in every status, including an overdue loan.
 - Tests for every rule, linked from the [index](behaviors.md). For [RULE-014](rules.md#rule-014) and [RULE-016](rules.md#rule-016) to [RULE-018](rules.md#rule-018), they cover Convex's side, and n8n's side was checked live.
 - Three rules were settled by the owner during step 2 and recorded in [decision 0007](decisions/0007-rules-for-gaps-in-the-brief.md): an overdue tool stays lent out until returned ([RULE-005](rules.md#rule-005)), approval is refused once the start date has passed ([RULE-010](rules.md#rule-010)), and a loan can't be marked returned before it starts ([RULE-012](rules.md#rule-012)).
 
 ## Active objective and scope
 
-Build LendLoop as described in SPEC. Next is step 6 of the plan below. The owner is away; the work continues without their input, and choices made meanwhile are listed under "For the owner to review".
+Build LendLoop as described in SPEC. Next is step 7 of the plan below. The owner is away; the work continues without their input, and choices made meanwhile are listed under "For the owner to review".
 
 ## Blockers and unknowns
 
@@ -65,11 +66,16 @@ The build plan, in order:
 3. ~~Pages: public, all tools, my listings, my requests, incoming requests, admin.~~ Done 2026-10-30.
 4. ~~Signing helpers, the outbox and the HTTP endpoints, with tests.~~ Done 2026-10-30.
 5. ~~docker-compose with n8n and Mailpit, and the three workflows. Settle items 3 to 5, then export the workflows and check the JSON.~~ Done 2026-10-30.
-6. Bonus: automation activity on each loan, and the admin view of failed automations.
+6. ~~Bonus: automation activity on each loan, and the admin view of failed automations.~~ Done 2026-10-30.
 7. ~~Seed script (including an overdue loan)~~ (done during step 5), README, production note, "How I used AI".
 8. Check every flow end to end in a browser, and record the evidence here.
 
 ## Verification evidence
+
+Step 6, on 2026-10-30:
+
+- `npm test` passes 74 tests. New: the admin view lists a delivery as "Retrying" with its error and attempt count, then "Failed" after the fifth attempt, and an n8n failure, with no email anywhere; users are refused. Loans show "Approval email sent to the borrower" and "Overdue reminder sent" once n8n writes them back.
+- `npm run typecheck` and `npm run lint` pass. The pages are checked in a browser in step 8.
 
 Step 5, on 2026-10-30, with `docker compose up -d` (n8n 2.45.7, Mailpit 1.32.0), the local Convex deployment and its secrets in `.env`:
 
