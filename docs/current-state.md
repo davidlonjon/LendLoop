@@ -68,7 +68,7 @@ Choices made while the owner was away, each reversible:
 
 Finish the owner's local setup: Setup steps 1 to 5 are done on their Mac (evidence below). Notes for whoever continues:
 
-- Where it was left: n8n and Mailpit are running in Docker Compose. `npx convex dev` and `npm run dev` are stopped; start each in its own terminal. The local deployment, `anonymous-LendLoop` in `.convex/local`, keeps its data and all four settings, so `npx convex dev` starts without asking anything. `.env.local` and `.env` are in place.
+- Where it was left: everything is stopped. Start n8n and Mailpit with `docker compose up -d` (their containers and n8n's volume are kept), then `npx convex dev` and `npm run dev`, each in its own terminal. The local deployment, `anonymous-LendLoop` in `.convex/local`, keeps its data and all four settings, so `npx convex dev` starts without asking anything. `.env.local` and `.env` are in place.
 - Sign in at <http://localhost:3000>. The first sign-in confirms that the Clerk app sends `email` and `given_name`: without them the page shows the missing-email message. Clerk test addresses such as `you+clerk_test@example.com` accept the code `424242`, which makes it quick to sign up several users.
 - Then grant admin and add demo data with Setup steps 6 and 7.
 - To check it works: a request should put an email in Mailpit at <http://localhost:8025> within seconds. The README's "Seeing it work" shows how to see reminders and failures.
