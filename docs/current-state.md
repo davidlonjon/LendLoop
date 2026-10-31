@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-10-30. Phase: built. All 8 steps of the plan are done. Left for the owner: the items under "For the owner to review", including their own paragraph in the README's "How I used AI" and a judgment on the layout.
+Updated: 2026-10-31. Phase: built. All 8 steps of the plan are done. LendLoop runs on the owner's Mac up to Setup step 5. Left for the owner: the items under "For the owner to review", including their own paragraph in the README's "How I used AI" and a judgment on the layout.
 
 ## Delivered
 
@@ -42,10 +42,13 @@ LendLoop is built as described in SPEC. While the owner was away, the work went 
 - Clerk asks for an email code when someone signs in from a new device. Test addresses containing `+clerk_test` accept the code `424242`. The owner's Clerk app has four such test users, created on 2026-10-30: `alice`, `bob`, `carol` and `dana`, each `+clerk_test@example.com`. Their password is not stored anywhere in the repository.
 - In automated browser runs, a sign-in sometimes takes more than 20 seconds, with ClerkJS logging "needs_client_trust not supported yet" during the new-device step. The session still completes. Seen once in five sign-ins on 2026-10-30.
 - The local Convex backend listens on all interfaces, so on a shared network other machines can reach its public functions. Fine for local development; the production note should cover it.
-- Docker Hub refused anonymous pulls of the n8n image from this cloud container (HTTP 429; `docker.n8n.io` redirects to Docker Hub). The identical image (digest `sha256:9a8d8dcea756…`) came from `mirror.gcr.io` and was tagged locally. Reviewers on their own machines are unlikely to meet the limit.
+- Docker Hub refused anonymous pulls of the n8n image from this cloud container (HTTP 429; `docker.n8n.io` redirects to Docker Hub). The identical image (digest `sha256:9a8d8dcea756…`) came from `mirror.gcr.io` and was tagged locally. Reviewers on their own machines are unlikely to meet the limit; on the owner's Mac, on 2026-10-31, the pull from `docker.n8n.io` worked.
 - n8n listens on `::` by default, which fails where Docker has no IPv6; `N8N_LISTEN_ADDRESS=0.0.0.0` in docker-compose fixes it.
 - `n8n execute --id=...` only runs workflows that start with an Execute Workflow Trigger, so it can't stand in for the schedule. The scheduled path was tested by giving the reminder workflow an every-minute schedule temporarily.
 - From this container, n8n logs certificate errors when it calls api.n8n.io, because outbound HTTPS goes through an inspecting proxy. Unrelated to LendLoop.
+- `next dev` reads `.env` as well as `.env.local` (it logs "Environments: .env.local, .env"), so the Next.js server process receives the two n8n signing secrets, which it doesn't use. They don't reach the browser, having no `NEXT_PUBLIC_` prefix. A proposal, not done: give Docker Compose a file of its own (`docker compose --env-file`), which changes Setup step 4.
+- On Node 26, every `npx convex` command prints an `ExperimentalWarning` about `localStorage` on stderr. Harmless: `$(npx convex env get …)` in Setup step 4 captures only the value.
+- `@clerk/nextjs` 7.9 logs that `createRouteMatcher` is deprecated on the first request. It still works.
 
 **For the owner to review**
 
@@ -63,11 +66,11 @@ Choices made while the owner was away, each reversible:
 
 ## Next concrete action
 
-Run LendLoop on the owner's computer by following the README's Setup. Notes for whoever does it:
+Finish the owner's local setup: Setup steps 1 to 5 are done on their Mac (evidence below). Notes for whoever continues:
 
-- The owner's Clerk app already has the session token claims and the Convex audience; only its two keys go into `.env.local`.
-- `npx convex dev` asks how to start: choose to start without an account. It creates a new, empty local deployment, so the Convex settings in Setup step 3 must be set again, then copied into `.env` (step 4).
-- Clerk test addresses such as `you+clerk_test@example.com` accept the code `424242`, which makes it quick to sign up several users. Grant admin and add demo data with Setup steps 6 and 7 once someone has signed in.
+- Where it was left: n8n and Mailpit are running in Docker Compose. `npx convex dev` and `npm run dev` are stopped; start each in its own terminal. The local deployment, `anonymous-LendLoop` in `.convex/local`, keeps its data and all four settings, so `npx convex dev` starts without asking anything. `.env.local` and `.env` are in place.
+- Sign in at <http://localhost:3000>. The first sign-in confirms that the Clerk app sends `email` and `given_name`: without them the page shows the missing-email message. Clerk test addresses such as `you+clerk_test@example.com` accept the code `424242`, which makes it quick to sign up several users.
+- Then grant admin and add demo data with Setup steps 6 and 7.
 - To check it works: a request should put an email in Mailpit at <http://localhost:8025> within seconds. The README's "Seeing it work" shows how to see reminders and failures.
 - Known quirks are listed above. On a machine with IPv6 and Docker Desktop, none of the container-specific ones should apply.
 
@@ -83,6 +86,16 @@ The build plan, completed:
 8. ~~Check every flow end to end in a browser, and record the evidence here.~~ Done 2026-10-30.
 
 ## Verification evidence
+
+Setup on the owner's Mac, on 2026-10-31 (macOS, Node 26.11.1, Docker 29.8.2 with Compose 5.5.0), continued from where the owner had stopped:
+
+- Already done by the owner: `npm install`, `.env.local` with both Clerk keys, a first `npx convex dev` (which created the local deployment) and `CLERK_FRONTEND_API_URL`. The URL set in Convex matches the host encoded in the publishable key.
+- Step 3: `npx convex dev` pushed the functions on the first try, and the three `env set` commands worked as written.
+- Step 4: the README's command wrote both secrets into `.env`, 64 hexadecimal characters each. `docker compose up -d` pulled n8n 2.45.7 and Mailpit 1.32.0. n8n imported 3 credentials and 3 workflows and published all three; an unsigned request to its webhook got 401. Mailpit answered on port 8025.
+- Step 5: `npm run dev` started Next.js 16.4.3. The home page answered 200 with the tagline and "Sign in to lend or borrow", and Convex logged no errors.
+- `npm test` (74 tests), `npm run typecheck` and `npm run lint` pass on Node 26.
+- Nothing in the README failed as written. `npm install` had rewritten `package-lock.json`, which still carried the scaffold's name, `lendloop-scaffold`, and no `engines`; the updated lockfile is now committed.
+- Not covered: signing in and Setup steps 6 and 7, creating the Clerk app, and Convex's "start without an account" prompt (the owner had answered it before).
 
 Step 8, on 2026-10-30, in Chromium (Playwright) against `npm run dev`, the local Convex deployment, and n8n and Mailpit in docker-compose, signed in as Alice, Bob, Carol and Dana (admin), after the seed:
 
