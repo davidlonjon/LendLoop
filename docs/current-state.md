@@ -63,7 +63,15 @@ Choices made while the owner was away, each reversible:
 
 ## Next concrete action
 
-The build plan, in order:
+Run LendLoop on the owner's computer by following the README's Setup. Notes for whoever does it:
+
+- The owner's Clerk app already has the session token claims and the Convex audience; only its two keys go into `.env.local`.
+- `npx convex dev` asks how to start: choose to start without an account. It creates a new, empty local deployment, so the Convex settings in Setup step 3 must be set again, then copied into `.env` (step 4).
+- Clerk test addresses such as `you+clerk_test@example.com` accept the code `424242`, which makes it quick to sign up several users. Grant admin and add demo data with Setup steps 6 and 7 once someone has signed in.
+- To check it works: a request should put an email in Mailpit at <http://localhost:8025> within seconds. The README's "Seeing it work" shows how to see reminders and failures.
+- Known quirks are listed above. On a machine with IPv6 and Docker Desktop, none of the container-specific ones should apply.
+
+The build plan, completed:
 
 1. ~~Set up Next.js, the local Convex deployment and Clerk. Sign-in works, users are created on their first visit, and the first admin is granted from the command line. Settle items 1 and 2 above.~~ Done 2026-10-30.
 2. ~~Listings and requests, with every rule enforced in Convex, and tests linked from the [index](behaviors.md). Includes the admin's Trusted Lender mark.~~ Done 2026-10-30.
