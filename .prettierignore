@@ -5,3 +5,5 @@ convex/_generated/
 n8n/workflows/
 docs/sources/
 package-lock.json
+# The local Convex backend's own files, ignored by .convex/.gitignore.
+.convex/

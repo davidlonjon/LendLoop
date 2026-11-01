@@ -1,17 +1,13 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalAction, internalMutation, internalQuery } from "./_generated/server";
+import { recordOutcome } from "./lib/outbox";
 import { signatureHeaders } from "./lib/signing";
 
 // Delivery of outbox rows to n8n's request notification webhook (decision
 // 0005, RULE-018). Each attempt is an action, since mutations can't make
-// HTTP calls. A failed attempt is retried after a growing delay; after the
-// last one the row is marked failed, which admins see.
-
-/** The wait before attempts 2 to 5: 10 seconds, 1 minute, 5 minutes, 30 minutes. */
-export const RETRY_DELAYS_MS = [10_000, 60_000, 5 * 60_000, 30 * 60_000];
-/** The first attempt, then one retry per delay. */
-export const MAX_ATTEMPTS = RETRY_DELAYS_MS.length + 1;
+// HTTP calls; the retry policy is in lib/outbox.ts. Failed and retrying rows
+// are shown to admins.
 // n8n answers as soon as it has checked the signature, before sending the email.
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -68,30 +64,37 @@ export const recordAttempt = internalMutation({
     if (row === null || row.status !== "pending") {
       return;
     }
-    const attempts = row.attempts + 1;
-    // The wait before the next attempt; none after the last one.
-    const delay = RETRY_DELAYS_MS[attempts - 1];
-    if (error === null) {
-      await ctx.db.patch("outbox", outboxId, {
-        status: "delivered",
-        attempts,
-        nextAttemptAt: undefined,
-        lastError: undefined,
-      });
-    } else if (delay === undefined) {
-      await ctx.db.patch("outbox", outboxId, {
-        status: "failed",
-        attempts,
-        nextAttemptAt: undefined,
-        lastError: error,
-      });
-    } else {
-      await ctx.db.patch("outbox", outboxId, {
-        attempts,
-        nextAttemptAt: Date.now() + delay,
-        lastError: error,
-      });
-      await ctx.scheduler.runAfter(delay, internal.outbox.deliver, { outboxId });
+    await recordOutcome(ctx, row, error);
+  },
+});
+
+/**
+ * Run every five minutes (crons.ts). Convex runs a scheduled action at most
+ * once, so an attempt that stops before recording its result (the action
+ * failed, or the backend restarted mid-delivery) would leave its row pending
+ * forever. The sweep counts such an attempt as failed, which schedules the
+ * next one or marks the row failed (RULE-018). It reads each attempt's job, so
+ * it never starts an attempt while another is waiting or running.
+ */
+export const sweepStuckDeliveries = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const pending = await ctx.db
+      .query("outbox")
+      .withIndex("by_status", (q) => q.eq("status", "pending"))
+      // The oldest 100, far more than the deliveries normally in flight.
+      .take(100);
+    for (const row of pending) {
+      // Rows written before attempts kept their job ID.
+      if (row.deliveryJobId === undefined) {
+        continue;
+      }
+      const job = await ctx.db.system.get("_scheduled_functions", row.deliveryJobId);
+      if (job?.state.kind === "pending" || job?.state.kind === "inProgress") {
+        continue;
+      }
+      await recordOutcome(ctx, row, "The delivery attempt stopped before it recorded a result.");
     }
+    return null;
   },
 });

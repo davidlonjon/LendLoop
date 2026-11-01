@@ -146,7 +146,7 @@ Then: Convex keeps one reminder record, and the second run doesn't include Bob's
 
 Given: n8n is stopped.
 When: Alice approves Bob's request.
-Then: Convex retries the delivery with growing delays. After the last attempt, it is marked failed and appears in the admin view of failed automations. If n8n comes back in time, Bob gets his email.
+Then: Convex retries the delivery with growing delays. After the last attempt, it is marked failed and appears in the admin view of failed automations. If n8n comes back in time, Bob gets his email. If the Convex backend stops in the middle of an attempt, that attempt counts as failed, and the next one follows.
 
 <a id="scenario-rule-019"></a>
 

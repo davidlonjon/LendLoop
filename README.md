@@ -140,7 +140,7 @@ The data model, functions, pages, endpoints and workflows are described in [arch
 
 ## Notifications and n8n
 
-Each new request and each status change records one notification for the other party ([RULE-014](docs/rules.md#rule-014)), and Convex posts it to `N8N_WEBHOOK_URL`, signed ([RULE-016](docs/rules.md#rule-016)). A failed delivery is retried after 10 seconds, 1 minute, 5 minutes and 30 minutes; after the fifth attempt it is marked failed ([RULE-018](docs/rules.md#rule-018)). These settings are `MAX_ATTEMPTS` and `RETRY_DELAYS_MS` in `convex/outbox.ts`.
+Each new request and each status change records one notification for the other party ([RULE-014](docs/rules.md#rule-014)), and Convex posts it to `N8N_WEBHOOK_URL`, signed ([RULE-016](docs/rules.md#rule-016)). A failed delivery is retried after 10 seconds, 1 minute, 5 minutes and 30 minutes; after the fifth attempt it is marked failed ([RULE-018](docs/rules.md#rule-018)). These settings are `MAX_ATTEMPTS` and `RETRY_DELAYS_MS` in `convex/lib/outbox.ts`. Convex runs each attempt at most once, so an attempt cut short by a crash would leave its notification waiting forever: every five minutes, a sweep (`convex/crons.ts`) counts such an attempt as failed, which schedules the next one.
 
 n8n calls two Convex endpoints at the HTTP actions address (`http://127.0.0.1:3211` locally), each signed with `N8N_TO_CONVEX_SECRET`:
 
@@ -203,7 +203,7 @@ What I would change:
 - **Configuration.** The Convex address in the workflows and the admin's email address are written in the workflow JSON today; production would keep one copy per environment, deployed from CI.
 - **Network.** HTTPS everywhere, with HSTS, and n8n reachable from the internet only at its webhook path. The local Convex backend listens on all interfaces, which is acceptable for development only.
 - **Secrets.** A secret manager, and rotation without downtime: accept the old and the new secret during a changeover.
-- **Reliability.** A scheduled sweep that re-sends outbox rows left pending by a crash mid-delivery, and a "send again" button on failed deliveries. Delivery stays at least once, so the n8n side could also check whether an event was already emailed.
+- **Reliability.** A "send again" button on failed deliveries. Delivery is at least once: an attempt that reached n8n but stopped before Convex recorded it is sent again, so the n8n side could also check whether an event was already emailed.
 - **Abuse.** Rate limits on requests and listings per user, and moderation tools beyond removal.
 - **Users and data.** Keep users in sync with Clerk through its webhooks (deleted accounts, changed emails) instead of on each visit. Delete delivered outbox rows after a few weeks, since they hold emails, and define retention for everything else. Backups.
 - **Time.** "Today" is UTC everywhere; a real neighborhood would use its own time zone.

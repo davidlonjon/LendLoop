@@ -154,7 +154,7 @@ Each write-back from n8n carries an idempotency key. A second write with the sam
 
 ### RULE-018 — Failures are retried, then made visible
 
-Convex retries a failed delivery to n8n with growing delays. After the last attempt, the delivery is marked failed and shown to admins. When an n8n run fails, the error workflow records the failure in Convex, where admins see it too. No failure is silent.
+Convex retries a failed delivery to n8n with growing delays. An attempt that stops before it records its result, for example because the backend restarted mid-delivery, counts as failed. After the last attempt, the delivery is marked failed and shown to admins. When an n8n run fails, the error workflow records the failure in Convex, where admins see it too. No failure is silent.
 
 ## Accountability
 

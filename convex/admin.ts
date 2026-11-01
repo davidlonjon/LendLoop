@@ -5,7 +5,7 @@ import { recordAudit } from "./lib/audit";
 import { requireAdmin } from "./lib/auth";
 import { todayUtc } from "./lib/dates";
 import { describeLoan, emailName, firstNameOf } from "./lib/loans";
-import { MAX_ATTEMPTS } from "./outbox";
+import { MAX_ATTEMPTS } from "./lib/outbox";
 
 // An admin's three extra powers (RULE-003): remove any listing (tools.remove),
 // view all loans, and mark or unmark a lender as Trusted Lender. Using a power
@@ -131,6 +131,7 @@ export const listFailedAutomations = query({
       ...(await ctx.db
         .query("outbox")
         .withIndex("by_status", (q) => q.eq("status", "pending"))
+        .order("desc")
         // eslint-disable-next-line @convex-dev/no-filter-in-query -- Pending rows are only the deliveries in flight, so the index keeps this scan short.
         .filter((q) => q.gt(q.field("attempts"), 0))
         .take(50)),

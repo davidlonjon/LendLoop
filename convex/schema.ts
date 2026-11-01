@@ -70,6 +70,8 @@ export default defineSchema({
     attempts: v.number(),
     nextAttemptAt: v.optional(v.number()),
     lastError: v.optional(v.string()),
+    // The scheduled job of the latest attempt, which the sweep checks.
+    deliveryJobId: v.optional(v.id("_scheduled_functions")),
   })
     .index("by_loan", ["loanId"])
     .index("by_status", ["status"]),

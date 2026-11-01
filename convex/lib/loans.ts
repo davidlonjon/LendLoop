@@ -1,9 +1,9 @@
 import { ConvexError, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internal } from "../_generated/api";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { isOverdue, rangesOverlap } from "./dates";
 import type { loanStatusValidator, notificationTypeValidator } from "./model";
+import { scheduleDelivery } from "./outbox";
 
 type LoanStatus = Infer<typeof loanStatusValidator>;
 type NotificationType = Infer<typeof notificationTypeValidator>;
@@ -89,7 +89,7 @@ export async function notify(ctx: MutationCtx, loanId: Id<"loans">, type: Notifi
     status: "pending",
     attempts: 0,
   });
-  await ctx.scheduler.runAfter(0, internal.outbox.deliver, { outboxId });
+  await scheduleDelivery(ctx, outboxId, 0);
 }
 
 /**

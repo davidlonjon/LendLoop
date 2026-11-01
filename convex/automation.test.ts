@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { MAX_AGE_SECONDS, signatureHeaders, verifySignature } from "./lib/signing";
+import type { Id } from "./_generated/dataModel";
 import { first, freezeToday, neighborhood, setToday } from "./test.fixtures";
 
 freezeToday();
@@ -65,6 +66,19 @@ const overdueList = async (t: World["t"]) => await (await fromN8n(t, "/n8n/overd
 const events = async (t: World["t"]) =>
   await t.run((ctx) => ctx.db.query("automationEvents").collect());
 const outboxRows = async (t: World["t"]) => await t.run((ctx) => ctx.db.query("outbox").collect());
+const outboxRow = async (t: World["t"], id: Id<"outbox">) =>
+  await t.run((ctx) => ctx.db.get("outbox", id));
+
+/** Ends a row's scheduled attempt without a result, as a backend restart mid-delivery would. */
+async function stopAttempt(t: World["t"], id: Id<"outbox">) {
+  await t.run(async (ctx) => {
+    const row = await ctx.db.get("outbox", id);
+    if (row?.deliveryJobId === undefined) {
+      throw new Error("The row has no scheduled attempt.");
+    }
+    await ctx.scheduler.cancel(row.deliveryJobId);
+  });
+}
 
 /** Bob's pending request, inserted directly so that approving it is the only notification. */
 async function approveBobsRequest(world: World) {
@@ -370,6 +384,63 @@ describe("RULE-018: failures are retried, then made visible", () => {
     expect(delivered?.lastError).toBeUndefined();
   });
 
+  test("an attempt that stops before recording its result counts as failed, and is retried", async () => {
+    const world = await neighborhood();
+    const calls = fakeN8n(["ok"]);
+    const { row } = await approveBobsRequest(world);
+    await stopAttempt(world.t, row._id);
+
+    await world.t.mutation(internal.outbox.sweepStuckDeliveries, {});
+    expect(await outboxRow(world.t, row._id)).toMatchObject({
+      status: "pending",
+      attempts: 1,
+      lastError: "The delivery attempt stopped before it recorded a result.",
+    });
+    await world.t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(calls).toHaveLength(1);
+    expect(await outboxRow(world.t, row._id)).toMatchObject({ status: "delivered", attempts: 2 });
+  });
+
+  test("a stopped last attempt marks the delivery failed", async () => {
+    const world = await neighborhood();
+    const calls = fakeN8n(["ok"]);
+    const { row } = await approveBobsRequest(world);
+    await world.t.run((ctx) => ctx.db.patch("outbox", row._id, { attempts: 4 }));
+    await stopAttempt(world.t, row._id);
+
+    await world.t.mutation(internal.outbox.sweepStuckDeliveries, {});
+    await world.t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(calls).toHaveLength(0);
+    expect(await outboxRow(world.t, row._id)).toMatchObject({ status: "failed", attempts: 5 });
+  });
+
+  test("the sweep leaves attempts that are waiting or done alone", async () => {
+    const world = await neighborhood();
+    const calls = fakeN8n(["ok"]);
+    const { row } = await approveBobsRequest(world);
+
+    // A row from before attempts kept their job ID is not the sweep's to judge.
+    const older = await world.t.run(
+      async (ctx) =>
+        await ctx.db.insert("outbox", {
+          loanId: row.loanId,
+          type: row.type,
+          payload: row.payload,
+          status: "pending",
+          attempts: 0,
+        }),
+    );
+
+    await world.t.mutation(internal.outbox.sweepStuckDeliveries, {});
+    expect(await outboxRow(world.t, row._id)).toMatchObject({ status: "pending", attempts: 0 });
+    expect(await outboxRow(world.t, older)).toMatchObject({ status: "pending", attempts: 0 });
+    await world.t.finishAllScheduledFunctions(vi.runAllTimers);
+    await world.t.mutation(internal.outbox.sweepStuckDeliveries, {});
+    await world.t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(calls).toHaveLength(1);
+    expect(await outboxRow(world.t, row._id)).toMatchObject({ status: "delivered", attempts: 1 });
+  });
+
   test("a missing webhook address fails visibly instead of silently", async () => {
     const world = await neighborhood();
     vi.stubEnv("N8N_WEBHOOK_URL", "");
@@ -434,6 +505,40 @@ describe("RULE-018: failures are shown to admins", () => {
     await expect(world.carol.query(api.admin.listFailedAutomations, {})).rejects.toThrow(
       "Only admins can do this.",
     );
+  });
+
+  test("with more than 50 deliveries retrying, admins see the newest", async () => {
+    const world = await neighborhood();
+    const loanId = await world.insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-15",
+      endDate: "2026-11-17",
+      status: "approved",
+    });
+    const payload = {
+      recipientEmail: "bob@example.com",
+      recipientFirstName: "Bob",
+      startDate: "2026-11-15",
+      endDate: "2026-11-17",
+      status: "approved" as const,
+    };
+    await world.t.run(async (ctx) => {
+      for (let i = 1; i <= 51; i++) {
+        await ctx.db.insert("outbox", {
+          loanId,
+          type: "request_approved",
+          payload: { ...payload, toolName: `Tool ${i}` },
+          status: "pending",
+          attempts: 1,
+          lastError: "fetch failed",
+        });
+      }
+    });
+
+    const listed = await world.dana.query(api.admin.listFailedAutomations, {});
+    expect(listed).toHaveLength(50);
+    expect(first(listed).summary).toContain("Tool 51");
+    expect(listed.some((item) => item.summary.includes("Tool 1 "))).toBe(false);
   });
 });
 
