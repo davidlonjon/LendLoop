@@ -29,6 +29,7 @@ describe("request lists", () => {
   test("My requests and Incoming requests read each group on its own", async () => {
     const { alice, bob, insertLoan } = await neighborhood();
     for (const [status, day] of [
+      ["approved", "05"], // overdue: ended before TODAY
       ["pending", 20],
       ["approved", 21],
       ["declined", 22],
@@ -42,14 +43,18 @@ describe("request lists", () => {
         status,
       });
     }
-    type Group = "pending" | "approved" | "past";
-    const statuses = async (result: Promise<{ page: { status: string }[] }>) =>
-      (await result).page.map((request) => request.status);
-    const mine = (group: Group) => statuses(bob.query(api.loans.listMine, { ...allItems, group }));
+    type Group = "overdue" | "pending" | "approved" | "past";
+    const describe = async (result: Promise<{ page: { status: string; overdue: boolean }[] }>) =>
+      (await result).page.map(
+        (request) => `${request.status}${request.overdue ? ", overdue" : ""}`,
+      );
+    const mine = (group: Group) => describe(bob.query(api.loans.listMine, { ...allItems, group }));
     const incoming = (group: Group) =>
-      statuses(alice.query(api.loans.listIncoming, { ...allItems, group }));
+      describe(alice.query(api.loans.listIncoming, { ...allItems, group }));
 
     for (const list of [mine, incoming]) {
+      // Overdue loans have a group of their own, which the pages show first.
+      expect(await list("overdue")).toEqual(["approved, overdue"]);
       expect(await list("pending")).toEqual(["pending"]);
       expect(await list("approved")).toEqual(["approved"]);
       // Past: newest first within each status, by status from the end of the alphabet.

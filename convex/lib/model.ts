@@ -16,9 +16,11 @@ export const NAME_MAX_LENGTH = 80;
 export const DESCRIPTION_MAX_LENGTH = 280;
 
 // The groups My requests and Incoming requests show, each paginated on its
-// own: waiting for an answer, approved (current and upcoming loans), and past
-// (declined, cancelled or returned).
+// own: overdue loans (RULE-013), waiting for an answer, approved (current and
+// upcoming loans, overdue ones excepted), and past (declined, cancelled or
+// returned).
 export const requestGroupValidator = v.union(
+  v.literal("overdue"),
   v.literal("pending"),
   v.literal("approved"),
   v.literal("past"),

@@ -10,7 +10,9 @@ import {
   firstNameOf,
   clashWithApprovedLoans,
   getLoan,
+  groupStatus,
   hasOverdueLoan,
+  inGroup,
   NOT_RETURNED,
   notify,
   setStatus,
@@ -186,20 +188,12 @@ export const listMine = query({
   handler: async (ctx, { group, paginationOpts }) => {
     const me = await requireUser(ctx);
     const today = todayUtc();
-    let requests = ctx.db.query("loans").withIndex("by_borrower_and_status", (q) => {
+    const status = groupStatus(group);
+    const requests = ctx.db.query("loans").withIndex("by_borrower_and_status", (q) => {
       const mine = q.eq("borrowerId", me._id);
-      return group === "pending" || group === "approved" ? mine.eq("status", group) : mine;
+      return status ? mine.eq("status", status) : mine;
     });
-    if (group === "past") {
-      // Past is three statuses that aren't next to each other in the index, so
-      // a filter skips this person's pending and approved requests, which stay
-      // few: 10 pending at most (RULE-020), and their current loans.
-      // eslint-disable-next-line @convex-dev/no-filter-in-query
-      requests = requests.filter((q) =>
-        q.and(q.neq(q.field("status"), "pending"), q.neq(q.field("status"), "approved")),
-      );
-    }
-    const result = await requests.order("desc").paginate(paginationOpts);
+    const result = await inGroup(requests, group, today).order("desc").paginate(paginationOpts);
     return {
       ...result,
       page: await Promise.all(
@@ -222,20 +216,12 @@ export const listIncoming = query({
   handler: async (ctx, { group, paginationOpts }) => {
     const me = await requireUser(ctx);
     const today = todayUtc();
-    let requests = ctx.db.query("loans").withIndex("by_lender_and_status", (q) => {
+    const status = groupStatus(group);
+    const requests = ctx.db.query("loans").withIndex("by_lender_and_status", (q) => {
       const mine = q.eq("lenderId", me._id);
-      return group === "pending" || group === "approved" ? mine.eq("status", group) : mine;
+      return status ? mine.eq("status", status) : mine;
     });
-    if (group === "past") {
-      // Past is three statuses that aren't next to each other in the index, so
-      // a filter skips this person's pending and approved requests, which stay
-      // few: 10 pending at most (RULE-020), and their current loans.
-      // eslint-disable-next-line @convex-dev/no-filter-in-query
-      requests = requests.filter((q) =>
-        q.and(q.neq(q.field("status"), "pending"), q.neq(q.field("status"), "approved")),
-      );
-    }
-    const result = await requests.order("desc").paginate(paginationOpts);
+    const result = await inGroup(requests, group, today).order("desc").paginate(paginationOpts);
     return {
       ...result,
       page: await Promise.all(

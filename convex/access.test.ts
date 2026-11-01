@@ -45,6 +45,7 @@ async function sampleArgs(
     "admin:listLenders": { ...page },
     "admin:listLoans": { ...page, status: "approved" },
     "admin:setTrustedLender": { userId, trusted: true },
+    "admin:summary": {},
     "loans:approve": { loanId },
     "loans:cancel": { loanId },
     "loans:decline": { loanId },

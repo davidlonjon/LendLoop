@@ -96,6 +96,7 @@ const failedAutomation = v.object({
 });
 
 export const views = {
+  adminSummary: v.object({ overdueLoans: v.number() }),
   currentUser: v.union(
     v.null(),
     v.object({

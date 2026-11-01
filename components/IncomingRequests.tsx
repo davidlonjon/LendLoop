@@ -12,6 +12,11 @@ type Request = PaginatedQueryItem<typeof api.loans.listIncoming>;
 
 export function IncomingRequests() {
   // One paginated list per group, each with its own Show more.
+  const overdue = usePaginatedQuery(
+    api.loans.listIncoming,
+    { group: "overdue" },
+    { initialNumItems: PAGE_SIZE },
+  );
   const pending = usePaginatedQuery(
     api.loans.listIncoming,
     { group: "pending" },
@@ -27,7 +32,9 @@ export function IncomingRequests() {
     { group: "past" },
     { initialNumItems: PAGE_SIZE },
   );
+  // Overdue loans first: they need something done (RULE-013).
   const groups = [
+    { title: "Overdue", list: overdue },
     { title: "Waiting for you", list: pending },
     { title: "Loans", list: approved },
     { title: "Past", list: past },

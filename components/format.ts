@@ -14,7 +14,7 @@ const otherYear = new Intl.DateTimeFormat("en-US", {
 });
 
 /** "Nov 15", or "Jan 3, 2027" outside the current year. Dates are UTC days. */
-function formatDate(day: string) {
+export function formatDate(day: string) {
   const date = new Date(`${day}T00:00:00Z`);
   const format = date.getUTCFullYear() === new Date().getUTCFullYear() ? sameYear : otherYear;
   return format.format(date);

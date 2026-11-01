@@ -15,10 +15,13 @@ type Loan = {
 export function LoanRow({
   loan,
   party,
+  note,
   children,
 }: {
   loan: Loan;
   party: string;
+  /** What the person should do about this loan, under its dates. */
+  note?: string;
   children?: ReactNode;
 }) {
   const status = statusLabels[loan.status];
@@ -33,6 +36,7 @@ export function LoanRow({
         <p className="mt-0.5 text-sm text-stone-600">
           {formatRange(loan)} · {party}
         </p>
+        {note && <p className="mt-0.5 text-sm font-medium text-red-700">{note}</p>}
         {loan.activity.length > 0 && (
           <ul className="mt-1 text-xs text-stone-500" aria-label="Recent automation activity">
             {loan.activity.map((event) => (

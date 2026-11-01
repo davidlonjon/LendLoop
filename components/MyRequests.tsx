@@ -3,6 +3,7 @@
 import { useMutation, usePaginatedQuery, type PaginatedQueryItem } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { todayUtc } from "@/convex/lib/dates";
+import { formatDate } from "./format";
 import { LoanRow } from "./LoanRow";
 import { PAGE_SIZE, ShowMore } from "./ShowMore";
 import { Button, Empty, ErrorText, Loading, PageHeader, Section } from "./ui";
@@ -12,6 +13,11 @@ type Request = PaginatedQueryItem<typeof api.loans.listMine>;
 
 export function MyRequests() {
   // One paginated list per group, each with its own Show more.
+  const overdue = usePaginatedQuery(
+    api.loans.listMine,
+    { group: "overdue" },
+    { initialNumItems: PAGE_SIZE },
+  );
   const pending = usePaginatedQuery(
     api.loans.listMine,
     { group: "pending" },
@@ -27,7 +33,9 @@ export function MyRequests() {
     { group: "past" },
     { initialNumItems: PAGE_SIZE },
   );
+  // Overdue loans first: they need something done (RULE-013).
   const groups = [
+    { title: "Overdue", list: overdue },
     { title: "Waiting for the lender", list: pending },
     { title: "Approved", list: approved },
     { title: "Past", list: past },
@@ -68,7 +76,15 @@ function MyRequestRow({ request }: { request: Request }) {
     request.status === "pending" ||
     (request.status === "approved" && request.startDate > todayUtc());
   return (
-    <LoanRow loan={request} party={`from ${request.lenderFirstName ?? "a neighbor"}`}>
+    <LoanRow
+      loan={request}
+      party={`from ${request.lenderFirstName ?? "a neighbor"}`}
+      note={
+        request.overdue
+          ? `Due back ${formatDate(request.endDate)}. Please return it to ${request.lenderFirstName ?? "its lender"}.`
+          : undefined
+      }
+    >
       {canCancel && (
         <Button
           variant="secondary"

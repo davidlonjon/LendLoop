@@ -22,6 +22,7 @@ export function AdminPanel() {
   return (
     <>
       <PageHeader title="Admin" />
+      <Summary />
       <p className="mb-6 text-sm text-stone-600">
         To remove a listing, use its Remove button in{" "}
         <Link href="/tools" className="underline">
@@ -35,6 +36,26 @@ export function AdminPanel() {
       <Loans status="returned" title="Returned loans" empty="No returned loans yet." />
       <AuditLog />
     </>
+  );
+}
+
+/** How many loans are overdue (RULE-013), above the lists that show them. */
+function Summary() {
+  const summary = useQuery(api.admin.summary);
+  if (summary === undefined) {
+    return <p className="mb-2 text-sm text-stone-500">&nbsp;</p>;
+  }
+  const { overdueLoans } = summary;
+  return (
+    <p
+      className={`mb-2 text-sm ${overdueLoans > 0 ? "font-medium text-red-700" : "text-stone-600"}`}
+    >
+      {overdueLoans === 0
+        ? "No loans are overdue."
+        : overdueLoans === 1
+          ? "1 loan is overdue."
+          : `${overdueLoans} loans are overdue.`}
+    </p>
   );
 }
 

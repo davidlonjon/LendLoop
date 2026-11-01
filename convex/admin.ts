@@ -3,7 +3,7 @@ import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { recordAudit } from "./lib/audit";
 import { requireAdmin } from "./lib/auth";
-import { todayUtc } from "./lib/dates";
+import { isOverdue, todayUtc } from "./lib/dates";
 import { describeLoan, emailName, firstNameOf } from "./lib/loans";
 import { MAX_ATTEMPTS } from "./lib/outbox";
 import { views } from "./lib/views";
@@ -99,6 +99,22 @@ export const listAuditLog = query({
       })),
     );
     return { ...result, page };
+  },
+});
+
+/** Counts for the top of the Admin page: how many loans are overdue (RULE-013). */
+export const summary = query({
+  args: {},
+  returns: views.adminSummary,
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    const today = todayUtc();
+    // Every approved loan, current and upcoming, as for the overdue reminders.
+    const approved = await ctx.db
+      .query("loans")
+      .withIndex("by_status", (q) => q.eq("status", "approved"))
+      .collect();
+    return { overdueLoans: approved.filter((loan) => isOverdue(loan, today)).length };
   },
 });
 

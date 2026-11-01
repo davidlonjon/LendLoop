@@ -1,12 +1,52 @@
+import type { NamedTableInfo, Query } from "convex/server";
 import { ConvexError, type Infer } from "convex/values";
-import type { Doc, Id } from "../_generated/dataModel";
+import type { DataModel, Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { isOverdue, rangesOverlap, todayUtc } from "./dates";
-import type { loanStatusValidator, notificationTypeValidator } from "./model";
+import type {
+  loanStatusValidator,
+  notificationTypeValidator,
+  requestGroupValidator,
+} from "./model";
 import { scheduleDelivery } from "./outbox";
 
 type LoanStatus = Infer<typeof loanStatusValidator>;
 type NotificationType = Infer<typeof notificationTypeValidator>;
+type RequestGroup = Infer<typeof requestGroupValidator>;
+type LoanQuery = Query<NamedTableInfo<DataModel, "loans">>;
+
+/** The status a request group reads from an index: overdue loans are approved. */
+export function groupStatus(group: RequestGroup | undefined): LoanStatus | undefined {
+  if (group === "pending") return "pending";
+  if (group === "overdue" || group === "approved") return "approved";
+  return undefined;
+}
+
+/**
+ * Keeps one group of a person's requests, read by status with groupStatus.
+ * Without a group, every request.
+ */
+export function inGroup(requests: LoanQuery, group: RequestGroup | undefined, today: string) {
+  /* eslint-disable @convex-dev/no-filter-in-query -- each filter skips few
+     documents: the overdue group skips the person's current and upcoming
+     loans, the approved group their overdue ones, and the past group, three
+     statuses that aren't next to each other in the index, their pending
+     requests (10 at most, RULE-020) and approved loans. */
+  switch (group) {
+    case "overdue":
+      return requests.filter((q) => q.lt(q.field("endDate"), today));
+    case "approved":
+      return requests.filter((q) => q.gte(q.field("endDate"), today));
+    case "past":
+      return requests.filter((q) =>
+        q.and(q.neq(q.field("status"), "pending"), q.neq(q.field("status"), "approved")),
+      );
+    case "pending":
+    case undefined:
+      return requests;
+  }
+  /* eslint-enable @convex-dev/no-filter-in-query */
+}
 
 // RULE-008. declined, cancelled and returned are final.
 const NEXT_STATUSES: Record<LoanStatus, LoanStatus[]> = {
