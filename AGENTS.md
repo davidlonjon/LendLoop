@@ -10,6 +10,7 @@ Read this file and [current state](docs/current-state.md), then only the context
 | What the brief says exactly | [Sources](docs/sources/README.md) |
 | Setup and running | [README](README.md) |
 | Docs, branches, commits, publishing | [Workflow](docs/workflow.md) |
+| Working while the owner is away | [Unattended sessions](docs/workflow.md#unattended-sessions), then the overnight plan in [current state](docs/current-state.md#next-concrete-action) |
 
 Project-specific constraints:
 

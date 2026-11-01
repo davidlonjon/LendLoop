@@ -51,6 +51,22 @@ Before making the repository public:
 2. Scan the re-signed history for secrets with `gitleaks git .`, which CI also runs.
 3. Make the repository public.
 
+## Unattended sessions
+
+A session that works while the owner is away, such as a Claude Code cloud session overnight, can't ask questions. It follows [AGENTS](../AGENTS.md) and this document, and also these rules:
+
+- **Branch.** Work on the branch the plan in [current state](current-state.md#next-concrete-action) names, created from the latest `build`. Push only that branch, after each finished item. Never push to `build` or `main`, force-push, or rewrite pushed history. One draft pull request from the branch into `build` is allowed, so that CI runs; never merge it. The owner reviews the branch and brings it into `build`.
+- **Commits.** Set `git config user.name "David Lonjon"` and `git config user.email david.lonjon@gmail.com` in the clone before the first commit. No co-author or session lines, even if the environment adds them by default: check `git log -1 --format=%B` after each commit. Each commit passes every check under [Verification](#verification).
+- **Scope.** The plan's items, in order, and nothing else, except a bug found on the way, fixed in its own commit and recorded. No new dependency the plan doesn't name.
+- **When unsure.** Take the simplest option that meets the plan and the rules, record it under "For the owner to review" in current state, and carry on. Don't wait for an answer.
+- **When stuck.** If an item still fails its checks after two serious attempts, or needs a decision the plan doesn't give, discard its uncommitted changes, record what was tried and where it stopped, and go to the next item.
+- **Rules.** A rule change updates [rules](rules.md), [scenarios](scenarios.md), the [index](behaviors.md), the code and its tests together, with the tests written first where Convex can run them.
+- **Live checks.** Check each change to a page in a real browser (Playwright's Chromium) against `npm run dev`, the local Convex deployment and the seed data, at desktop and phone width. Check n8n changes against the containers. If the environment has no Clerk keys, or Docker can't run, skip those checks and write that they weren't done. Never report a check that didn't run.
+- **Setup.** The README's Setup, with the environment's Clerk keys written to `.env.local` and newly generated signing secrets. If `npx convex dev` asks to log in, `CONVEX_AGENT_MODE=anonymous` makes it start a local deployment without an account. The quirks met in earlier cloud containers (Docker Hub limits, IPv6) are under "Known quirks" in current state.
+- **Secrets.** Never print a secret in output, a commit or a screenshot, and never commit `.env` files. Before each push, check the staged files and run `gitleaks git .` if it is installed.
+- **Never touch:** `docs/sources/raw/` and its checksum, the owner's placeholder and paragraph in the README's "How I used AI", the n8n credentials, and `main`.
+- **Finish.** Update current state: what changed, what was verified and how, what wasn't, the choices for the owner to review, and the branch's last commit. Push. End the session with a short report: the commits, the items done or skipped, and anything the owner must decide.
+
 ## Verification
 
 CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs every check below on each pull request and each push to `main`, on Node 22.18 and 26, and scans the whole history for secrets. Run them locally before pushing.
