@@ -61,7 +61,7 @@ function IncomingRow({ request }: { request: Request }) {
           // RULE-010: too late to approve once the start date has passed.
           <span className="text-sm text-stone-500">Start date passed</span>
         ) : (
-          <Button disabled={pending} onClick={() => run(() => approve({ loanId }))}>
+          <Button disabled={pending} onClick={() => void run(() => approve({ loanId }))}>
             Approve
           </Button>
         ))}
@@ -69,7 +69,7 @@ function IncomingRow({ request }: { request: Request }) {
         <Button
           variant="secondary"
           disabled={pending}
-          onClick={() => run(() => decline({ loanId }))}
+          onClick={() => void run(() => decline({ loanId }))}
         >
           Decline
         </Button>
@@ -79,7 +79,7 @@ function IncomingRow({ request }: { request: Request }) {
         <Button
           variant="secondary"
           disabled={pending}
-          onClick={() => run(() => markReturned({ loanId }))}
+          onClick={() => void run(() => markReturned({ loanId }))}
         >
           Mark returned
         </Button>

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { api } from "./_generated/api";
 import { isOverdue } from "./lib/dates";
-import { freezeToday, neighborhood, setToday } from "./test.fixtures";
+import { first, freezeToday, neighborhood, setToday } from "./test.fixtures";
 
 freezeToday();
 
@@ -319,7 +319,7 @@ describe("RULE-012: only the lender marks a loan returned", () => {
       endDate: "2026-11-05",
       status: "approved",
     });
-    expect((await alice.query(api.loans.listIncoming, {}))[0].overdue).toBe(true);
+    expect(first(await alice.query(api.loans.listIncoming, {})).overdue).toBe(true);
     await alice.mutation(api.loans.markReturned, { loanId: late });
     expect((await alice.query(api.loans.listIncoming, {}))[0]).toMatchObject({
       status: "returned",
@@ -420,8 +420,8 @@ describe("RULE-015: messages carry only what the receiver needs", () => {
       startDate: "2026-11-15",
       endDate: "2026-11-17",
     });
-    const [incoming] = await alice.query(api.loans.listIncoming, {});
-    const [mine] = await bob.query(api.loans.listMine, {});
+    const incoming = first(await alice.query(api.loans.listIncoming, {}));
+    const mine = first(await bob.query(api.loans.listMine, {}));
     expect(incoming.borrowerFirstName).toBe("Bob");
     expect(mine.lenderFirstName).toBe("Alice");
     expect(JSON.stringify([incoming, mine])).not.toContain("@");

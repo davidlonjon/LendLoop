@@ -33,7 +33,7 @@ export default defineSchema({
     description: v.string(),
     removedAt: v.optional(v.number()),
   })
-    .index("by_owner", ["ownerId"])
+    .index("by_owner_and_removed", ["ownerId", "removedAt"])
     .index("by_removed_and_category", ["removedAt", "category"]),
 
   // A borrow request, and the loan it becomes once approved. Dates are

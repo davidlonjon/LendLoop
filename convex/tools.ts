@@ -46,7 +46,7 @@ function checkListing(fields: {
 }
 
 async function getActiveTool(ctx: QueryCtx, toolId: Id<"tools">): Promise<Doc<"tools">> {
-  const tool = await ctx.db.get(toolId);
+  const tool = await ctx.db.get("tools", toolId);
   if (tool === null || tool.removedAt !== undefined) {
     throw new ConvexError("This listing no longer exists.");
   }
@@ -97,7 +97,7 @@ export const update = mutation({
     if (tool.ownerId !== me._id) {
       throw new ConvexError("You can only edit your own listings.");
     }
-    await ctx.db.patch(toolId, checkListing(fields));
+    await ctx.db.patch("tools", toolId, checkListing(fields));
     return null;
   },
 });
@@ -117,7 +117,7 @@ export const remove = mutation({
     if (tool.ownerId !== me._id && me.role !== "admin") {
       throw new ConvexError("You can only remove your own listings.");
     }
-    await ctx.db.patch(toolId, { removedAt: Date.now() });
+    await ctx.db.patch("tools", toolId, { removedAt: Date.now() });
     if (tool.ownerId !== me._id) {
       await recordAudit(ctx, {
         actorId: me._id,
@@ -128,11 +128,15 @@ export const remove = mutation({
     }
 
     const today = todayUtc();
-    const open = await ctx.db
-      .query("loans")
-      .withIndex("by_tool_and_status", (q) => q.eq("toolId", toolId))
-      .filter((q) => q.or(q.eq(q.field("status"), "pending"), q.eq(q.field("status"), "approved")))
-      .collect();
+    const open = [];
+    for (const status of ["approved", "pending"] as const) {
+      open.push(
+        ...(await ctx.db
+          .query("loans")
+          .withIndex("by_tool_and_status", (q) => q.eq("toolId", toolId).eq("status", status))
+          .collect()),
+      );
+    }
     for (const loan of open) {
       if (loan.status === "pending" || loan.startDate > today) {
         await setStatus(ctx, loan, "cancelled");
@@ -147,6 +151,7 @@ export const remove = mutation({
  * The public list: active tools that are not lent out today, with only their
  * name and category (RULE-005). The only function open to signed-out callers.
  */
+// eslint-disable-next-line @convex-dev/require-access-control -- Open to signed-out visitors by design (RULE-005).
 export const listPublic = query({
   args: {},
   handler: async (ctx) => {
@@ -173,7 +178,7 @@ export const listAll = query({
     const tools = await activeTools(ctx, category);
     return await Promise.all(
       tools.map(async (tool) => {
-        const owner = await ctx.db.get(tool.ownerId);
+        const owner = await ctx.db.get("users", tool.ownerId);
         return {
           _id: tool._id,
           name: tool.name,
@@ -198,8 +203,7 @@ export const listMine = query({
     const today = todayUtc();
     const tools = await ctx.db
       .query("tools")
-      .withIndex("by_owner", (q) => q.eq("ownerId", me._id))
-      .filter((q) => q.eq(q.field("removedAt"), undefined))
+      .withIndex("by_owner_and_removed", (q) => q.eq("ownerId", me._id).eq("removedAt", undefined))
       .collect();
     return await Promise.all(
       tools.map(async (tool) => ({

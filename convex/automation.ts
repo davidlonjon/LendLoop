@@ -32,8 +32,8 @@ export const overdueLoans = internalQuery({
       if (reminded !== null) {
         continue;
       }
-      const borrower = await ctx.db.get(loan.borrowerId);
-      const tool = await ctx.db.get(loan.toolId);
+      const borrower = await ctx.db.get("users", loan.borrowerId);
+      const tool = await ctx.db.get("tools", loan.toolId);
       if (borrower === null || tool === null) {
         continue;
       }
@@ -74,14 +74,14 @@ export const recordEvent = internalMutation({
 
     if (kind === "notification") {
       const outboxId = ctx.db.normalizeId("outbox", key);
-      const row = outboxId && (await ctx.db.get(outboxId));
+      const row = outboxId && (await ctx.db.get("outbox", outboxId));
       if (!row) {
         throw new ConvexError("A notification's key must be an event ID sent by Convex.");
       }
       await ctx.db.insert("automationEvents", { key, kind, loanId: row.loanId });
     } else if (kind === "reminder") {
       const id = loanId === undefined ? null : ctx.db.normalizeId("loans", loanId);
-      const loan = id && (await ctx.db.get(id));
+      const loan = id && (await ctx.db.get("loans", id));
       const day = key.split(":")[2] ?? "";
       if (!loan || key !== reminderKey(loan._id, day) || !isCalendarDate(day)) {
         throw new ConvexError(

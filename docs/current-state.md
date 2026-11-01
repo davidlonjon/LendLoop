@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-11-01. Phase: built. All 8 steps of the plan are done. LendLoop runs on the owner's Mac with every Setup step done, and the owner's hand test of 11 scenarios passed on 2026-11-01. An audit log of admin actions was added the same day (RULE-019). Left for the owner: the items under "For the owner to review", including their own paragraph in the README's "How I used AI" and a judgment on the layout.
+Updated: 2026-11-01. Phase: built. All 8 steps of the plan are done. LendLoop runs on the owner's Mac with every Setup step done, and the owner's hand test of 11 scenarios passed on 2026-11-01. An audit log of admin actions was added the same day (RULE-019). An engineering review against current practices followed: its first step, the tooling, is done, and its findings are listed under "Next concrete action". Left for the owner: the items under "For the owner to review", including their own paragraph in the README's "How I used AI" and a judgment on the layout.
 
 ## Delivered
 
@@ -17,6 +17,7 @@ Updated: 2026-11-01. Phase: built. All 8 steps of the plan are done. LendLoop ru
 - Step 6: each loan shows its recent automation activity ("Overdue reminder sent 2 days ago"), and the admin page lists failed automations: deliveries that failed or are being retried, and failed n8n runs.
 - Step 7: the README for reviewers (setup, environment variables, architecture, n8n, security and data-minimization decisions, the production note, and a draft "How I used AI"), and the seed script (`npx convex run seed:run`), needed to test the reminders: four demo neighbors, eight tools and requests in every status, including an overdue loan.
 - After the owner's review against the brief and the full job posting, on 2026-11-01: an audit log of admin actions and role changes, on the Admin page ([RULE-019](rules.md#rule-019)), and a production note that covers running on AWS, keeping the audit log, and named monitoring tools. The review found every requirement of the brief met; what is left before submitting is under "Next concrete action".
+- Engineering tooling, on 2026-11-01, after a review against current practices: Prettier, Convex's ESLint rules and type-aware rules, `noUncheckedIndexedAccess`, a coverage report with thresholds, knip, Git hooks, Dependabot, a gitleaks allowlist, and CI that runs every check on Node 22.18 and 26 ([workflow](workflow.md#verification)).
 - Tests for every rule, linked from the [index](behaviors.md). For [RULE-014](rules.md#rule-014) and [RULE-016](rules.md#rule-016) to [RULE-018](rules.md#rule-018), they cover Convex's side, and n8n's side was checked live.
 - Three rules were settled by the owner during step 2 and recorded in [decision 0007](decisions/0007-rules-for-gaps-in-the-brief.md): an overdue tool stays lent out until returned ([RULE-005](rules.md#rule-005)), approval is refused once the start date has passed ([RULE-010](rules.md#rule-010)), and a loan can't be marked returned before it starts ([RULE-012](rules.md#rule-012)).
 
@@ -80,6 +81,21 @@ The owner's hand test passed, the audit log included (evidence below). Before su
 2. `build` reaches `main` through a pull request, merged with Rebase and merge. On GitHub, `main` still holds only the first commit.
 3. Reviewers get access: the repository is private. [Workflow](workflow.md#branches-commits-and-publishing) lists the steps before making it public (re-signing the commits, a secret scan).
 
+The engineering review of 2026-11-01 (the Convex code, the frontend, and n8n with Docker, each against the official documentation; the main findings checked in the code) proposed four steps. Step 1, the tooling, is done (evidence below). The others:
+
+2. Fix, each with a test that fails first where Convex can test it:
+   - No HTTP security headers: no Content-Security-Policy, no protection against framing, no `nosniff` or `Referrer-Policy`, and `X-Powered-By` is sent.
+   - An outbox row stays pending forever if `deliver` dies before `recordAttempt` (Convex runs a scheduled action at most once). With no attempt yet, it never shows on the Admin page, and the list of retrying rows keeps the oldest 50, not the newest.
+   - n8n: a multipart POST makes "Raw body as text" fail before the signature check, which starts the error workflow: a failure row and an admin email per request, with no secret needed. From reading n8n's source, not reproduced.
+   - n8n: one rejected reminder address makes "Send the reminder" retry the whole batch, so some borrowers get duplicates, the rest none, and nothing is recorded. From reading n8n's source, not reproduced.
+   - `convex/http.ts` answers any error that isn't a `ConvexError` with 400 and doesn't log it.
+   - A missed 08:00 run leaves no trace, and neither container restarts after a reboot (no `restart:` policy).
+   - The README overstates two things: the signing secrets also stay in the n8n container's environment, and n8n doesn't log the requests it rejects.
+   - n8n keeps the data of failed runs (emails, first names) for its default 14 days, and a failure's detail can carry an email address from an SMTP error.
+   - Frontend: keyboard focus is lost when forms open and close; error pages exist only under `(signed-in)`; `EnsureCurrentUser` keeps an old error after sign-out; Cancel stays enabled while saving; Clerk's `createRouteMatcher` is deprecated.
+3. The owner's call, since rules would change: an overdue loan doesn't block a new request or approval for the same tool ([RULE-005](rules.md#rule-005) against [RULE-009](rules.md#rule-009) and [RULE-010](rules.md#rule-010)), and limits on listings and pending requests per user.
+4. As time allows: paginate the lists before they reach Convex's read limits, add return validators to the public functions, and make `scripts/check-workflows.ts` read quoted and `export` lines in `.env`.
+
 Notes for whoever continues:
 
 - Setup is complete on the owner's Mac: they signed up as `david+clerk_test@example.com`, are an admin, and the demo data includes them. A second user, `emma+clerk_test@example.com`, was created for the test.
@@ -99,6 +115,14 @@ The build plan, completed:
 8. ~~Check every flow end to end in a browser, and record the evidence here.~~ Done 2026-10-30.
 
 ## Verification evidence
+
+The engineering tooling, on 2026-11-01:
+
+- Every CI step passed in clean Linux containers on Node 22.18 and 26, run on a copy of the committed files: `npm ci`, the format check, lint, the type checks, the tests with coverage (97.9% of statements and 88.9% of branches in `convex/`), both checkers and their tests, knip, `npm audit --omit=dev` (no vulnerabilities) and the build without Clerk keys. `actionlint` passes. The workflow itself hasn't run on GitHub yet: it first runs on a pull request.
+- The gates fail when they should: coverage under a 99.5% threshold exits 1, and a public query with no access check is reported by `@convex-dev/require-access-control`.
+- gitleaks finds nothing in the whole history. Its allowlist was first written with a `paths` entry, which a probe showed would hide a real secret anywhere in `n8n/start.sh`; the committed version uses a regex only, and the probe's literal secret is still reported.
+- `noUncheckedIndexedAccess` showed that raising `MAX_ATTEMPTS` alone would have scheduled a retry with an undefined delay: it is now derived from `RETRY_DELAYS_MS`. The new lint rules led to table names in every `db.get` and `db.patch`, two indexed queries instead of `.filter` in `tools.remove`, an `(ownerId, removedAt)` index for `tools.listMine`, `void` on the eight handlers whose promise is ignored on purpose (`useRunner` never rejects), and the removal of the unused `currentLoan`. The 79 tests still pass, and the local deployment took the new index.
+- The reformatting is its own commit, listed in `.git-blame-ignore-revs`.
 
 The audit log ([RULE-019](rules.md#rule-019)), on 2026-11-01:
 

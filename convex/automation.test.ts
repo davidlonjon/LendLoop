@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "./_generated/api";
 import { MAX_AGE_SECONDS, signatureHeaders, verifySignature } from "./lib/signing";
-import { freezeToday, neighborhood, setToday } from "./test.fixtures";
+import { first, freezeToday, neighborhood, setToday } from "./test.fixtures";
 
 freezeToday();
 
@@ -75,7 +75,7 @@ async function approveBobsRequest(world: World) {
     status: "pending",
   });
   await world.alice.mutation(api.loans.approve, { loanId: request });
-  const [row] = await outboxRows(world.t);
+  const row = first(await outboxRows(world.t));
   return { request, row };
 }
 
@@ -132,7 +132,7 @@ describe("RULE-015: messages carry only what the receiver needs", () => {
     await world.t.finishAllScheduledFunctions(vi.runAllTimers);
 
     expect(calls).toHaveLength(1);
-    expect(JSON.parse(calls[0].body)).toEqual({
+    expect(JSON.parse(first(calls).body)).toEqual({
       eventId: row._id,
       type: "request_approved",
       recipientEmail: "bob@example.com",
@@ -142,7 +142,7 @@ describe("RULE-015: messages carry only what the receiver needs", () => {
       endDate: "2026-11-17",
       status: "approved",
     });
-    expect(calls[0].body).not.toMatch(/alice/i);
+    expect(first(calls).body).not.toMatch(/alice/i);
   });
 
   test("the overdue list holds the loan ID, the borrower's email and first name, the tool name and the end date", async () => {
@@ -248,7 +248,7 @@ describe("RULE-016: every request between Convex and n8n is signed", () => {
     await approveBobsRequest(world);
     await world.t.finishAllScheduledFunctions(vi.runAllTimers);
 
-    const [{ url, body, headers }] = calls;
+    const { url, body, headers } = first(calls);
     expect(url).toBe(N8N_URL);
     const check = (secret: string) =>
       verifySignature({
@@ -350,7 +350,7 @@ describe("RULE-018: failures are retried, then made visible", () => {
     }
     await after(24 * 60 * 60 * 1000);
     expect(calls).toHaveLength(5);
-    expect(await world.t.run((ctx) => ctx.db.get(row._id))).toMatchObject({
+    expect(await world.t.run((ctx) => ctx.db.get("outbox", row._id))).toMatchObject({
       status: "failed",
       attempts: 5,
       lastError: "fetch failed",
@@ -365,7 +365,7 @@ describe("RULE-018: failures are retried, then made visible", () => {
 
     expect(calls).toHaveLength(3);
     expect(new Set(calls.map((call) => JSON.parse(call.body).eventId))).toEqual(new Set([row._id]));
-    const delivered = await world.t.run((ctx) => ctx.db.get(row._id));
+    const delivered = await world.t.run((ctx) => ctx.db.get("outbox", row._id));
     expect(delivered).toMatchObject({ status: "delivered", attempts: 3 });
     expect(delivered?.lastError).toBeUndefined();
   });
@@ -378,7 +378,7 @@ describe("RULE-018: failures are retried, then made visible", () => {
     await world.t.finishAllScheduledFunctions(vi.runAllTimers);
 
     expect(calls).toHaveLength(0);
-    expect(await world.t.run((ctx) => ctx.db.get(row._id))).toMatchObject({
+    expect(await world.t.run((ctx) => ctx.db.get("outbox", row._id))).toMatchObject({
       status: "failed",
       lastError: "N8N_WEBHOOK_URL or CONVEX_TO_N8N_SECRET is not set in Convex.",
     });
@@ -459,8 +459,8 @@ describe("automation activity on each loan", () => {
     const activity = (id: string) => mine.find((l) => l._id === id)?.activity.map((a) => a.label);
     expect(activity(request)).toEqual(["Approval email sent to the borrower"]);
     expect(activity(late)).toEqual(["Overdue reminder sent"]);
-    const [incoming] = await world.alice.query(api.loans.listIncoming, {});
-    expect(incoming.activity[0].label).toBe("Overdue reminder sent");
-    expect(Math.abs(incoming.activity[0].at - Date.now())).toBeLessThan(1000);
+    const incoming = first(await world.alice.query(api.loans.listIncoming, {}));
+    expect(first(incoming.activity).label).toBe("Overdue reminder sent");
+    expect(Math.abs(first(incoming.activity).at - Date.now())).toBeLessThan(1000);
   });
 });

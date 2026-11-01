@@ -1,0 +1,15 @@
+# gitleaks reads this file from the repository root. It keeps the default rules
+# and allows one known false positive.
+[extend]
+useDefault = true
+
+# n8n/start.sh builds n8n's credentials from environment variables:
+# `hmacSecret: env.CONVEX_TO_N8N_SECRET` names a variable, it doesn't hold a
+# secret. A literal value after `hmacSecret:` is still reported. This is a
+# regex rather than fingerprints, which name commits that re-signing the
+# history would change, and it has no `paths` entry, which would hide every
+# finding in the file.
+[[allowlists]]
+description = "Signing secrets read from environment variables in n8n/start.sh"
+regexTarget = "match"
+regexes = ['''hmacSecret: env\.[A-Z0-9_]+''']

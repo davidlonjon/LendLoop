@@ -32,7 +32,7 @@ export function visibleMarkdown(text: string): string {
   for (const line of text.split(/(?<=\n)/)) {
     const match = /^\s*(`{3,}|~{3,})/.exec(line);
     if (match) {
-      const token = match[1];
+      const token = match[1]!;
       if (fence === null) fence = token;
       else if (token[0] === fence[0] && token.length >= fence.length) fence = null;
       result.push("\n");
@@ -47,19 +47,19 @@ function linkTarget(raw: string): string {
   const value = raw.trim();
   if (value.startsWith("<")) return value.slice(1, value.indexOf(">"));
   // Drop an optional link title. Paths with spaces should use <...>.
-  return value.split(/\s+["']/, 1)[0].trim();
+  return value.split(/\s+["']/, 1)[0]!.trim();
 }
 
 /** Inline links and reference-style links, with their offset in the text. */
 export function links(text: string): Array<[number, string]> {
   const found: Array<[number, string]> = [];
-  for (const m of text.matchAll(INLINE_LINK)) found.push([m.index, linkTarget(m[2])]);
+  for (const m of text.matchAll(INLINE_LINK)) found.push([m.index, linkTarget(m[2]!)]);
   const definitions = new Map<string, string>();
   for (const m of text.matchAll(/^\s*\[([^\]]+)\]:\s*(.+)$/gm)) {
-    definitions.set(m[1].trim().toLowerCase(), linkTarget(m[2]));
+    definitions.set(m[1]!.trim().toLowerCase(), linkTarget(m[2]!));
   }
   for (const m of text.matchAll(/!?\[([^\]\n]+)\]\[([^\]\n]*)\]/g)) {
-    const key = (m[2] || m[1]).trim().toLowerCase();
+    const key = (m[2] || m[1]!).trim().toLowerCase();
     found.push([m.index, definitions.get(key) ?? "MISSING_REFERENCE:" + key]);
   }
   return found;
@@ -68,10 +68,10 @@ export function links(text: string): Array<[number, string]> {
 /** Explicit <a id> anchors plus GitHub-style heading slugs. */
 export function anchors(text: string): Set<string> {
   const result = new Set<string>();
-  for (const m of text.matchAll(EXPLICIT_ID)) result.add(m[1]);
+  for (const m of text.matchAll(EXPLICIT_ID)) result.add(m[1]!);
   const counts = new Map<string, number>();
   for (const m of text.matchAll(/^ {0,3}#{1,6}\s+(.+?)\s*#*\s*$/gm)) {
-    const heading = m[1].replace(INLINE_LINK, (_, label: string) => label).replace(/<[^>]*>/g, "");
+    const heading = m[1]!.replace(INLINE_LINK, (_, label: string) => label).replace(/<[^>]*>/g, "");
     const slug = heading
       .toLowerCase()
       .replace(/[^\p{L}\p{N}_\- ]/gu, "")
@@ -84,7 +84,7 @@ export function anchors(text: string): Set<string> {
 }
 
 function explicitIds(text: string): string[] {
-  return [...text.matchAll(EXPLICIT_ID)].map((m) => m[1]);
+  return [...text.matchAll(EXPLICIT_ID)].map((m) => m[1]!);
 }
 
 function filesUnder(dir: string): string[] {
@@ -225,7 +225,7 @@ export function checkDocs(rootDir: string): CheckResult {
     for (const row of (docs.get(behaviorIndex) ?? "").split("\n")) {
       const match = /^\| ([A-Z]+-\d{3}) \|/.exec(row);
       if (!match) continue;
-      const id = match[1];
+      const id = match[1]!;
       if (indexed.has(id)) errors.push("Duplicate behavior ID: " + id);
       indexed.add(id);
       const cells = row
@@ -233,11 +233,12 @@ export function checkDocs(rootDir: string): CheckResult {
         .replace(/^\|+|\|+$/g, "")
         .split("|")
         .map((cell) => cell.trim());
-      if (cells.length < 5 || !["active", "retired"].includes(cells[1])) {
+      const [, status = "", ruleCell = "", scenarioCell = ""] = cells;
+      if (cells.length < 5 || !["active", "retired"].includes(status)) {
         errors.push(id + ": expected status active/retired and five columns");
         continue;
       }
-      if (cells[1] === "retired") {
+      if (status === "retired") {
         if (cells.slice(2).every((value) => ["", "-", "—"].includes(value))) {
           errors.push(id + ": retired ID needs a reason or replacement");
         }
@@ -245,17 +246,17 @@ export function checkDocs(rootDir: string): CheckResult {
       }
       activeCount += 1;
       const expected: Array<[string, string, string]> = [
-        [cells[2], id.toLowerCase(), "rule"],
-        [cells[3], "scenario-" + id.toLowerCase(), "scenario"],
+        [ruleCell, id.toLowerCase(), "rule"],
+        [scenarioCell, "scenario-" + id.toLowerCase(), "scenario"],
       ];
       for (const [cell, fragment, label] of expected) {
-        const targets = links(cell).map(([, target]) => target);
-        if (targets.length !== 1) {
+        const [target, ...others] = links(cell).map(([, linked]) => linked);
+        if (target === undefined || others.length > 0) {
           errors.push(`${id}: expected one authoritative ${label} link`);
           continue;
         }
         try {
-          const [path, anchor] = localTarget(behaviorIndex, targets[0]);
+          const [path, anchor] = localTarget(behaviorIndex, target);
           if (
             path === null ||
             path === behaviorIndex ||
@@ -287,6 +288,10 @@ export function checkDocs(rootDir: string): CheckResult {
 function main(): number {
   const flag = process.argv.indexOf("--root");
   const root = flag === -1 ? fileURLToPath(new URL("..", import.meta.url)) : process.argv[flag + 1];
+  if (root === undefined) {
+    console.error("Usage: --root <directory>");
+    return 2;
+  }
   const { errors, summary } = checkDocs(root);
   if (errors.length) {
     console.error("Documentation checks failed:");

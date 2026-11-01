@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { api } from "./_generated/api";
-import { drillFields, freezeToday, neighborhood, setToday } from "./test.fixtures";
+import { drillFields, first, freezeToday, neighborhood, setToday } from "./test.fixtures";
 
 freezeToday();
 
@@ -13,7 +13,7 @@ describe("RULE-004: users act only on their own listings", () => {
     await expect(carol.mutation(api.tools.remove, { toolId: drill })).rejects.toThrow(
       "You can only remove your own listings.",
     );
-    const tool = await t.run(async (ctx) => (await ctx.db.get(drill))!);
+    const tool = await t.run(async (ctx) => (await ctx.db.get("tools", drill))!);
     expect(tool.description).toBe(drillFields.description);
     expect(tool.removedAt).toBeUndefined();
   });
@@ -30,7 +30,7 @@ describe("RULE-004: users act only on their own listings", () => {
   test("a new listing belongs to the caller, and no owner can be passed in", async () => {
     const { t, bob, ids } = await neighborhood();
     const saw = await bob.mutation(api.tools.create, { ...drillFields, name: "Saw" });
-    expect((await t.run((ctx) => ctx.db.get(saw)))?.ownerId).toBe(ids.bob);
+    expect((await t.run((ctx) => ctx.db.get("tools", saw)))?.ownerId).toBe(ids.bob);
 
     await expect(
       bob.mutation(api.tools.create, { ...drillFields, ownerId: ids.alice } as never),
@@ -176,7 +176,7 @@ describe("RULE-006: listing fields are checked in Convex", () => {
       alice.mutation(api.tools.update, { toolId: drill, ...drillFields, name: "n".repeat(81) }),
     ).rejects.toThrow("Keep the name to 80 characters or fewer.");
     await alice.mutation(api.tools.update, { toolId: drill, ...drillFields, name: "  Drill  " });
-    expect((await alice.query(api.tools.listMine, {}))[0].name).toBe("Drill");
+    expect(first(await alice.query(api.tools.listMine, {})).name).toBe("Drill");
   });
 });
 
@@ -217,7 +217,7 @@ describe("RULE-007: removing a listing hides it and keeps its history", () => {
     ]);
 
     // Nothing is deleted, and the loan in progress is still tracked.
-    expect(await t.run((ctx) => ctx.db.get(drill))).toMatchObject({ name: "Drill" });
+    expect(await t.run((ctx) => ctx.db.get("tools", drill))).toMatchObject({ name: "Drill" });
     setToday("2026-11-13");
     const bobsLoans = await bob.query(api.loans.listMine, {});
     expect(bobsLoans.find((l) => l._id === current)).toMatchObject({

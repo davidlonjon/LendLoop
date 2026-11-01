@@ -32,7 +32,7 @@ export const ensureCurrent = mutation({
         trustedLender: false,
       });
     } else if (existing.email !== email || existing.firstName !== firstName) {
-      await ctx.db.patch(existing._id, { email, firstName });
+      await ctx.db.patch("users", existing._id, { email, firstName });
     }
     return null;
   },
@@ -76,7 +76,7 @@ export const setRole = internalMutation({
       );
     }
     if (user.role !== role) {
-      await ctx.db.patch(user._id, { role });
+      await ctx.db.patch("users", user._id, { role });
       await recordAudit(ctx, {
         action: role === "admin" ? "made_admin" : "made_user",
         targetUserId: user._id,

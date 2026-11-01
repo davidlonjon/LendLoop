@@ -24,7 +24,7 @@ export const listLenders = query({
     }
     const lenders = await Promise.all(
       [...activeListings].map(async ([userId, count]) => {
-        const user = await ctx.db.get(userId);
+        const user = await ctx.db.get("users", userId);
         return user === null
           ? null
           : {
@@ -45,12 +45,12 @@ export const setTrustedLender = mutation({
   args: { userId: v.id("users"), trusted: v.boolean() },
   handler: async (ctx, { userId, trusted }) => {
     const me = await requireAdmin(ctx);
-    const user = await ctx.db.get(userId);
+    const user = await ctx.db.get("users", userId);
     if (user === null) {
       throw new ConvexError("This user doesn't exist.");
     }
     if (user.trustedLender !== trusted) {
-      await ctx.db.patch(userId, { trustedLender: trusted });
+      await ctx.db.patch("users", userId, { trustedLender: trusted });
       await recordAudit(ctx, {
         actorId: me._id,
         action: trusted ? "trusted_lender_marked" : "trusted_lender_unmarked",
@@ -79,7 +79,9 @@ export const listAuditLog = query({
         actorFirstName: entry.actorId === undefined ? null : await firstNameOf(ctx, entry.actorId),
         targetFirstName: await firstNameOf(ctx, entry.targetUserId),
         toolName:
-          entry.toolId === undefined ? null : ((await ctx.db.get(entry.toolId))?.name ?? null),
+          entry.toolId === undefined
+            ? null
+            : ((await ctx.db.get("tools", entry.toolId))?.name ?? null),
       })),
     );
   },
@@ -129,12 +131,13 @@ export const listFailedAutomations = query({
       ...(await ctx.db
         .query("outbox")
         .withIndex("by_status", (q) => q.eq("status", "pending"))
+        // eslint-disable-next-line @convex-dev/no-filter-in-query -- Pending rows are only the deliveries in flight, so the index keeps this scan short.
         .filter((q) => q.gt(q.field("attempts"), 0))
         .take(50)),
     ];
     const failedDeliveries = await Promise.all(
       deliveries.map(async (row) => {
-        const loan = await ctx.db.get(row.loanId);
+        const loan = await ctx.db.get("loans", row.loanId);
         return {
           _id: row._id as string,
           source: "delivery" as const,

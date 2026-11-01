@@ -132,7 +132,10 @@ function RequestForm({ toolId, onClose }: { toolId: Id<"tools">; onClose: () => 
     );
   }
   return (
-    <form onSubmit={submit} className="flex w-full flex-wrap items-end gap-2">
+    <form
+      onSubmit={(event) => void submit(event)}
+      className="flex w-full flex-wrap items-end gap-2"
+    >
       <Field label="From">
         <input
           type="date"

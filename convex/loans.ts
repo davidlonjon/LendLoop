@@ -16,7 +16,7 @@ export const request = mutation({
   args: { toolId: v.id("tools"), startDate: v.string(), endDate: v.string() },
   handler: async (ctx, { toolId, startDate, endDate }) => {
     const me = await requireUser(ctx);
-    const tool = await ctx.db.get(toolId);
+    const tool = await ctx.db.get("tools", toolId);
     if (tool === null || tool.removedAt !== undefined) {
       throw new ConvexError("This tool is no longer listed.");
     }

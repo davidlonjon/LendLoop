@@ -33,7 +33,11 @@ export function RemoveListingButton({
         and their borrowers are told. A loan in progress continues.
       </p>
       <div className="flex gap-2">
-        <Button variant="danger" disabled={pending} onClick={() => run(() => remove({ toolId }))}>
+        <Button
+          variant="danger"
+          disabled={pending}
+          onClick={() => void run(() => remove({ toolId }))}
+        >
           Remove listing
         </Button>
         <Button variant="secondary" onClick={() => setConfirming(false)}>

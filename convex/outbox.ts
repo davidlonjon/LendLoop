@@ -8,15 +8,16 @@ import { signatureHeaders } from "./lib/signing";
 // HTTP calls. A failed attempt is retried after a growing delay; after the
 // last one the row is marked failed, which admins see.
 
-export const MAX_ATTEMPTS = 5;
 /** The wait before attempts 2 to 5: 10 seconds, 1 minute, 5 minutes, 30 minutes. */
 export const RETRY_DELAYS_MS = [10_000, 60_000, 5 * 60_000, 30 * 60_000];
+/** The first attempt, then one retry per delay. */
+export const MAX_ATTEMPTS = RETRY_DELAYS_MS.length + 1;
 // n8n answers as soon as it has checked the signature, before sending the email.
 const REQUEST_TIMEOUT_MS = 10_000;
 
 export const get = internalQuery({
   args: { outboxId: v.id("outbox") },
-  handler: async (ctx, { outboxId }) => await ctx.db.get(outboxId),
+  handler: async (ctx, { outboxId }) => await ctx.db.get("outbox", outboxId),
 });
 
 export const deliver = internalAction({
@@ -63,28 +64,29 @@ export const deliver = internalAction({
 export const recordAttempt = internalMutation({
   args: { outboxId: v.id("outbox"), error: v.union(v.string(), v.null()) },
   handler: async (ctx, { outboxId, error }) => {
-    const row = await ctx.db.get(outboxId);
+    const row = await ctx.db.get("outbox", outboxId);
     if (row === null || row.status !== "pending") {
       return;
     }
     const attempts = row.attempts + 1;
+    // The wait before the next attempt; none after the last one.
+    const delay = RETRY_DELAYS_MS[attempts - 1];
     if (error === null) {
-      await ctx.db.patch(outboxId, {
+      await ctx.db.patch("outbox", outboxId, {
         status: "delivered",
         attempts,
         nextAttemptAt: undefined,
         lastError: undefined,
       });
-    } else if (attempts >= MAX_ATTEMPTS) {
-      await ctx.db.patch(outboxId, {
+    } else if (delay === undefined) {
+      await ctx.db.patch("outbox", outboxId, {
         status: "failed",
         attempts,
         nextAttemptAt: undefined,
         lastError: error,
       });
     } else {
-      const delay = RETRY_DELAYS_MS[attempts - 1];
-      await ctx.db.patch(outboxId, {
+      await ctx.db.patch("outbox", outboxId, {
         attempts,
         nextAttemptAt: Date.now() + delay,
         lastError: error,

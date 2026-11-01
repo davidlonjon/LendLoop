@@ -135,6 +135,10 @@ export function checkWorkflows(root: string) {
 function main(): number {
   const flag = process.argv.indexOf("--root");
   const root = flag === -1 ? fileURLToPath(new URL("..", import.meta.url)) : process.argv[flag + 1];
+  if (root === undefined) {
+    console.error("Usage: --root <directory>");
+    return 2;
+  }
   const { errors, summary } = checkWorkflows(root);
   if (errors.length) {
     console.error("Workflow checks failed:");

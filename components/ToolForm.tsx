@@ -48,7 +48,7 @@ export function ToolForm({
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+    <form onSubmit={(event) => void submit(event)} className="grid gap-3 sm:grid-cols-2">
       <Field label="Name">
         <input
           className={inputStyles}

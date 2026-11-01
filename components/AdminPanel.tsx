@@ -125,7 +125,7 @@ function LenderRow({ lender }: { lender: Lender }) {
           variant="secondary"
           disabled={pending}
           onClick={() =>
-            run(() => setTrustedLender({ userId: lender._id, trusted: !lender.trustedLender }))
+            void run(() => setTrustedLender({ userId: lender._id, trusted: !lender.trustedLender }))
           }
         >
           {lender.trustedLender ? "Remove Trusted Lender" : "Mark Trusted Lender"}

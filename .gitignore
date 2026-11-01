@@ -18,5 +18,6 @@ dist/
 # Next.js and test output
 next-env.d.ts
 coverage/
+.vitest/
 .vercel
 *.pem

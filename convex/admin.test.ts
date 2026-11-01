@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
-import { drillFields, freezeToday, neighborhood } from "./test.fixtures";
+import { drillFields, first, freezeToday, neighborhood } from "./test.fixtures";
 
 freezeToday();
 
@@ -37,7 +37,7 @@ describe("RULE-003: admins have exactly three extra powers", () => {
     ]);
 
     await dana.mutation(api.admin.setTrustedLender, { userId: ids.alice, trusted: true });
-    expect((await bob.query(api.tools.listAll, {}))[0].ownerTrustedLender).toBe(true);
+    expect(first(await bob.query(api.tools.listAll, {})).ownerTrustedLender).toBe(true);
     expect(await dana.query(api.admin.listLenders, {})).toEqual([
       {
         _id: ids.alice,
@@ -182,7 +182,7 @@ describe("RULE-019: admin actions are recorded", () => {
     await expect(carol.query(api.admin.listAuditLog, {})).rejects.toThrow(
       "Only admins can do this.",
     );
-    const [entry] = await dana.query(api.admin.listAuditLog, {});
+    const entry = first(await dana.query(api.admin.listAuditLog, {}));
     expect(Object.keys(entry).sort()).toEqual(
       ["_id", "action", "actorFirstName", "at", "byOperator", "targetFirstName", "toolName"].sort(),
     );

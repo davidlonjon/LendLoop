@@ -206,7 +206,7 @@ What I would change:
 - **Users and data.** Keep users in sync with Clerk through its webhooks (deleted accounts, changed emails) instead of on each visit. Delete delivered outbox rows after a few weeks, since they hold emails, and define retention for everything else. Backups.
 - **Time.** "Today" is UTC everywhere; a real neighborhood would use its own time zone.
 - **Monitoring.** Sentry for errors in the browser and in Convex functions, and Convex's and n8n's logs sent to Datadog or CloudWatch, with alerts on error rates and on failed deliveries. Failures also go to an on-call channel.
-- **Tests in CI.** The Convex tests, type checks, lint, build and both checkers on every pull request, and the browser checks run with Clerk's testing tokens.
+- **CI.** CI already runs every check below on each pull request, and scans the history for secrets. Production would add the browser checks, run with Clerk's testing tokens, and deploy from CI once they pass.
 
 ## How I used AI
 
@@ -225,18 +225,14 @@ npm test
 ```
 
 ```bash
-npm run typecheck && npm run lint && npm run build
+npm run format:check && npm run lint && npm run typecheck && npm run build
 ```
 
 ```bash
-node scripts/check-docs.ts
+node scripts/check-docs.ts && node scripts/check-workflows.ts
 ```
 
-```bash
-node scripts/check-workflows.ts
-```
-
-The tests run the Convex functions in memory with `convex-test`. `check-docs` checks that links between the documents work and that the archived brief is unchanged. `check-workflows` checks that the exported workflows hold no secrets (including any value from your `.env`) and no pinned data, and that they keep no data from successful runs. See [workflow](docs/workflow.md#verification).
+The tests run the Convex functions in memory with `convex-test`. `check-docs` checks that links between the documents work and that the archived brief is unchanged. `check-workflows` checks that the exported workflows hold no secrets (including any value from your `.env`) and no pinned data, and that they keep no data from successful runs. CI runs them all on every pull request, with test coverage, unused-code and dependency checks and a secret scan, and Git hooks format and lint what you commit. See [workflow](docs/workflow.md#verification).
 
 ## Where to look
 

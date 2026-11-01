@@ -2,7 +2,7 @@ import { ConvexError, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { isLentOut, isOverdue, rangesOverlap } from "./dates";
+import { isOverdue, rangesOverlap } from "./dates";
 import type { loanStatusValidator, notificationTypeValidator } from "./model";
 
 type LoanStatus = Infer<typeof loanStatusValidator>;
@@ -22,11 +22,11 @@ export async function setStatus(ctx: MutationCtx, loan: Doc<"loans">, status: Lo
   if (!NEXT_STATUSES[loan.status].includes(status)) {
     throw new ConvexError(`This request is ${loan.status}, so it can't become ${status}.`);
   }
-  await ctx.db.patch(loan._id, { status, statusChangedAt: Date.now() });
+  await ctx.db.patch("loans", loan._id, { status, statusChangedAt: Date.now() });
 }
 
 export async function getLoan(ctx: QueryCtx, loanId: Id<"loans">): Promise<Doc<"loans">> {
-  const loan = await ctx.db.get(loanId);
+  const loan = await ctx.db.get("loans", loanId);
   if (loan === null) {
     throw new ConvexError("This request doesn't exist.");
   }
@@ -38,11 +38,6 @@ export async function approvedLoans(ctx: QueryCtx, toolId: Id<"tools">) {
     .query("loans")
     .withIndex("by_tool_and_status", (q) => q.eq("toolId", toolId).eq("status", "approved"))
     .collect();
-}
-
-/** The approved loan that has the tool today, if any (RULE-005). */
-export async function currentLoan(ctx: QueryCtx, toolId: Id<"tools">, today: string) {
-  return (await approvedLoans(ctx, toolId)).find((loan) => isLentOut(loan, today)) ?? null;
 }
 
 export async function overlapsApprovedLoan(
@@ -72,8 +67,9 @@ const RECIPIENT: Record<NotificationType, "lender" | "borrower"> = {
  */
 export async function notify(ctx: MutationCtx, loanId: Id<"loans">, type: NotificationType) {
   const loan = await getLoan(ctx, loanId);
-  const tool = await ctx.db.get(loan.toolId);
+  const tool = await ctx.db.get("tools", loan.toolId);
   const recipient = await ctx.db.get(
+    "users",
     RECIPIENT[type] === "lender" ? loan.lenderId : loan.borrowerId,
   );
   if (tool === null || recipient === null) {
@@ -102,7 +98,7 @@ export async function notify(ctx: MutationCtx, loanId: Id<"loans">, type: Notifi
  * party, never an email.
  */
 export async function describeLoan(ctx: QueryCtx, loan: Doc<"loans">, today: string) {
-  const tool = await ctx.db.get(loan.toolId);
+  const tool = await ctx.db.get("tools", loan.toolId);
   return {
     _id: loan._id,
     toolName: tool?.name ?? "Unknown tool",
@@ -144,7 +140,7 @@ export async function recentActivity(ctx: QueryCtx, loanId: Id<"loans">) {
       let label = "Overdue reminder sent";
       if (event.kind === "notification") {
         const outboxId = ctx.db.normalizeId("outbox", event.key);
-        const row = outboxId && (await ctx.db.get(outboxId));
+        const row = outboxId && (await ctx.db.get("outbox", outboxId));
         label = row ? `${EMAIL_NAMES[row.type]} sent to the ${RECIPIENT[row.type]}` : "Email sent";
       }
       return { label, at: event._creationTime };
@@ -153,5 +149,5 @@ export async function recentActivity(ctx: QueryCtx, loanId: Id<"loans">) {
 }
 
 export async function firstNameOf(ctx: QueryCtx, userId: Id<"users">) {
-  return (await ctx.db.get(userId))?.firstName ?? null;
+  return (await ctx.db.get("users", userId))?.firstName ?? null;
 }

@@ -9,6 +9,15 @@ import { modules } from "./test.setup";
 // another user and Dana is an admin. Today is 2026-11-10.
 export const TODAY = "2026-11-10";
 
+/** The first item of a list, failing the test when the list is empty. */
+export function first<T>(items: readonly T[]): T {
+  const [item] = items;
+  if (item === undefined) {
+    throw new Error("Expected at least one item, got an empty list.");
+  }
+  return item;
+}
+
 /**
  * Freezes the clock at noon UTC on the given day for every test in the file.
  * Timers are fake too, so scheduled functions, such as outbox deliveries, run
@@ -83,7 +92,7 @@ export async function neighborhood() {
   }) {
     return await t.run(async (ctx) => {
       const toolId = loan.toolId ?? drill;
-      const tool = (await ctx.db.get(toolId))!;
+      const tool = (await ctx.db.get("tools", toolId))!;
       return await ctx.db.insert("loans", {
         toolId,
         borrowerId: ids[loan.borrower],
@@ -97,7 +106,7 @@ export async function neighborhood() {
   }
 
   const loan = async (loanId: Id<"loans">) =>
-    await t.run(async (ctx) => (await ctx.db.get(loanId))!);
+    await t.run(async (ctx) => (await ctx.db.get("loans", loanId))!);
 
   /** Notifications recorded so far, as [type, recipient email]. */
   const notifications = async () =>

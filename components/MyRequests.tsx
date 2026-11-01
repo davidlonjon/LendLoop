@@ -59,7 +59,7 @@ function MyRequestRow({ request }: { request: Request }) {
         <Button
           variant="secondary"
           disabled={pending}
-          onClick={() => run(() => cancel({ loanId: request._id }))}
+          onClick={() => void run(() => cancel({ loanId: request._id }))}
         >
           {request.status === "pending" ? "Cancel request" : "Cancel loan"}
         </Button>
