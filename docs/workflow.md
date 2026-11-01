@@ -85,7 +85,7 @@ Application checks, from the repository root after `npm install`:
 - `npm run build` builds the app. It needs `NEXT_PUBLIC_CONVEX_URL` in the environment or `.env.local`; the Clerk keys are only read at run time.
 - `npm audit --omit=dev` checks the production dependencies for known vulnerabilities. The development tools carry one moderate advisory, in `minimatch` through ESLint: it is fixed only in minimatch 11, a major version above the ones ESLint and its plugins depend on, and it concerns linting, not the app. Dependabot ([`.github/dependabot.yml`](../.github/dependabot.yml)) proposes updates weekly, for releases at least a week old.
 - `gitleaks git .` scans the whole history for secrets. [`.gitleaks.toml`](../.gitleaks.toml) allows one known false positive.
-- `node scripts/check-workflows.ts` checks the n8n workflow JSON in `n8n/workflows`: no secret-looking values or values from `.env`, no pinned data, credentials referenced only by ID and name, every HMAC node using a credential, the error workflow linked, and no data kept from successful runs. `node --test scripts/check-workflows.test.ts` tests it.
+- `node scripts/check-workflows.ts` checks the n8n workflow JSON in `n8n/workflows`: no secret-looking values or values from `.env` (`KEY=value` lines, quoted or after `export`), no pinned data, credentials referenced only by ID and name, every HMAC node using a credential, the error workflow linked, and no data kept from successful runs. `node --test scripts/check-workflows.test.ts` tests it.
 
 Git hooks ([`lefthook.yml`](../lefthook.yml)), installed by `npm install`, format and lint the staged files before each commit.
 

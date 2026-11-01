@@ -44,12 +44,16 @@ function strings(value: unknown): string[] {
   return [];
 }
 
-/** Values of KEY=VALUE lines in a .env file, long enough to be secrets. */
+// KEY=value, KEY="value", KEY='value', each optionally after "export ".
+const ENV_LINE = /^\s*(?:export\s+)?[A-Za-z_][A-Za-z0-9_]*\s*=\s*(?:"(.*)"|'(.*)'|(.*?))\s*$/;
+
+/** Values of the KEY=value lines in a .env file, long enough to be secrets. */
 export function envValues(path: string): string[] {
   if (!existsSync(path)) return [];
   return readFileSync(path, "utf8")
     .split("\n")
-    .map((line) => line.replace(/^\s*[A-Z0-9_]+\s*=\s*/, "").trim())
+    .map((line) => ENV_LINE.exec(line))
+    .map((match) => (match ? (match[1] ?? match[2] ?? match[3] ?? "") : ""))
     .filter((value) => value.length >= 12);
 }
 

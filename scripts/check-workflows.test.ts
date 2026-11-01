@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, test } from "node:test";
-import { checkWorkflow, checkWorkflows } from "./check-workflows.ts";
+import { checkWorkflow, checkWorkflows, envValues } from "./check-workflows.ts";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -83,6 +83,34 @@ test("a value from .env found in a workflow is reported, and the error workflow 
   const { errors } = checkWorkflows(root);
   assert.ok(errors.some((e) => e.includes("contains a value from .env")));
   assert.ok(errors.some((e) => e.includes("llErrorHandler01 is missing")));
+});
+
+test(".env values are read from quoted and export lines, without comments or short values", () => {
+  const root = mkdtempSync(join(tmpdir(), "check-workflows-"));
+  roots.push(root);
+  writeFileSync(
+    join(root, ".env"),
+    [
+      "# A comment that is long enough to look like a value",
+      "PLAIN=plain-secret-value",
+      'DOUBLE="double-quoted-value"',
+      "SINGLE='single-quoted-value'",
+      "export EXPORTED=exported-secret-value",
+      'export BOTH="exported-and-quoted"',
+      "  SPACED = spaced-secret-value  ",
+      "SHORT=short",
+      "",
+    ].join("\n"),
+  );
+  assert.deepEqual(envValues(join(root, ".env")), [
+    "plain-secret-value",
+    "double-quoted-value",
+    "single-quoted-value",
+    "exported-secret-value",
+    "exported-and-quoted",
+    "spaced-secret-value",
+  ]);
+  assert.deepEqual(envValues(join(root, "missing.env")), []);
 });
 
 // The error workflow's own code, run on a mail server's refusal, which quotes
