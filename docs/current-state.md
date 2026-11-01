@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-11-01. Phase: built. All 8 steps of the plan are done. LendLoop runs on the owner's Mac with every Setup step done, and the owner's hand test of 11 scenarios passed on 2026-11-01. An audit log of admin actions was added the same day (RULE-019). An engineering review against current practices followed: its first step, the tooling, is done, and its findings are listed under "Next concrete action". Left for the owner: the items under "For the owner to review", including their own paragraph in the README's "How I used AI" and a judgment on the layout.
+Updated: 2026-11-01. Phase: built. All 8 steps of the plan are done. LendLoop runs on the owner's Mac with every Setup step done, and the owner's hand test of 11 scenarios passed on 2026-11-01. An audit log of admin actions was added the same day (RULE-019). An engineering review against current practices followed: its first two steps, the tooling and the fixes, are done, and what is left of it is listed under "Next concrete action". Left for the owner: the items under "For the owner to review", including their own paragraph in the README's "How I used AI" and a judgment on the layout.
 
 ## Delivered
 
@@ -81,7 +81,7 @@ The owner's hand test passed, the audit log included (evidence below). Before su
 2. `build` reaches `main` through a pull request, merged with Rebase and merge. On GitHub, `main` still holds only the first commit.
 3. Reviewers get access: the repository is private. [Workflow](workflow.md#branches-commits-and-publishing) lists the steps before making it public (re-signing the commits, a secret scan).
 
-The engineering review of 2026-11-01 (the Convex code, the frontend, and n8n with Docker, each against the official documentation; the main findings checked in the code) proposed four steps. Step 1, the tooling, is done (evidence below). The others:
+The engineering review of 2026-11-01 (the Convex code, the frontend, and n8n with Docker, each against the official documentation; the main findings checked in the code) proposed four steps. Step 1, the tooling, and step 2, the fixes, are done (evidence below); each problem in step 2 that could be reproduced was, before its fix. The others:
 
 2. Fix, each with a test that fails first where Convex can test it:
    - ~~No HTTP security headers: no Content-Security-Policy, no protection against framing, no `nosniff` or `Referrer-Policy`, and `X-Powered-By` is sent.~~ Done 2026-11-01.
