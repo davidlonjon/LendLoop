@@ -6,6 +6,7 @@ import { requireAdmin } from "./lib/auth";
 import { todayUtc } from "./lib/dates";
 import { describeLoan, emailName, firstNameOf } from "./lib/loans";
 import { MAX_ATTEMPTS } from "./lib/outbox";
+import { views } from "./lib/views";
 
 // An admin's three extra powers (RULE-003): remove any listing (tools.remove),
 // view all loans, and mark or unmark a lender as Trusted Lender. Using a power
@@ -19,6 +20,7 @@ import { MAX_ATTEMPTS } from "./lib/outbox";
  */
 export const listLenders = query({
   args: { paginationOpts: paginationOptsValidator },
+  returns: views.lenders,
   handler: async (ctx, { paginationOpts }) => {
     await requireAdmin(ctx);
     const result = await ctx.db.query("users").paginate(paginationOpts);
@@ -53,6 +55,7 @@ export const listLenders = query({
 
 export const setTrustedLender = mutation({
   args: { userId: v.id("users"), trusted: v.boolean() },
+  returns: v.null(),
   handler: async (ctx, { userId, trusted }) => {
     const me = await requireAdmin(ctx);
     const user = await ctx.db.get("users", userId);
@@ -77,6 +80,7 @@ export const setTrustedLender = mutation({
  */
 export const listAuditLog = query({
   args: { paginationOpts: paginationOptsValidator },
+  returns: views.auditLog,
   handler: async (ctx, { paginationOpts }) => {
     await requireAdmin(ctx);
     const result = await ctx.db.query("auditLog").order("desc").paginate(paginationOpts);
@@ -107,6 +111,7 @@ export const listLoans = query({
     status: v.union(v.literal("approved"), v.literal("returned")),
     paginationOpts: paginationOptsValidator,
   },
+  returns: views.adminLoans,
   handler: async (ctx, { status, paginationOpts }) => {
     await requireAdmin(ctx);
     const today = todayUtc();
@@ -135,6 +140,7 @@ export const listLoans = query({
  */
 export const listFailedAutomations = query({
   args: {},
+  returns: views.failedAutomations,
   handler: async (ctx) => {
     await requireAdmin(ctx);
     const deliveries = [

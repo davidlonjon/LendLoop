@@ -4,6 +4,7 @@ import { mutation, query } from "./_generated/server";
 import { requireUser } from "./lib/auth";
 import { isCalendarDate, rangesOverlap, todayUtc } from "./lib/dates";
 import { MAX_PENDING_REQUESTS, requestGroupValidator } from "./lib/model";
+import { views } from "./lib/views";
 import {
   describeLoan,
   firstNameOf,
@@ -21,6 +22,7 @@ import {
  */
 export const request = mutation({
   args: { toolId: v.id("tools"), startDate: v.string(), endDate: v.string() },
+  returns: v.id("loans"),
   handler: async (ctx, { toolId, startDate, endDate }) => {
     const me = await requireUser(ctx);
     const tool = await ctx.db.get("tools", toolId);
@@ -79,6 +81,7 @@ export const request = mutation({
  */
 export const approve = mutation({
   args: { loanId: v.id("loans") },
+  returns: v.null(),
   handler: async (ctx, { loanId }) => {
     const me = await requireUser(ctx);
     const loan = await getLoan(ctx, loanId);
@@ -121,6 +124,7 @@ export const approve = mutation({
 /** The lender declines a pending request (RULE-010). */
 export const decline = mutation({
   args: { loanId: v.id("loans") },
+  returns: v.null(),
   handler: async (ctx, { loanId }) => {
     const me = await requireUser(ctx);
     const loan = await getLoan(ctx, loanId);
@@ -136,6 +140,7 @@ export const decline = mutation({
 /** The borrower cancels while pending, or approved and not yet started (RULE-011). */
 export const cancel = mutation({
   args: { loanId: v.id("loans") },
+  returns: v.null(),
   handler: async (ctx, { loanId }) => {
     const me = await requireUser(ctx);
     const loan = await getLoan(ctx, loanId);
@@ -154,6 +159,7 @@ export const cancel = mutation({
 /** The lender marks a started loan returned; the borrower can't (RULE-012). */
 export const markReturned = mutation({
   args: { loanId: v.id("loans") },
+  returns: v.null(),
   handler: async (ctx, { loanId }) => {
     const me = await requireUser(ctx);
     const loan = await getLoan(ctx, loanId);
@@ -176,6 +182,7 @@ export const markReturned = mutation({
  */
 export const listMine = query({
   args: { group: v.optional(requestGroupValidator), paginationOpts: paginationOptsValidator },
+  returns: views.myRequests,
   handler: async (ctx, { group, paginationOpts }) => {
     const me = await requireUser(ctx);
     const today = todayUtc();
@@ -211,6 +218,7 @@ export const listMine = query({
  */
 export const listIncoming = query({
   args: { group: v.optional(requestGroupValidator), paginationOpts: paginationOptsValidator },
+  returns: views.incomingRequests,
   handler: async (ctx, { group, paginationOpts }) => {
     const me = await requireUser(ctx);
     const today = todayUtc();

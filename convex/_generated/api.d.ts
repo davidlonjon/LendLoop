@@ -19,6 +19,7 @@ import type * as lib_loans from "../lib/loans.js";
 import type * as lib_model from "../lib/model.js";
 import type * as lib_outbox from "../lib/outbox.js";
 import type * as lib_signing from "../lib/signing.js";
+import type * as lib_views from "../lib/views.js";
 import type * as loans from "../loans.js";
 import type * as outbox from "../outbox.js";
 import type * as seed from "../seed.js";
@@ -43,6 +44,7 @@ declare const fullApi: ApiFromModules<{
   "lib/model": typeof lib_model;
   "lib/outbox": typeof lib_outbox;
   "lib/signing": typeof lib_signing;
+  "lib/views": typeof lib_views;
   loans: typeof loans;
   outbox: typeof outbox;
   seed: typeof seed;

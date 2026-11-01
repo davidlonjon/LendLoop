@@ -96,6 +96,8 @@ Every public function except `tools.listPublic` starts with `requireUser` or `re
 
 No view shows another user's email, except to admins in `admin.listLenders`.
 
+**Declared results.** Every public query and mutation declares what it returns with a `returns:` validator, the views field by field in [`convex/lib/views.ts`](../convex/lib/views.ts). Convex checks each result against it, so a field added by mistake, an email or an ID, fails the call instead of reaching the browser. [`convex/access.test.ts`](../convex/access.test.ts) fails if a public function has no `returns:`.
+
 **Pagination.** The eight lists above that grow without bound (all but `admin.listFailedAutomations`, which keeps the latest 50) return one page at a time, with Convex's `paginate`, and each page shows a "Show more" button ([`components/ShowMore.tsx`](../components/ShowMore.tsx)) while more remains; 20 items a page. My requests and Incoming requests take a group (pending, approved or past) and the page asks for each group separately; the admin's loans are two lists, current and returned. Without a group, a request list returns everything, which the tests use. Three things to know:
 
 - Some pages hold fewer items than asked for, because items are left out after reading: lent-out tools on the public list, users who never listed a tool in `admin.listLenders`, and, in the past group, the person's pending and approved requests, skipped with a filter since past is three statuses that aren't next to each other in the index.

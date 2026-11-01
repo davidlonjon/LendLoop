@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { recordAudit } from "./lib/audit";
 import { findUserByClerkId, requireIdentity } from "./lib/auth";
+import { views } from "./lib/views";
 import { roleValidator } from "./schema";
 
 /**
@@ -11,6 +12,7 @@ import { roleValidator } from "./schema";
  */
 export const ensureCurrent = mutation({
   args: {},
+  returns: v.null(),
   handler: async (ctx) => {
     const identity = await requireIdentity(ctx);
     if (!identity.email) {
@@ -41,6 +43,7 @@ export const ensureCurrent = mutation({
 /** The caller's own profile, or null until ensureCurrent has created it. */
 export const current = query({
   args: {},
+  returns: views.currentUser,
   handler: async (ctx) => {
     const identity = await requireIdentity(ctx);
     const user = await findUserByClerkId(ctx, identity.subject);

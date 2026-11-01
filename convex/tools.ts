@@ -6,6 +6,7 @@ import { recordAudit } from "./lib/audit";
 import { requireUser } from "./lib/auth";
 import { isLentOut, isOverdue, todayUtc } from "./lib/dates";
 import { approvedLoans, notify, setStatus } from "./lib/loans";
+import { views } from "./lib/views";
 import {
   type Category,
   categoryValidator,
@@ -88,6 +89,7 @@ async function availability(ctx: QueryCtx, toolId: Id<"tools">, today: string) {
 /** A new listing, within the limit per user (RULE-006, RULE-020). */
 export const create = mutation({
   args: listingFields,
+  returns: v.id("tools"),
   handler: async (ctx, fields) => {
     const me = await requireUser(ctx);
     const active = await ctx.db
@@ -106,6 +108,7 @@ export const create = mutation({
 /** Only the owner edits a listing; admins can't (RULE-003, RULE-004). */
 export const update = mutation({
   args: { toolId: v.id("tools"), ...listingFields },
+  returns: v.null(),
   handler: async (ctx, { toolId, ...fields }) => {
     const me = await requireUser(ctx);
     const tool = await getActiveTool(ctx, toolId);
@@ -126,6 +129,7 @@ export const update = mutation({
  */
 export const remove = mutation({
   args: { toolId: v.id("tools") },
+  returns: v.null(),
   handler: async (ctx, { toolId }) => {
     const me = await requireUser(ctx);
     const tool = await getActiveTool(ctx, toolId);
@@ -171,6 +175,7 @@ export const remove = mutation({
 // eslint-disable-next-line @convex-dev/require-access-control -- Open to signed-out visitors by design (RULE-005).
 export const listPublic = query({
   args: { paginationOpts: paginationOptsValidator },
+  returns: views.publicTools,
   handler: async (ctx, { paginationOpts }) => {
     const today = todayUtc();
     const result = await activeTools(ctx).paginate(paginationOpts);
@@ -188,6 +193,7 @@ export const listPublic = query({
 /** Every active tool with its availability, for signed-in users, one page at a time. */
 export const listAll = query({
   args: { category: v.optional(categoryValidator), paginationOpts: paginationOptsValidator },
+  returns: views.tools,
   handler: async (ctx, { category, paginationOpts }) => {
     const me = await requireUser(ctx);
     const today = todayUtc();
@@ -217,6 +223,7 @@ export const listAll = query({
 /** The caller's own active listings, with their availability, one page at a time. */
 export const listMine = query({
   args: { paginationOpts: paginationOptsValidator },
+  returns: views.myTools,
   handler: async (ctx, { paginationOpts }) => {
     const me = await requireUser(ctx);
     const today = todayUtc();

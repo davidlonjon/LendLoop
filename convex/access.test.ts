@@ -72,6 +72,7 @@ type RegisteredFunction = {
   isMutation?: boolean;
   isAction?: boolean;
   exportArgs(): string;
+  exportReturns(): string | null;
 };
 
 async function publicFunctions() {
@@ -127,6 +128,14 @@ describe("RULE-001: identity comes from the session", () => {
           ? t.mutation(makeFunctionReference<"mutation">(name), args)
           : t.action(makeFunctionReference<"action">(name), args);
       await expect(call, name).rejects.toThrow("Sign in to continue.");
+    }
+  });
+});
+
+describe("RULE-005 and RULE-015: share only what the receiver needs", () => {
+  test("every public function declares what it returns, so an extra field fails", async () => {
+    for (const { name, fn } of await publicFunctions()) {
+      expect(fn.exportReturns(), name).not.toBeNull();
     }
   });
 });
