@@ -7,6 +7,12 @@ freezeToday();
 describe("RULE-003: admins have exactly three extra powers", () => {
   test("the scenario: Dana views all loans and marks Alice, but can't approve Bob's request", async () => {
     const { alice, bob, dana, drill, ids, insertLoan, loan } = await neighborhood();
+    // Requested before the drill's earlier loan became overdue, which would block it.
+    const request = await bob.mutation(api.loans.request, {
+      toolId: drill,
+      startDate: "2026-11-15",
+      endDate: "2026-11-17",
+    });
     await insertLoan({
       borrower: "carol",
       startDate: "2026-11-01",
@@ -18,11 +24,6 @@ describe("RULE-003: admins have exactly three extra powers", () => {
       startDate: "2026-11-05",
       endDate: "2026-11-08",
       status: "approved",
-    });
-    const request = await bob.mutation(api.loans.request, {
-      toolId: drill,
-      startDate: "2026-11-15",
-      endDate: "2026-11-17",
     });
 
     // All loans: approved and returned requests, newest first, with first names only.

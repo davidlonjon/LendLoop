@@ -134,6 +134,27 @@ describe("RULE-009: a request must be possible", () => {
     await ask("2026-11-10", "2026-11-10");
   });
 
+  test("a tool with an overdue loan can't be requested until it is marked returned", async () => {
+    const { alice, bob, drill, insertLoan } = await neighborhood();
+    const late = await insertLoan({
+      borrower: "carol",
+      startDate: "2026-11-01",
+      endDate: "2026-11-09",
+      status: "approved",
+    });
+    const ask = () =>
+      bob.mutation(api.loans.request, {
+        toolId: drill,
+        startDate: "2026-11-20",
+        endDate: "2026-11-21",
+      });
+
+    // An overdue loan has no end: even dates long after it are refused.
+    await expect(ask()).rejects.toThrow("This tool hasn't been returned from its last loan yet.");
+    await alice.mutation(api.loans.markReturned, { loanId: late });
+    await ask();
+  });
+
   test("only approved loans block a request, not pending ones", async () => {
     const { bob, drill, insertLoan } = await neighborhood();
     await insertLoan({
@@ -211,6 +232,37 @@ describe("RULE-010: approving declines the overlapping requests", () => {
       "This request's start date has passed.",
     );
     expect((await loan(request)).status).toBe("pending");
+  });
+
+  test("a request can't be approved while the tool is overdue, and can be once it is returned", async () => {
+    const { alice, insertLoan, loan, notifications } = await neighborhood();
+    const request = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-15",
+      endDate: "2026-11-16",
+      status: "pending",
+    });
+    const late = await insertLoan({
+      borrower: "carol",
+      startDate: "2026-11-01",
+      endDate: "2026-11-09",
+      status: "approved",
+    });
+
+    await expect(alice.mutation(api.loans.approve, { loanId: request })).rejects.toThrow(
+      "This tool hasn't been returned from its last loan yet.",
+    );
+    // Incoming requests says why, so the page offers no Approve.
+    const incoming = await alice.query(api.loans.listIncoming, {});
+    expect(incoming.find((r) => r._id === request)?.toolOverdue).toBe(true);
+    expect(incoming.find((r) => r._id === late)?.toolOverdue).toBe(false);
+    // The request stays pending, and nobody is told anything yet.
+    expect((await loan(request)).status).toBe("pending");
+    expect(await notifications()).toEqual([]);
+
+    await alice.mutation(api.loans.markReturned, { loanId: late });
+    await alice.mutation(api.loans.approve, { loanId: request });
+    expect((await loan(request)).status).toBe("approved");
   });
 
   test("approval checks for overlap with approved loans again", async () => {

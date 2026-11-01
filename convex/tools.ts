@@ -3,7 +3,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { recordAudit } from "./lib/audit";
 import { requireUser } from "./lib/auth";
-import { isLentOut, todayUtc } from "./lib/dates";
+import { isLentOut, isOverdue, todayUtc } from "./lib/dates";
 import { approvedLoans, notify, setStatus } from "./lib/loans";
 import {
   categoryValidator,
@@ -65,17 +65,20 @@ async function activeTools(ctx: QueryCtx, category?: Category) {
 }
 
 /**
- * Whether the tool is free today, and the approved loans a new request must
- * not overlap (RULE-009). Dates only: nothing about the borrowers.
+ * Whether the tool is free today, whether it is overdue, and the approved
+ * loans a new request must not overlap (RULE-009). Dates only: nothing about
+ * the borrowers. An overdue loan blocks every request until it is returned,
+ * so its past dates are left out of the booked ranges.
  */
 async function availability(ctx: QueryCtx, toolId: Id<"tools">, today: string) {
   const loans = await approvedLoans(ctx, toolId);
   const booked = loans
-    .filter((loan) => loan.endDate >= today || isLentOut(loan, today))
+    .filter((loan) => loan.endDate >= today)
     .map(({ startDate, endDate }) => ({ startDate, endDate }))
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
   return {
     availableToday: !loans.some((loan) => isLentOut(loan, today)),
+    overdue: loans.some((loan) => isOverdue(loan, today)),
     booked,
   };
 }

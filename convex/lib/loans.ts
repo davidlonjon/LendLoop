@@ -1,7 +1,7 @@
 import { ConvexError, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { isOverdue, rangesOverlap } from "./dates";
+import { isOverdue, rangesOverlap, todayUtc } from "./dates";
 import type { loanStatusValidator, notificationTypeValidator } from "./model";
 import { scheduleDelivery } from "./outbox";
 
@@ -40,12 +40,28 @@ export async function approvedLoans(ctx: QueryCtx, toolId: Id<"tools">) {
     .collect();
 }
 
-export async function overlapsApprovedLoan(
+/**
+ * Why these dates can't be booked, if they can't (RULE-009, RULE-010): an
+ * approved loan of the tool overlaps them, or one is overdue. An overdue loan
+ * has no end until the lender marks it returned, as for the public list
+ * (RULE-005), so it clashes with any dates from today on.
+ */
+export async function clashWithApprovedLoans(
   ctx: QueryCtx,
   toolId: Id<"tools">,
   dates: { startDate: string; endDate: string },
-) {
-  return (await approvedLoans(ctx, toolId)).some((loan) => rangesOverlap(loan, dates));
+): Promise<"overdue" | "overlap" | null> {
+  if (await hasOverdueLoan(ctx, toolId, todayUtc())) {
+    return "overdue";
+  }
+  const loans = await approvedLoans(ctx, toolId);
+  return loans.some((loan) => rangesOverlap(loan, dates)) ? "overlap" : null;
+}
+
+export const NOT_RETURNED = "This tool hasn't been returned from its last loan yet.";
+
+export async function hasOverdueLoan(ctx: QueryCtx, toolId: Id<"tools">, today: string) {
+  return (await approvedLoans(ctx, toolId)).some((loan) => isOverdue(loan, today));
 }
 
 // RULE-014: each event notifies the party who did not cause it.

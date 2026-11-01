@@ -5,9 +5,11 @@ import { isCalendarDate, rangesOverlap, todayUtc } from "./lib/dates";
 import {
   describeLoan,
   firstNameOf,
+  clashWithApprovedLoans,
   getLoan,
+  hasOverdueLoan,
+  NOT_RETURNED,
   notify,
-  overlapsApprovedLoan,
   setStatus,
 } from "./lib/loans";
 
@@ -32,7 +34,11 @@ export const request = mutation({
     if (endDate < startDate) {
       throw new ConvexError("The end date can't be before the start date.");
     }
-    if (await overlapsApprovedLoan(ctx, toolId, { startDate, endDate })) {
+    const clash = await clashWithApprovedLoans(ctx, toolId, { startDate, endDate });
+    if (clash === "overdue") {
+      throw new ConvexError(NOT_RETURNED);
+    }
+    if (clash === "overlap") {
       throw new ConvexError("Those dates overlap an approved loan of this tool.");
     }
     const loanId = await ctx.db.insert("loans", {
@@ -50,7 +56,8 @@ export const request = mutation({
 });
 
 /**
- * The lender approves a pending request before its start date. Every other
+ * The lender approves a pending request before its start date, unless its
+ * dates clash with an approved loan or the tool is overdue. Every other
  * pending request for the tool with overlapping dates is declined, in the
  * same transaction (RULE-010).
  */
@@ -67,8 +74,16 @@ export const approve = mutation({
         "This request's start date has passed. The borrower can send a new one.",
       );
     }
-    if (loan.status === "pending" && (await overlapsApprovedLoan(ctx, loan.toolId, loan))) {
-      throw new ConvexError("These dates now overlap an approved loan of this tool.");
+    if (loan.status === "pending") {
+      // A pending request for an overdue tool stays pending: the lender can
+      // decline it, or approve it once the tool is marked returned.
+      const clash = await clashWithApprovedLoans(ctx, loan.toolId, loan);
+      if (clash === "overdue") {
+        throw new ConvexError(NOT_RETURNED);
+      }
+      if (clash === "overlap") {
+        throw new ConvexError("These dates now overlap an approved loan of this tool.");
+      }
     }
     await setStatus(ctx, loan, "approved");
     await notify(ctx, loan._id, "request_approved");
@@ -173,6 +188,8 @@ export const listIncoming = query({
       loans.map(async (loan) => ({
         ...(await describeLoan(ctx, loan, today)),
         borrowerFirstName: await firstNameOf(ctx, loan.borrowerId),
+        // A pending request can't be approved while the tool is overdue (RULE-010).
+        toolOverdue: loan.status === "pending" && (await hasOverdueLoan(ctx, loan.toolId, today)),
       })),
     );
   },

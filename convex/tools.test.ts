@@ -99,7 +99,7 @@ describe("RULE-005: the public tool list shows only name and category", () => {
     expect(await t.query(api.tools.listPublic, {})).toHaveLength(1);
   });
 
-  test("signed in, the drill shows as lent out until it is returned", async () => {
+  test("signed in, an overdue drill shows as overdue, with only its future bookings", async () => {
     const { bob, insertLoan } = await neighborhood();
     await insertLoan({
       borrower: "carol",
@@ -120,10 +120,9 @@ describe("RULE-005: the public tool list shows only name and category", () => {
       isMine: false,
       ownerFirstName: "Alice",
       availableToday: false,
-      booked: [
-        { startDate: "2026-11-05", endDate: "2026-11-09" },
-        { startDate: "2026-11-20", endDate: "2026-11-21" },
-      ],
+      overdue: true,
+      // The overdue loan's dates are past; it blocks the tool until returned.
+      booked: [{ startDate: "2026-11-20", endDate: "2026-11-21" }],
     });
     expect(drill).not.toHaveProperty("ownerEmail");
   });

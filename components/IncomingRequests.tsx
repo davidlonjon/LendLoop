@@ -60,6 +60,9 @@ function IncomingRow({ request }: { request: Request }) {
         (request.startDate < today ? (
           // RULE-010: too late to approve once the start date has passed.
           <span className="text-sm text-stone-500">Start date passed</span>
+        ) : request.toolOverdue ? (
+          // RULE-010: not until the tool is back from its overdue loan.
+          <span className="text-sm text-stone-500">Not returned from its last loan yet</span>
         ) : (
           <Button disabled={pending} onClick={() => void run(() => approve({ loanId }))}>
             Approve

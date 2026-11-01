@@ -3,11 +3,12 @@
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
+import { AvailabilityBadge } from "./AvailabilityBadge";
 import { formatRange } from "./format";
 import { RemoveListingButton } from "./RemoveListingButton";
 import { ToolForm } from "./ToolForm";
 import { useDisclosure } from "./useDisclosure";
-import { Badge, Button, Card, Empty, Loading, PageHeader } from "./ui";
+import { Button, Card, Empty, Loading, PageHeader } from "./ui";
 
 type Listing = FunctionReturnType<typeof api.tools.listMine>[number];
 
@@ -74,11 +75,7 @@ function ListingCard({ listing }: { listing: Listing }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="font-semibold">{listing.name}</h2>
-          {listing.availableToday ? (
-            <Badge tone="green">Available today</Badge>
-          ) : (
-            <Badge tone="amber">Lent out</Badge>
-          )}
+          <AvailabilityBadge availableToday={listing.availableToday} overdue={listing.overdue} />
         </div>
         <p className="mt-0.5 text-sm text-stone-500">
           {listing.category} · {listing.condition}

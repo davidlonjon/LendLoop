@@ -84,7 +84,8 @@ A borrow request is accepted only when:
 - the tool is active (not removed);
 - the borrower is not the tool's owner;
 - the start date is today or later, and the end date is on or after the start date;
-- the dates do not overlap an approved loan of that tool.
+- the dates do not overlap an approved loan of that tool;
+- the tool has no overdue loan ([RULE-013](#rule-013)). An overdue loan has no end until its lender marks it returned, as for the public list ([RULE-005](#rule-005)), so it blocks every new request for the tool.
 
 Both dates are included in the loan.
 
@@ -92,7 +93,7 @@ Both dates are included in the loan.
 
 ### RULE-010 — Approving declines the overlapping requests
 
-Only the lender approves or declines a pending request. Approval is refused once the request's start date has passed, and checks for overlap with approved loans again, in the same transaction. Approving a request declines every other pending request for that tool whose dates overlap it, and their borrowers are notified.
+Only the lender approves or declines a pending request. Approval is refused once the request's start date has passed, or while the tool has an overdue loan, and checks for overlap with approved loans again, in the same transaction. A pending request for an overdue tool stays pending: the lender can decline it, or approve it once the tool is marked returned. Approving a request declines every other pending request for that tool whose dates overlap it, and their borrowers are notified.
 
 <a id="rule-011"></a>
 

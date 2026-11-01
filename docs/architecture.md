@@ -85,10 +85,10 @@ Every public function except `tools.listPublic` starts with `requireUser` or `re
 | Query | Returns |
 |---|---|
 | `tools.listPublic` | Name and category of each tool that is not lent out. No ID. |
-| `tools.listAll` | Each active tool's fields, the owner's first name and Trusted Lender mark, whether it is the caller's, whether it is free today, and its booked date ranges, without the borrowers. |
+| `tools.listAll` | Each active tool's fields, the owner's first name and Trusted Lender mark, whether it is the caller's, whether it is free today, whether it is overdue, and its booked date ranges from today on, without the borrowers. |
 | `tools.listMine` | The caller's active tools, with the same availability. |
 | `loans.listMine` | The caller's requests: tool name, lender's first name, dates, status, overdue, and recent automation activity. |
-| `loans.listIncoming` | Requests for the caller's tools: tool name, borrower's first name, dates, status, overdue, and recent automation activity. |
+| `loans.listIncoming` | Requests for the caller's tools: tool name, borrower's first name, dates, status, overdue, recent automation activity, and, for a pending request, whether its tool is overdue (so it can't be approved yet). |
 | `admin.listLoans` | Approved and returned requests, with both first names. |
 | `admin.listFailedAutomations` | Deliveries to n8n that failed or are being retried (the email's purpose and recipient role, the tool, the dates, the last error, the attempt count), and failed n8n runs (workflow, node, message). No emails. |
 | `admin.listLenders` | Everyone who has listed a tool: first name, email, Trusted Lender mark, active listings. The email lets an admin tell apart two people with the same first name. |

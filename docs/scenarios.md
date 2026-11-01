@@ -74,7 +74,7 @@ Then: Convex refuses, because `declined` is final.
 
 Given: the drill is lent to Carol from 2026-11-12 to 2026-11-14.
 When: Bob requests 2026-11-14 to 2026-11-16, Alice requests her own drill, or someone requests a start date of 2026-11-09.
-Then: all three are refused. A request from Bob for 2026-11-15 to 2026-11-16 is accepted.
+Then: all three are refused. A request from Bob for 2026-11-15 to 2026-11-16 is accepted. Had Carol's loan ended on 2026-11-09 without the drill being returned, every request for it would be refused, whatever its dates, until Alice marks it returned.
 
 <a id="scenario-rule-010"></a>
 
@@ -82,7 +82,7 @@ Then: all three are refused. A request from Bob for 2026-11-15 to 2026-11-16 is 
 
 Given: Bob asked for 2026-11-15 to 2026-11-17, and Carol for 2026-11-16 to 2026-11-18.
 When: Alice approves Bob's request.
-Then: Carol's request is declined in the same transaction, and Carol is notified. Had Alice waited until 2026-11-16, after Bob's start date, Convex would have refused the approval.
+Then: Carol's request is declined in the same transaction, and Carol is notified. Had Alice waited until 2026-11-16, after Bob's start date, Convex would have refused the approval. Had the drill been overdue from an earlier loan, Convex would have refused it too, leaving Bob's request pending until Alice marks the drill returned.
 
 <a id="scenario-rule-011"></a>
 

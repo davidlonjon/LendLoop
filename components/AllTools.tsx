@@ -8,6 +8,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { todayUtc } from "@/convex/lib/dates";
 import { CATEGORIES, type Category } from "@/convex/lib/model";
+import { AvailabilityBadge } from "./AvailabilityBadge";
 import { formatRange } from "./format";
 import { RemoveListingButton } from "./RemoveListingButton";
 import { useMe } from "./SignedInGate";
@@ -75,11 +76,7 @@ function ToolCard({ tool, isAdmin }: { tool: Tool; isAdmin: boolean }) {
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="font-semibold">{tool.name}</h2>
-          {tool.availableToday ? (
-            <Badge tone="green">Available today</Badge>
-          ) : (
-            <Badge tone="amber">Lent out</Badge>
-          )}
+          <AvailabilityBadge availableToday={tool.availableToday} overdue={tool.overdue} />
         </div>
         <p className="mt-0.5 text-sm text-stone-500">
           {tool.category} · {tool.condition}
@@ -90,11 +87,17 @@ function ToolCard({ tool, isAdmin }: { tool: Tool; isAdmin: boolean }) {
         {tool.isMine ? "Your listing" : `Lent by ${tool.ownerFirstName ?? "a neighbor"}`}
         {tool.ownerTrustedLender && <Badge tone="blue">Trusted Lender</Badge>}
       </p>
+      {tool.overdue && (
+        <p className="text-sm text-stone-600">
+          Not returned from its last loan yet, so it can&apos;t be requested for now.
+        </p>
+      )}
       {tool.booked.length > 0 && (
         <p className="text-sm text-stone-600">Booked: {tool.booked.map(formatRange).join(", ")}</p>
       )}
       <div className="mt-auto flex flex-wrap gap-2">
         {!tool.isMine &&
+          !tool.overdue &&
           (requesting ? (
             <RequestForm toolId={tool._id} onClose={hide} />
           ) : (
