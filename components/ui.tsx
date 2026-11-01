@@ -12,6 +12,8 @@ const buttonStyles = {
   primary: "bg-emerald-700 text-white hover:bg-emerald-800",
   secondary: "border border-stone-300 bg-white text-stone-800 hover:bg-stone-100",
   danger: "border border-red-200 bg-white text-red-700 hover:bg-red-50",
+  // For an action that is rarely needed, such as an admin's Remove on someone's tool.
+  quiet: "text-stone-600 hover:bg-red-50 hover:text-red-700",
 } as const;
 
 export function Button({

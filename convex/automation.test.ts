@@ -549,6 +549,11 @@ describe("RULE-018: failures are shown to admins", () => {
     await vi.advanceTimersByTimeAsync(1000);
     await world.t.finishInProgressScheduledFunctions();
 
+    expect(await world.dana.query(api.admin.summary, {})).toEqual({
+      overdueLoans: 0,
+      failedAutomations: 0,
+      retryingDeliveries: 1,
+    });
     const retrying = await world.dana.query(api.admin.listFailedAutomations, {});
     expect(retrying).toEqual([
       expect.objectContaining({
@@ -574,9 +579,50 @@ describe("RULE-018: failures are shown to admins", () => {
       ["delivery", "failed", "5 of 5"],
     ]);
     expect(JSON.stringify(failed)).not.toContain("@");
+    expect(await world.dana.query(api.admin.summary, {})).toEqual({
+      overdueLoans: 0,
+      failedAutomations: 2,
+      retryingDeliveries: 0,
+    });
     await expect(world.carol.query(api.admin.listFailedAutomations, {})).rejects.toThrow(
       "Only admins can do this.",
     );
+  });
+
+  test("an admin retries a failed delivery from its first attempt, and the retry is recorded", async () => {
+    const world = await neighborhood();
+    fakeN8n(["down"]);
+    const { row } = await approveBobsRequest(world);
+    await world.t.finishAllScheduledFunctions(vi.runAllTimers);
+    const outbox = () => world.t.run((ctx) => ctx.db.get("outbox", row._id));
+    expect(await outbox()).toMatchObject({ status: "failed", attempts: 5 });
+
+    // Only admins, and only a failed delivery.
+    await expect(
+      world.carol.mutation(api.admin.retryDelivery, { outboxId: row._id }),
+    ).rejects.toThrow("Only admins can do this.");
+
+    const calls = fakeN8n(["ok"]);
+    await world.dana.mutation(api.admin.retryDelivery, { outboxId: row._id });
+    expect(await outbox()).toMatchObject({ status: "pending", attempts: 0 });
+    expect(await world.dana.query(api.admin.listFailedAutomations, {})).toEqual([]);
+
+    await world.t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await outbox()).toMatchObject({ status: "delivered", attempts: 1 });
+    // The same event ID, so n8n's write-back for it stays idempotent (RULE-017).
+    expect(calls.map((call) => JSON.parse(call.body).eventId)).toEqual([row._id]);
+    await expect(
+      world.dana.mutation(api.admin.retryDelivery, { outboxId: row._id }),
+    ).rejects.toThrow("Only a failed delivery can be retried.");
+
+    // RULE-019: recorded, naming the recipient and the tool.
+    const log = await pageOf(world.dana.query(api.admin.listAuditLog, { ...allItems }));
+    expect(first(log)).toMatchObject({
+      action: "delivery_retried",
+      actorFirstName: "Dana",
+      targetFirstName: "Bob",
+      toolName: "Drill",
+    });
   });
 
   test("with more than 50 deliveries retrying, admins see the newest", async () => {

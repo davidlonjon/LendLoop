@@ -121,7 +121,8 @@ function aMinuteLater() {
 describe("the Admin page's counts", () => {
   test("an admin sees how many loans are overdue, and a user can't", async () => {
     const { bob, dana, insertLoan } = await neighborhood();
-    expect(await dana.query(api.admin.summary, {})).toEqual({ overdueLoans: 0 });
+    const counts = { overdueLoans: 0, failedAutomations: 0, retryingDeliveries: 0 };
+    expect(await dana.query(api.admin.summary, {})).toEqual(counts);
     for (const [startDate, endDate, status] of [
       ["2026-11-01", "2026-11-03", "approved"], // overdue
       ["2026-11-04", "2026-11-09", "approved"], // overdue: ended yesterday
@@ -130,7 +131,7 @@ describe("the Admin page's counts", () => {
     ] as const) {
       await insertLoan({ borrower: "carol", startDate, endDate, status });
     }
-    expect(await dana.query(api.admin.summary, {})).toEqual({ overdueLoans: 2 });
+    expect(await dana.query(api.admin.summary, {})).toEqual({ ...counts, overdueLoans: 2 });
     await expect(bob.query(api.admin.summary, {})).rejects.toThrow("Only admins can do this.");
   });
 });

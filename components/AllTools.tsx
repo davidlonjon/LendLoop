@@ -163,7 +163,7 @@ function ToolCard({ tool, isAdmin }: { tool: Tool; isAdmin: boolean }) {
             </Button>
           ))}
         {isAdmin && !tool.isMine && (
-          <RemoveListingButton toolId={tool._id} label="Remove (admin)" />
+          <RemoveListingButton toolId={tool._id} label="Remove (admin)" quiet />
         )}
       </div>
     </Card>

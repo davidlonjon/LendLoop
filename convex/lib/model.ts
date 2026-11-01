@@ -64,4 +64,5 @@ export const auditActionValidator = v.union(
   v.literal("trusted_lender_unmarked"),
   v.literal("made_admin"),
   v.literal("made_user"),
+  v.literal("delivery_retried"),
 );

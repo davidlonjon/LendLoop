@@ -57,7 +57,7 @@ flowchart LR
 | `/listings` | My listings: list, edit and remove tools | `tools.listMine`, `tools.create`, `tools.update`, `tools.remove` |
 | `/requests` | My requests, in four groups (overdue, waiting, approved, past), each with Show more, and Cancel when allowed; an overdue loan says when it was due and who to return it to | `loans.listMine`, `loans.cancel` |
 | `/incoming` | Incoming requests, overdue loans first: Approve, Decline, Mark returned | `loans.listIncoming`, `loans.approve`, `loans.decline`, `loans.markReturned` |
-| `/admin` | How many loans are overdue, failed automations, lenders with the Trusted Lender mark, all loans, and the audit log | `admin.summary`, `admin.listFailedAutomations`, `admin.listLenders`, `admin.setTrustedLender`, `admin.listLoans`, `admin.listAuditLog` |
+| `/admin` | A line counting overdue loans, failed automations and deliveries being retried; failed automations, with Retry on a failed delivery; lenders with the Trusted Lender mark; all loans; and the audit log | `admin.summary`, `admin.listFailedAutomations`, `admin.retryDelivery`, `admin.listLenders`, `admin.setTrustedLender`, `admin.listLoans`, `admin.listAuditLog` |
 
 - The signed-in pages live in the `app/(signed-in)` route group. They render no data on the server, so no route is protected in `proxy.ts`: `SignedInGate` shows a signed-out visitor a sign-in button, which opens the same Clerk modal as the home page, and renders the page only once Convex has the Clerk token and the user's record exists, so its queries don't fail while a first visit is being set up. Clerk deprecated `createRouteMatcher`, which this replaces, and a hand-kept list of protected paths could miss a new page.
 - The navigation, once signed in, shows how many requests wait for the lender's answer beside Incoming requests ("99+" above 99) and a red dot beside My requests while one of the person's loans is overdue, with the same words for screen readers (`components/AppNav.tsx`, `loans.counts`). Both update without a reload.
@@ -72,7 +72,7 @@ flowchart LR
 | `users` | `ensureCurrent`, `current`; internal `setRole` | [RULE-001](rules.md#rule-001), [RULE-002](rules.md#rule-002) |
 | `tools` | `create`, `update`, `remove`, `listPublic`, `listAll`, `listMine` | [RULE-004](rules.md#rule-004) to [RULE-007](rules.md#rule-007) |
 | `loans` | `request`, `approve`, `decline`, `cancel`, `markReturned`, `listMine`, `listIncoming`, `counts` | [RULE-008](rules.md#rule-008) to [RULE-014](rules.md#rule-014) |
-| `admin` | `summary`, `listLenders`, `setTrustedLender`, `listLoans`, `listFailedAutomations`, `listAuditLog` | [RULE-003](rules.md#rule-003), [RULE-018](rules.md#rule-018), [RULE-019](rules.md#rule-019) |
+| `admin` | `summary`, `listLenders`, `setTrustedLender`, `listLoans`, `listFailedAutomations`, `retryDelivery`, `listAuditLog` | [RULE-003](rules.md#rule-003), [RULE-018](rules.md#rule-018), [RULE-019](rules.md#rule-019) |
 | `seed` | none; internal `run`, for demo data | |
 | `outbox` | none; internal `deliver`, `recordAttempt`, `get`, and `sweepStuckDeliveries`, run every five minutes by `crons.ts` | [RULE-016](rules.md#rule-016), [RULE-018](rules.md#rule-018) |
 | `automation` | none; internal `overdueLoans`, `recordEvent`, called by `http.ts`, and `checkReminders`, run daily at 09:20 UTC by `crons.ts` | [RULE-013](rules.md#rule-013), [RULE-015](rules.md#rule-015), [RULE-017](rules.md#rule-017) |
@@ -92,7 +92,7 @@ Every public function except `tools.listPublic` starts with `requireUser` or `re
 | `loans.listIncoming` | Requests for the caller's tools: tool name, borrower's first name, dates, status, overdue, recent automation activity, and, for a pending request, whether its tool is overdue (so it can't be approved yet). |
 | `admin.listLoans` | Approved (current, overdue included) or returned requests, one kind per call, with both first names. |
 | `loans.counts` | Numbers only: how many requests for the caller's tools wait for their answer (counted up to 100), and how many of the caller's loans are overdue. |
-| `admin.summary` | Numbers only: how many loans are overdue. |
+| `admin.summary` | Numbers only: how many loans are overdue, how many automations failed (deliveries and n8n runs) and how many deliveries are being retried, each counted up to 100. |
 | `admin.listFailedAutomations` | Deliveries to n8n that failed or are being retried (the email's purpose and recipient role, the tool, the dates, the last error, the attempt count), and failed n8n runs (workflow, node, message). No emails. |
 | `admin.listLenders` | Everyone who has listed a tool: first name, email, Trusted Lender mark, active listings. The email lets an admin tell apart two people with the same first name. |
 | `admin.listAuditLog` | Audit entries, newest first: the action, when, whether an operator or an admin acted, the admin's and the target's first names, and the listing's name for a removal. No emails. |
@@ -164,7 +164,7 @@ The JSON in `n8n/workflows` is the source of truth. Each node and credential has
 | `loans` (as built) | `toolId`, `borrowerId`, `lenderId`, `startDate` and `endDate` (`YYYY-MM-DD`, both included), `status`, `statusChangedAt`. Indexed by tool and status, by borrower and status, by lender and status, and by status. |
 | `outbox` (as built) | `loanId`, event `type`, `payload`, `status` (`pending`, `delivered`, `failed`), `attempts`, `nextAttemptAt`, `lastError`, `deliveryJobId` (the latest attempt's scheduled job). The row's ID is the event ID. |
 | `automationEvents` (as built) | `key` (the idempotency key), `kind` (`notification`, `reminder`, `failure`), `loanId` for notifications and reminders, `detail` for failures. Indexed by key, loan and kind. |
-| `auditLog` (as built) | `actorId` (absent when an operator acted), `action` (`listing_removed`, `trusted_lender_marked`, `trusted_lender_unmarked`, `made_admin`, `made_user`), `targetUserId`, and `toolId` for a removal. IDs only: names are looked up when the log is read, so the log copies no personal data. |
+| `auditLog` (as built) | `actorId` (absent when an operator acted), `action` (`listing_removed`, `trusted_lender_marked`, `trusted_lender_unmarked`, `made_admin`, `made_user`, `delivery_retried`), `targetUserId`, and `toolId` for a removal. IDs only: names are looked up when the log is read, so the log copies no personal data. |
 
 `automationEvents` also feeds the activity lines on each loan, such as "Overdue reminder sent 2 days ago".
 

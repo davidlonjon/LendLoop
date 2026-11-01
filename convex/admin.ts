@@ -4,8 +4,8 @@ import { mutation, query } from "./_generated/server";
 import { recordAudit } from "./lib/audit";
 import { requireAdmin } from "./lib/auth";
 import { isOverdue, todayUtc } from "./lib/dates";
-import { describeLoan, emailName, firstNameOf } from "./lib/loans";
-import { MAX_ATTEMPTS } from "./lib/outbox";
+import { describeLoan, emailName, firstNameOf, getLoan, recipientId } from "./lib/loans";
+import { MAX_ATTEMPTS, scheduleDelivery } from "./lib/outbox";
 import { views } from "./lib/views";
 
 // An admin's three extra powers (RULE-003): remove any listing (tools.remove),
@@ -102,7 +102,13 @@ export const listAuditLog = query({
   },
 });
 
-/** Counts for the top of the Admin page: how many loans are overdue (RULE-013). */
+// Failures counted for the summary, at most, of each kind; it shows "99+" above.
+const MAX_COUNTED = 100;
+
+/**
+ * Counts for the top of the Admin page: overdue loans (RULE-013), failed
+ * automations, and deliveries being retried (RULE-018), as listed below it.
+ */
 export const summary = query({
   args: {},
   returns: views.adminSummary,
@@ -114,7 +120,60 @@ export const summary = query({
       .query("loans")
       .withIndex("by_status", (q) => q.eq("status", "approved"))
       .collect();
-    return { overdueLoans: approved.filter((loan) => isOverdue(loan, today)).length };
+    const failedDeliveries = await ctx.db
+      .query("outbox")
+      .withIndex("by_status", (q) => q.eq("status", "failed"))
+      .take(MAX_COUNTED);
+    const failedRuns = await ctx.db
+      .query("automationEvents")
+      .withIndex("by_kind", (q) => q.eq("kind", "failure"))
+      .take(MAX_COUNTED);
+    const retrying = await ctx.db
+      .query("outbox")
+      .withIndex("by_status", (q) => q.eq("status", "pending"))
+      // eslint-disable-next-line @convex-dev/no-filter-in-query -- Pending rows are only the deliveries in flight, so the index keeps this scan short.
+      .filter((q) => q.gt(q.field("attempts"), 0))
+      .take(MAX_COUNTED);
+    return {
+      overdueLoans: approved.filter((loan) => isOverdue(loan, today)).length,
+      failedAutomations: Math.min(failedDeliveries.length + failedRuns.length, MAX_COUNTED),
+      retryingDeliveries: retrying.length,
+    };
+  },
+});
+
+/**
+ * Sends a failed delivery to n8n again, from its first attempt and with the
+ * same event ID (RULE-018). It emails someone, so it is recorded in the audit
+ * log against the recipient and the tool (RULE-019).
+ */
+export const retryDelivery = mutation({
+  args: { outboxId: v.id("outbox") },
+  returns: v.null(),
+  handler: async (ctx, { outboxId }) => {
+    const admin = await requireAdmin(ctx);
+    const row = await ctx.db.get("outbox", outboxId);
+    if (row === null) {
+      throw new ConvexError("This delivery doesn't exist.");
+    }
+    if (row.status !== "failed") {
+      throw new ConvexError("Only a failed delivery can be retried.");
+    }
+    const loan = await getLoan(ctx, row.loanId);
+    await ctx.db.patch("outbox", outboxId, {
+      status: "pending",
+      attempts: 0,
+      nextAttemptAt: undefined,
+      lastError: undefined,
+    });
+    await scheduleDelivery(ctx, outboxId, 0);
+    await recordAudit(ctx, {
+      actorId: admin._id,
+      action: "delivery_retried",
+      targetUserId: recipientId(loan, row.type),
+      toolId: loan.toolId,
+    });
+    return null;
   },
 });
 

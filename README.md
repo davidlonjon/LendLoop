@@ -8,7 +8,7 @@ LendLoop is a neighborhood tool-lending board. Neighbors list tools they are wil
 
 - **Visitors** see the tools available today, by name and category only, and a button to sign in.
 - **Signed-in neighbors** list tools, edit and remove their own, browse all tools with their availability and a category filter, request a tool for a date range, and approve, decline or mark returned the requests for their own tools. My listings, My requests and Incoming requests gather each side.
-- **Admins** also remove any listing, see every loan, mark lenders as Trusted Lender, and see failed automations.
+- **Admins** also remove any listing, see every loan, mark lenders as Trusted Lender, and see failed automations, with a Retry button on a failed delivery.
 - **n8n** emails the other party on every new request and status change, reminds borrowers of overdue loans every morning, and reports any failed run. Each loan shows its recent automation activity, such as "Overdue reminder sent 2 days ago".
 
 Every rule is enforced in Convex, with a stable ID, an example and tests: see the [rule index](docs/behaviors.md).
@@ -157,7 +157,7 @@ The three workflows in `n8n/workflows`:
 
 Secrets live only in n8n's credential store; the workflows reference credentials by ID and name. Successful runs keep no data.
 
-In the app, each loan shows its recent automation activity, such as "Overdue reminder sent 2 days ago". Admins see failed automations on the Admin page: deliveries to n8n that failed or are being retried, and n8n runs reported by the error workflow.
+In the app, each loan shows its recent automation activity, such as "Overdue reminder sent 2 days ago". Admins see failed automations on the Admin page: deliveries to n8n that failed or are being retried, and n8n runs reported by the error workflow. A line at the top counts overdue loans, failed automations and deliveries being retried, and a failed delivery can be retried from its first attempt.
 
 **Seeing it work.** Request a tool: the lender's email appears in Mailpit within seconds. To send reminders without waiting for 08:00, open "LendLoop: Overdue reminders" in the n8n editor and run it; the demo data's overdue loan gets one, and a second run the same day sends nothing new. There are two ways to see failures handled:
 
@@ -174,7 +174,7 @@ Delivery is at least once. If n8n sends an email but every retry of its write-ba
 
 **Limits against abuse.** Each user, admins included, has at most 10 active listings and at most 10 pending requests; Convex refuses the 11th and says what to do ([RULE-020](docs/rules.md#rule-020)). The limits are constants in [`convex/lib/model.ts`](convex/lib/model.ts).
 
-**Accountability.** Every use of an admin power on someone else (removing their listing, marking or unmarking a Trusted Lender) and every role change adds an entry to an audit log, which admins read on the Admin page: what was done, by whom, to whom and when. Entries hold IDs rather than copies of names or emails, and are only ever added: one helper writes them, and no function the browser can call takes one ([RULE-019](docs/rules.md#rule-019)).
+**Accountability.** Every use of an admin power on someone else (removing their listing, marking or unmarking a Trusted Lender, retrying a failed delivery, which emails someone) and every role change adds an entry to an audit log, which admins read on the Admin page: what was done, by whom, to whom and when. Entries hold IDs rather than copies of names or emails, and are only ever added: one helper writes them, and no function the browser can call takes one ([RULE-019](docs/rules.md#rule-019)).
 
 **What each party sees.**
 

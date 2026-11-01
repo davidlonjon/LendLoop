@@ -20,7 +20,7 @@ const page = { paginationOpts: { numItems: 10, cursor: null } };
 async function sampleArgs(
   t: TestConvex<typeof schema>,
 ): Promise<Record<string, Record<string, unknown>>> {
-  const { userId, toolId, loanId } = await t.run(async (ctx) => {
+  const { userId, toolId, loanId, outboxId } = await t.run(async (ctx) => {
     const userId = await ctx.db.insert("users", {
       clerkUserId: "user_alice",
       email: "alice@example.com",
@@ -37,13 +37,27 @@ async function sampleArgs(
       status: "pending",
       statusChangedAt: 0,
     });
-    return { userId, toolId, loanId };
+    const outboxId = await ctx.db.insert("outbox", {
+      loanId,
+      type: "request_created",
+      payload: {
+        recipientEmail: "alice@example.com",
+        toolName: "Drill",
+        startDate: "2099-01-01",
+        endDate: "2099-01-02",
+        status: "pending",
+      },
+      status: "failed",
+      attempts: 5,
+    });
+    return { userId, toolId, loanId, outboxId };
   });
   return {
     "admin:listAuditLog": { ...page },
     "admin:listFailedAutomations": {},
     "admin:listLenders": { ...page },
     "admin:listLoans": { ...page, status: "approved" },
+    "admin:retryDelivery": { outboxId },
     "admin:setTrustedLender": { userId, trusted: true },
     "admin:summary": {},
     "loans:approve": { loanId },

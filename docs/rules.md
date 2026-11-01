@@ -155,7 +155,7 @@ Each write-back from n8n carries an idempotency key. A second write with the sam
 
 ### RULE-018 — Failures are retried, then made visible
 
-Convex retries a failed delivery to n8n with growing delays. An attempt that stops before it records its result, for example because the backend restarted mid-delivery, counts as failed. After the last attempt, the delivery is marked failed and shown to admins. When an n8n run fails, the error workflow records the failure in Convex, where admins see it too. When overdue loans still have no reminder for the day at 09:20 UTC, over an hour after the daily run, Convex records that as a failure, since n8n doesn't make up a run it missed. No failure is silent.
+Convex retries a failed delivery to n8n with growing delays. An attempt that stops before it records its result, for example because the backend restarted mid-delivery, counts as failed. After the last attempt, the delivery is marked failed and shown to admins. When an n8n run fails, the error workflow records the failure in Convex, where admins see it too. When overdue loans still have no reminder for the day at 09:20 UTC, over an hour after the daily run, Convex records that as a failure, since n8n doesn't make up a run it missed. No failure is silent. An admin can retry a failed delivery: it starts again from its first attempt, with the same event ID, so n8n's write-back for it stays idempotent ([RULE-017](#rule-017)). Only a delivery marked failed can be retried, so one still being retried or already delivered isn't sent twice.
 
 ## Accountability
 
@@ -163,7 +163,7 @@ Convex retries a failed delivery to n8n with growing delays. An attempt that sto
 
 ### RULE-019 — Admin actions are recorded
 
-Each time an admin uses a power on someone else, and each time an operator changes a role, an entry is added to the audit log: what was done, by which admin (or by an operator), to whom, the listing if there is one, and when. These are an admin removing another user's listing, marking or unmarking a Trusted Lender, and granting or removing admin. Removing your own listing is an ordinary action and is not recorded, and neither is a call that changes nothing. Entries are only ever added: no function edits or deletes one, and no function the browser can call takes one as an argument. Only admins can read the log, which names people by first name.
+Each time an admin uses a power on someone else, and each time an operator changes a role, an entry is added to the audit log: what was done, by which admin (or by an operator), to whom, the listing if there is one, and when. These are an admin removing another user's listing, marking or unmarking a Trusted Lender, retrying a failed delivery, which emails its recipient again ([RULE-018](#rule-018)), and granting or removing admin. Removing your own listing is an ordinary action and is not recorded, and neither is a call that changes nothing. Entries are only ever added: no function edits or deletes one, and no function the browser can call takes one as an argument. Only admins can read the log, which names people by first name.
 
 ## Limits
 

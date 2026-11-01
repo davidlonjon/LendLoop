@@ -12,9 +12,12 @@ import { useRunner } from "./useRunner";
 export function RemoveListingButton({
   toolId,
   label = "Remove",
+  quiet = false,
 }: {
   toolId: Id<"tools">;
   label?: string;
+  /** A button that doesn't draw the eye, for an admin's Remove on every tool. */
+  quiet?: boolean;
 }) {
   const remove = useMutation(api.tools.remove);
   const { run, pending, error } = useRunner();
@@ -23,7 +26,7 @@ export function RemoveListingButton({
 
   if (!confirming) {
     return (
-      <Button ref={triggerRef} variant="danger" onClick={show}>
+      <Button ref={triggerRef} variant={quiet ? "quiet" : "danger"} onClick={show}>
         {label}
       </Button>
     );

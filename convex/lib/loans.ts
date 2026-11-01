@@ -115,6 +115,11 @@ const RECIPIENT: Record<NotificationType, "lender" | "borrower"> = {
   loan_returned: "borrower",
 };
 
+/** Who a notification of this type goes to: the loan's lender or its borrower. */
+export function recipientId(loan: Doc<"loans">, type: NotificationType): Id<"users"> {
+  return RECIPIENT[type] === "lender" ? loan.lenderId : loan.borrowerId;
+}
+
 /**
  * Records a notification in the outbox, in the caller's transaction, so it
  * exists only if the change is saved, and schedules its delivery to n8n
@@ -124,10 +129,7 @@ const RECIPIENT: Record<NotificationType, "lender" | "borrower"> = {
 export async function notify(ctx: MutationCtx, loanId: Id<"loans">, type: NotificationType) {
   const loan = await getLoan(ctx, loanId);
   const tool = await ctx.db.get("tools", loan.toolId);
-  const recipient = await ctx.db.get(
-    "users",
-    RECIPIENT[type] === "lender" ? loan.lenderId : loan.borrowerId,
-  );
+  const recipient = await ctx.db.get("users", recipientId(loan, type));
   if (tool === null || recipient === null) {
     throw new Error(`Loan ${loanId} points to a missing tool or user.`);
   }
