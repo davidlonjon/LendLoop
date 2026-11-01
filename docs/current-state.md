@@ -57,7 +57,7 @@ Ideas the owner noted while testing, on 2026-11-01. They are proposals, not requ
 - From this container, n8n logs certificate errors when it calls api.n8n.io, because outbound HTTPS goes through an inspecting proxy. Unrelated to LendLoop.
 - `next dev` reads `.env` as well as `.env.local` (it logs "Environments: .env.local, .env"), so the Next.js server process receives the two n8n signing secrets, which it doesn't use. They don't reach the browser, having no `NEXT_PUBLIC_` prefix. A proposal, not done: give Docker Compose a file of its own (`docker compose --env-file`), which changes Setup step 4.
 - On Node 26, every `npx convex` command prints an `ExperimentalWarning` about `localStorage` on stderr. Harmless: `$(npx convex env get …)` in Setup step 4 captures only the value.
-- `@clerk/nextjs` 7.9 logs that `createRouteMatcher` is deprecated on the first request. It still works.
+- `@clerk/nextjs` 7.9 logged that `createRouteMatcher` is deprecated; it is no longer used since 2026-11-01.
 
 **For the owner to review**
 
@@ -92,7 +92,7 @@ The engineering review of 2026-11-01 (the Convex code, the frontend, and n8n wit
    - ~~A missed 08:00 run leaves no trace, and neither container restarts after a reboot (no `restart:` policy).~~ Done 2026-11-01.
    - ~~The README overstates two things: the signing secrets also stay in the n8n container's environment, and n8n doesn't log the requests it rejects.~~ Done 2026-11-01: the n8n process doesn't have the secrets, but `docker inspect`, PID 1 and `docker compose exec` shells do.
    - ~~n8n keeps the data of failed runs (emails, first names) for its default 14 days, and a failure's detail can carry an email address from an SMTP error.~~ Done 2026-11-01.
-   - Frontend: keyboard focus is lost when forms open and close; error pages exist only under `(signed-in)`; `EnsureCurrentUser` keeps an old error after sign-out; Cancel stays enabled while saving; Clerk's `createRouteMatcher` is deprecated.
+   - ~~Frontend: keyboard focus is lost when forms open and close; error pages exist only under `(signed-in)`; `EnsureCurrentUser` keeps an old error after sign-out; Cancel stays enabled while saving; Clerk's `createRouteMatcher` is deprecated.~~ Done 2026-11-01.
 3. The owner's call, since rules would change: an overdue loan doesn't block a new request or approval for the same tool ([RULE-005](rules.md#rule-005) against [RULE-009](rules.md#rule-009) and [RULE-010](rules.md#rule-010)), and limits on listings and pending requests per user.
 4. As time allows: paginate the lists before they reach Convex's read limits, add return validators to the public functions, and make `scripts/check-workflows.ts` read quoted and `export` lines in `.env`.
 
@@ -115,6 +115,15 @@ The build plan, completed:
 8. ~~Check every flow end to end in a browser, and record the evidence here.~~ Done 2026-10-30.
 
 ## Verification evidence
+
+The frontend fixes, on 2026-11-01, in Chrome against `npm run dev`, signed in as David (admin):
+
+- Signed out, `/listings` stays on its address and shows a sign-in button; signing in through the modal from there shows the page. `/nope` answers 404 with the app's page. Clerk's deprecation warning no longer appears in the dev server's log.
+- Where the keyboard focus lands (`document.activeElement`): List a tool opens on the name field and Cancel returns to List a tool; the same for Edit; Remove opens on "Keep it", inside a group named by the question, and "Keep it" returns to Remove; Request to borrow opens on the start date and Cancel returns to it; after Send request, the "Request sent" message (`role="status"`) has the focus. The request (Jigsaw, Dec 30–31) was cancelled afterwards.
+- Right after Send request is clicked, Cancel and Send are both disabled.
+- No form field of the app lacks a `name`. Chrome flagged the tool form's `name="name"` as a person's name for autofill, so the field is now `toolName` with `autocomplete="off"`.
+- With a temporary throw (removed), a failing home page list showed `app/error.tsx` under the header, and a failing navigation showed `app/global-error.tsx` with its own title and the app's styles.
+- Signing out left no banner and no console error. `EnsureCurrentUser`'s failure path wasn't triggered live: it now follows Convex's `useStoreUserEffect` (the Clerk user ID among the dependencies, a cleanup that clears the error and ignores a late answer).
 
 Missed reminder runs and restarts, on 2026-11-01: tests cover an overdue loan without a reminder at 09:20 (one failure recorded, however often the check runs), the next day once reminded (nothing new), and no overdue loan (nothing). On the local backend, `automation:checkReminders` ran and recorded nothing, since both overdue loans had that day's reminder; the daily cron itself wasn't observed firing. With `restart: unless-stopped`, killing the n8n process inside its container made Docker restart it (restart count 1), and the webhook answered again.
 
@@ -221,7 +230,7 @@ Step 4, on 2026-10-30:
 
 Step 3, on 2026-10-30, in Chromium (Playwright) against `npm run dev` and the local Convex deployment, signed in as Alice, Bob, Carol and Dana (admin):
 
-- Signed out: the home page shows the tagline and the available tools; opening `/tools` redirects to Clerk's sign-in page.
+- Signed out: the home page shows the tagline and the available tools; opening `/tools` redirected to Clerk's sign-in page (since 2026-11-01 it shows a sign-in button instead).
 - Alice listed a drill and edited its condition. Carol listed a tent. Bob filtered All tools by category, then requested the drill from today, the tent and a hedge trimmer.
 - Carol's request overlapping Bob's pending one went through; her request overlapping an approved loan showed Convex's refusal message on the card.
 - Alice approved Bob's drill request: Carol's overlapping request moved to Past as Declined, and the drill left the public list. Alice marked it returned, and it came back. The hedge trimmer loan, which starts later, offered no Mark returned button.

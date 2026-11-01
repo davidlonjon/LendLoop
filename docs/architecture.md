@@ -59,9 +59,10 @@ flowchart LR
 | `/incoming` | Incoming requests: Approve, Decline, Mark returned | `loans.listIncoming`, `loans.approve`, `loans.decline`, `loans.markReturned` |
 | `/admin` | Failed automations, lenders with the Trusted Lender mark, all loans, and the audit log | `admin.listFailedAutomations`, `admin.listLenders`, `admin.setTrustedLender`, `admin.listLoans`, `admin.listAuditLog` |
 
-- The signed-in pages live in the `app/(signed-in)` route group. `proxy.ts` sends signed-out visitors to Clerk's sign-in page, and `SignedInGate` renders a page only once Convex has the Clerk token and the user's record exists, so its queries don't fail while a first visit is being set up.
+- The signed-in pages live in the `app/(signed-in)` route group. They render no data on the server, so no route is protected in `proxy.ts`: `SignedInGate` shows a signed-out visitor a sign-in button, which opens the same Clerk modal as the home page, and renders the page only once Convex has the Clerk token and the user's record exists, so its queries don't fail while a first visit is being set up. Clerk deprecated `createRouteMatcher`, which this replaces, and a hand-kept list of protected paths could miss a new page.
 - Pages show a button only when the rule allows it (no Approve after the start date, no Mark returned before it), but Convex checks again and the page shows its refusal message. The Admin link appears only for admins, and the admin page shows nothing to users.
-- `app/(signed-in)/error.tsx` catches a failed query and offers to try again.
+- `app/error.tsx` shows, under the header, a page whose rendering or query failed, with Try again; `app/global-error.tsx` replaces the whole document when the root layout fails; `app/not-found.tsx` is the 404 page.
+- A button that opens a form or a panel in its place (List a tool, Edit, Remove, Request to borrow) moves the keyboard focus into what opened, and back to the button when it closes (`components/useDisclosure.ts`). Cancel is disabled while a save is under way, since the save would still go through.
 
 ## Convex functions (as built)
 
