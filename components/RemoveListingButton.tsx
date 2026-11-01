@@ -1,10 +1,11 @@
 "use client";
 
 import { useMutation } from "convex/react";
-import { useState } from "react";
+import { useId } from "react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button, ErrorText } from "./ui";
+import { Button, ErrorText, focusOnMount } from "./ui";
+import { useDisclosure } from "./useDisclosure";
 import { useRunner } from "./useRunner";
 
 /** Removes a listing after a confirmation that spells out the effects (RULE-007). */
@@ -17,18 +18,25 @@ export function RemoveListingButton({
 }) {
   const remove = useMutation(api.tools.remove);
   const { run, pending, error } = useRunner();
-  const [confirming, setConfirming] = useState(false);
+  const { open: confirming, triggerRef, show, hide } = useDisclosure();
+  const questionId = useId();
 
   if (!confirming) {
     return (
-      <Button variant="danger" onClick={() => setConfirming(true)}>
+      <Button ref={triggerRef} variant="danger" onClick={show}>
         {label}
       </Button>
     );
   }
+  // Focus goes to "Keep it", the safe choice; the group's name reads the
+  // question out to screen readers.
   return (
-    <div className="w-full rounded-md bg-red-50 p-3 text-sm">
-      <p className="mb-2 text-red-900">
+    <div
+      role="group"
+      aria-labelledby={questionId}
+      className="w-full rounded-md bg-red-50 p-3 text-sm"
+    >
+      <p id={questionId} className="mb-2 text-red-900">
         Remove this listing? Its pending requests and loans that haven&apos;t started are cancelled,
         and their borrowers are told. A loan in progress continues.
       </p>
@@ -40,7 +48,7 @@ export function RemoveListingButton({
         >
           Remove listing
         </Button>
-        <Button variant="secondary" onClick={() => setConfirming(false)}>
+        <Button ref={focusOnMount} variant="secondary" disabled={pending} onClick={hide}>
           Keep it
         </Button>
       </div>

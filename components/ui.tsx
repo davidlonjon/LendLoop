@@ -1,6 +1,12 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 // A few small building blocks, styled with Tailwind, shared by every page.
+
+/**
+ * A ref that focuses its element when it appears, such as the first field of
+ * a form that just opened. Defined once, so React calls it only on mount.
+ */
+export const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
 const buttonStyles = {
   primary: "bg-emerald-700 text-white hover:bg-emerald-800",
@@ -12,7 +18,7 @@ export function Button({
   variant = "primary",
   className = "",
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof buttonStyles }) {
+}: ComponentProps<"button"> & { variant?: keyof typeof buttonStyles }) {
   return (
     <button
       type="button"

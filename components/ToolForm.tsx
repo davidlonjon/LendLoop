@@ -9,7 +9,7 @@ import {
   type Category,
   type Condition,
 } from "@/convex/lib/model";
-import { Button, ErrorText, Field, inputStyles } from "./ui";
+import { Button, ErrorText, Field, focusOnMount, inputStyles } from "./ui";
 import { useRunner } from "./useRunner";
 
 export type ToolFields = {
@@ -51,6 +51,10 @@ export function ToolForm({
     <form onSubmit={(event) => void submit(event)} className="grid gap-3 sm:grid-cols-2">
       <Field label="Name">
         <input
+          ref={focusOnMount}
+          // Not "name", which browsers take for a person's name and autofill.
+          name="toolName"
+          autoComplete="off"
           className={inputStyles}
           value={fields.name}
           maxLength={NAME_MAX_LENGTH}
@@ -61,6 +65,7 @@ export function ToolForm({
       <div className="grid grid-cols-2 gap-3">
         <Field label="Category">
           <select
+            name="category"
             className={inputStyles}
             value={fields.category}
             onChange={(e) => set({ category: e.target.value as Category })}
@@ -72,6 +77,7 @@ export function ToolForm({
         </Field>
         <Field label="Condition">
           <select
+            name="condition"
             className={inputStyles}
             value={fields.condition}
             onChange={(e) => set({ condition: e.target.value as Condition })}
@@ -85,6 +91,7 @@ export function ToolForm({
       <div className="sm:col-span-2">
         <Field label={`Short description (${fields.description.length}/${DESCRIPTION_MAX_LENGTH})`}>
           <textarea
+            name="description"
             className={inputStyles}
             rows={2}
             value={fields.description}
@@ -98,7 +105,9 @@ export function ToolForm({
         <Button type="submit" disabled={pending}>
           {submitLabel}
         </Button>
-        <Button variant="secondary" onClick={onCancel}>
+        {/* Closing the form while saving would hide the outcome of a save that
+            still goes through. */}
+        <Button variant="secondary" disabled={pending} onClick={onCancel}>
           Cancel
         </Button>
         <ErrorText>{error}</ErrorText>

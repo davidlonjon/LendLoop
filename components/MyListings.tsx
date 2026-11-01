@@ -2,11 +2,11 @@
 
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useState } from "react";
 import { api } from "@/convex/_generated/api";
 import { formatRange } from "./format";
 import { RemoveListingButton } from "./RemoveListingButton";
 import { ToolForm } from "./ToolForm";
+import { useDisclosure } from "./useDisclosure";
 import { Badge, Button, Card, Empty, Loading, PageHeader } from "./ui";
 
 type Listing = FunctionReturnType<typeof api.tools.listMine>[number];
@@ -14,17 +14,21 @@ type Listing = FunctionReturnType<typeof api.tools.listMine>[number];
 export function MyListings() {
   const listings = useQuery(api.tools.listMine, {});
   const create = useMutation(api.tools.create);
-  const [adding, setAdding] = useState(false);
+  const { open: adding, triggerRef, show, hide } = useDisclosure();
 
   return (
     <>
       <PageHeader title="My listings">
-        {!adding && <Button onClick={() => setAdding(true)}>List a tool</Button>}
+        {!adding && (
+          <Button ref={triggerRef} onClick={show}>
+            List a tool
+          </Button>
+        )}
       </PageHeader>
       {adding && (
         <Card className="mb-6">
           <h2 className="mb-3 font-semibold">List a tool</h2>
-          <ToolForm submitLabel="List it" onSubmit={create} onCancel={() => setAdding(false)} />
+          <ToolForm submitLabel="List it" onSubmit={create} onCancel={hide} />
         </Card>
       )}
       {listings === undefined ? (
@@ -46,7 +50,7 @@ export function MyListings() {
 
 function ListingCard({ listing }: { listing: Listing }) {
   const update = useMutation(api.tools.update);
-  const [editing, setEditing] = useState(false);
+  const { open: editing, triggerRef, show, hide } = useDisclosure();
 
   if (editing) {
     return (
@@ -60,7 +64,7 @@ function ListingCard({ listing }: { listing: Listing }) {
           }}
           submitLabel="Save changes"
           onSubmit={(fields) => update({ toolId: listing._id, ...fields })}
-          onCancel={() => setEditing(false)}
+          onCancel={hide}
         />
       </Card>
     );
@@ -87,7 +91,7 @@ function ListingCard({ listing }: { listing: Listing }) {
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" onClick={() => setEditing(true)}>
+        <Button ref={triggerRef} variant="secondary" onClick={show}>
           Edit
         </Button>
         <RemoveListingButton toolId={listing._id} />

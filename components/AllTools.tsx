@@ -18,10 +18,12 @@ import {
   Empty,
   ErrorText,
   Field,
+  focusOnMount,
   inputStyles,
   Loading,
   PageHeader,
 } from "./ui";
+import { useDisclosure } from "./useDisclosure";
 import { useRunner } from "./useRunner";
 
 type Tool = FunctionReturnType<typeof api.tools.listAll>[number];
@@ -37,6 +39,7 @@ export function AllTools() {
         <label className="flex items-center gap-2 text-sm text-stone-600">
           Category
           <select
+            name="category"
             className={`${inputStyles} w-auto`}
             value={category}
             onChange={(e) => setCategory(e.target.value as Category | "")}
@@ -66,7 +69,7 @@ export function AllTools() {
 }
 
 function ToolCard({ tool, isAdmin }: { tool: Tool; isAdmin: boolean }) {
-  const [requesting, setRequesting] = useState(false);
+  const { open: requesting, triggerRef, show, hide } = useDisclosure();
   return (
     <Card className="flex h-full flex-col gap-3">
       <div>
@@ -93,9 +96,11 @@ function ToolCard({ tool, isAdmin }: { tool: Tool; isAdmin: boolean }) {
       <div className="mt-auto flex flex-wrap gap-2">
         {!tool.isMine &&
           (requesting ? (
-            <RequestForm toolId={tool._id} onClose={() => setRequesting(false)} />
+            <RequestForm toolId={tool._id} onClose={hide} />
           ) : (
-            <Button onClick={() => setRequesting(true)}>Request to borrow</Button>
+            <Button ref={triggerRef} onClick={show}>
+              Request to borrow
+            </Button>
           ))}
         {isAdmin && !tool.isMine && (
           <RemoveListingButton toolId={tool._id} label="Remove (admin)" />
@@ -121,8 +126,9 @@ function RequestForm({ toolId, onClose }: { toolId: Id<"tools">; onClose: () => 
   }
 
   if (sent) {
+    // Focused, since the button that was pressed is gone, and announced.
     return (
-      <p className="text-sm text-emerald-800">
+      <p ref={focusOnMount} tabIndex={-1} role="status" className="text-sm text-emerald-800">
         Request sent. Follow it in{" "}
         <Link href="/requests" className="underline">
           My requests
@@ -138,7 +144,9 @@ function RequestForm({ toolId, onClose }: { toolId: Id<"tools">; onClose: () => 
     >
       <Field label="From">
         <input
+          ref={focusOnMount}
           type="date"
+          name="startDate"
           className={inputStyles}
           min={today}
           value={startDate}
@@ -152,6 +160,7 @@ function RequestForm({ toolId, onClose }: { toolId: Id<"tools">; onClose: () => 
       <Field label="To">
         <input
           type="date"
+          name="endDate"
           className={inputStyles}
           min={startDate}
           value={endDate}
@@ -162,7 +171,9 @@ function RequestForm({ toolId, onClose }: { toolId: Id<"tools">; onClose: () => 
       <Button type="submit" disabled={pending}>
         Send request
       </Button>
-      <Button variant="secondary" onClick={onClose}>
+      {/* Closing the form while sending would hide a request that still goes
+          through, and the lender would still be emailed. */}
+      <Button variant="secondary" disabled={pending} onClick={onClose}>
         Cancel
       </Button>
       <div className="w-full">
