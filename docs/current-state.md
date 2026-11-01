@@ -91,7 +91,7 @@ The engineering review of 2026-11-01 (the Convex code, the frontend, and n8n wit
    - ~~`convex/http.ts` answers any error that isn't a `ConvexError` with 400 and doesn't log it.~~ Done 2026-11-01.
    - A missed 08:00 run leaves no trace, and neither container restarts after a reboot (no `restart:` policy).
    - The README overstates two things: the signing secrets also stay in the n8n container's environment, and n8n doesn't log the requests it rejects.
-   - n8n keeps the data of failed runs (emails, first names) for its default 14 days, and a failure's detail can carry an email address from an SMTP error.
+   - ~~n8n keeps the data of failed runs (emails, first names) for its default 14 days, and a failure's detail can carry an email address from an SMTP error.~~ Done 2026-11-01.
    - Frontend: keyboard focus is lost when forms open and close; error pages exist only under `(signed-in)`; `EnsureCurrentUser` keeps an old error after sign-out; Cancel stays enabled while saving; Clerk's `createRouteMatcher` is deprecated.
 3. The owner's call, since rules would change: an overdue loan doesn't block a new request or approval for the same tool ([RULE-005](rules.md#rule-005) against [RULE-009](rules.md#rule-009) and [RULE-010](rules.md#rule-010)), and limits on listings and pending requests per user.
 4. As time allows: paginate the lists before they reach Convex's read limits, add return validators to the public functions, and make `scripts/check-workflows.ts` read quoted and `export` lines in `.env`.
@@ -115,6 +115,8 @@ The build plan, completed:
 8. ~~Check every flow end to end in a browser, and record the evidence here.~~ Done 2026-10-30.
 
 ## Verification evidence
+
+n8n retention, on 2026-11-01: after recreating the container, `printenv` shows `EXECUTIONS_DATA_MAX_AGE=72` and `EXECUTIONS_DATA_PRUNE=true` (names and defaults read from n8n 2.45.7's config code), and `n8n export:workflow` shows the address masking in the imported error workflow. The masking itself is tested by running the workflow's code on a mail server's refusal; it wasn't triggered live, since Mailpit accepts every address.
 
 The n8n fixes, on 2026-11-01, against the running containers. Both problems were reproduced first:
 

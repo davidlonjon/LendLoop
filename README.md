@@ -181,7 +181,7 @@ Delivery is at least once. If n8n sends an email but every retry of its write-ba
 - All tools shows when a tool is booked, not who booked it.
 - Activity lines and failure reports name roles ("Approval email sent to the borrower"), not people.
 
-**What travels to n8n.** A notification carries the event ID and type, the recipient's email and first name, the tool name, the dates and the new status; the overdue list carries the loan ID, the borrower's email and first name, the tool name and the end date ([RULE-015](docs/rules.md#rule-015)). n8n keeps no data from successful runs.
+**What travels to n8n.** A notification carries the event ID and type, the recipient's email and first name, the tool name, the dates and the new status; the overdue list carries the loan ID, the borrower's email and first name, the tool name and the end date ([RULE-015](docs/rules.md#rule-015)). n8n keeps no data from successful runs, and the data of failed runs for 3 days. A failure report masks any address a mail server's error quotes.
 
 **The integration.**
 

@@ -1,6 +1,6 @@
 // Run with: node --test scripts/check-workflows.test.ts
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, test } from "node:test";
@@ -83,4 +83,33 @@ test("a value from .env found in a workflow is reported, and the error workflow 
   const { errors } = checkWorkflows(root);
   assert.ok(errors.some((e) => e.includes("contains a value from .env")));
   assert.ok(errors.some((e) => e.includes("llErrorHandler01 is missing")));
+});
+
+// The error workflow's own code, run on a mail server's refusal, which quotes
+// the recipient's address.
+test("the error workflow's report quotes no email address (RULE-015)", () => {
+  const handler = JSON.parse(
+    readFileSync(new URL("../n8n/workflows/error-handler.json", import.meta.url), "utf8"),
+  ) as { nodes: { name: string; parameters: { jsCode?: string } }[] };
+  const code = handler.nodes.find((n) => n.name === "Describe the failure")?.parameters.jsCode;
+  assert.ok(code);
+  const describe = new Function("$json", code) as (input: unknown) => {
+    json: { detail: string; body: string };
+  };
+  const report = describe({
+    execution: {
+      id: "41",
+      lastNodeExecuted: "Send the email",
+      error: {
+        message:
+          "Can't send mail - all recipients were rejected: 550 5.1.1 <bob@example.com>: Recipient address rejected",
+      },
+    },
+    workflow: { id: "llRequestNotify1", name: "LendLoop: Request notification" },
+  });
+  assert.equal(
+    report.json.detail,
+    "LendLoop: Request notification · Send the email: Can't send mail - all recipients were rejected: 550 5.1.1 <address> Recipient address rejected",
+  );
+  assert.ok(!report.json.body.includes("@"));
 });
