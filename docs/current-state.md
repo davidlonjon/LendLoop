@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-10-31. Phase: built. All 8 steps of the plan are done. LendLoop runs on the owner's Mac up to Setup step 5. Left for the owner: the items under "For the owner to review", including their own paragraph in the README's "How I used AI" and a judgment on the layout.
+Updated: 2026-11-01. Phase: built. All 8 steps of the plan are done. LendLoop runs on the owner's Mac with every Setup step done, and the owner's hand test of 11 scenarios passed on 2026-11-01. Left for the owner: the items under "For the owner to review", including their own paragraph in the README's "How I used AI" and a judgment on the layout.
 
 ## Delivered
 
@@ -23,6 +23,11 @@ Updated: 2026-10-31. Phase: built. All 8 steps of the plan are done. LendLoop ru
 
 LendLoop is built as described in SPEC. While the owner was away, the work went on without their input; the choices made meanwhile are listed under "For the owner to review". Whether to add a hosted demo is still open ([decision 0001](decisions/0001-run-everything-locally.md)).
 
+Ideas the owner noted while testing, on 2026-11-01. They are proposals, not requirements, and nothing is planned for them:
+
+- Notification emails could link to the request they are about: to approve or decline a new request, or to see a cancelled one. One-click approval from the email itself would act without a signed-in session, which [RULE-001](rules.md#rule-001) rules out unless it is designed for, for example with signed single-use links.
+- Loan dates could be picked with a range picker (from and to in one calendar, as in hotel booking) instead of two date fields. Convex would keep checking the dates.
+
 ## Blockers and unknowns
 
 **Settled in step 1**
@@ -38,6 +43,8 @@ LendLoop is built as described in SPEC. While the owner was away, the work went 
 
 **Known quirks**
 
+- n8n doesn't make up a scheduled run it missed. On 2026-11-01 the owner's Mac slept from 06:12 to 08:11 UTC, so the 08:00 reminder run never happened and nothing ran until the next day's schedule or a run by hand. In production n8n runs on a machine that stays on.
+- Stopping Mailpit (`docker compose stop mailpit`) empties its inbox: it keeps emails only while it runs. After the Mac sleeps, an open Mailpit tab can stop showing new emails until it is reloaded.
 - `next dev` (Next.js 16.4) appends its own block to `AGENTS.md`. `agentRules: false` in `next.config.ts` turns that off.
 - Clerk asks for an email code when someone signs in from a new device. Test addresses containing `+clerk_test` accept the code `424242`. The owner's Clerk app has four such test users, created on 2026-10-30: `alice`, `bob`, `carol` and `dana`, each `+clerk_test@example.com`. Their password is not stored anywhere in the repository.
 - In automated browser runs, a sign-in sometimes takes more than 20 seconds, with ClerkJS logging "needs_client_trust not supported yet" during the new-device step. The session still completes. Seen once in five sign-ins on 2026-10-30.
@@ -62,16 +69,21 @@ Choices made while the owner was away, each reversible:
 - The README's "How I used AI" is written in the owner's voice from what is known in the repository and this session. It ends with a visible placeholder, "[Owner: add what you reviewed and changed yourself.]", for the part only the owner can write; the SPEC item stays unchecked until then.
 - The README's production note lists changes the owner may want to reorder or trim.
 - SPEC's "Nice, minimal layout" is left unchecked for the owner to judge; screenshots of every page were taken in steps 3 and 8.
-- Delivery summaries on the admin page show dates as `2026-11-10`, while the rest of the app shows `Nov 10`. Cosmetic, left as is.
+- Delivery summaries on the admin page, and the reminder email ("due back on 2026-10-31"), show dates as `2026-11-10`, while the rest of the app shows `Nov 10`. Cosmetic, left as is.
 
 ## Next concrete action
 
-Finish the owner's local setup: Setup steps 1 to 5 are done on their Mac (evidence below). Notes for whoever continues:
+The owner's hand test passed (evidence below). Before submitting:
 
-- Where it was left: everything is stopped. Start n8n and Mailpit with `docker compose up -d` (their containers and n8n's volume are kept), then `npx convex dev` and `npm run dev`, each in its own terminal. The local deployment, `anonymous-LendLoop` in `.convex/local`, keeps its data and all four settings, so `npx convex dev` starts without asking anything. `.env.local` and `.env` are in place.
-- Sign in at <http://localhost:3000>. The first sign-in confirms that the Clerk app sends `email` and `given_name`: without them the page shows the missing-email message. Clerk test addresses such as `you+clerk_test@example.com` accept the code `424242`, which makes it quick to sign up several users.
-- Then grant admin and add demo data with Setup steps 6 and 7.
-- To check it works: a request should put an email in Mailpit at <http://localhost:8025> within seconds. The README's "Seeing it work" shows how to see reminders and failures.
+1. The owner goes through "For the owner to review", writes their paragraph in the README's "How I used AI" and judges the layout.
+2. `build` reaches `main` through a pull request, merged with Rebase and merge. On GitHub, `main` still holds only the first commit.
+3. Reviewers get access: the repository is private. [Workflow](workflow.md#branches-commits-and-publishing) lists the steps before making it public (re-signing the commits, a secret scan).
+
+Notes for whoever continues:
+
+- Setup is complete on the owner's Mac: they signed up as `david+clerk_test@example.com`, are an admin, and the demo data includes them. A second user, `emma+clerk_test@example.com`, was created for the test.
+- To start everything again: `docker compose up -d` (the containers and n8n's volume are kept), then `npx convex dev` and `npm run dev`, each in its own terminal. The local deployment, `anonymous-LendLoop` in `.convex/local`, keeps its data and all four settings.
+- Clerk test addresses such as `you+clerk_test@example.com` accept the code `424242`, which makes it quick to sign up several users.
 - Known quirks are listed above. On a machine with IPv6 and Docker Desktop, none of the container-specific ones should apply.
 
 The build plan, completed:
@@ -86,6 +98,25 @@ The build plan, completed:
 8. ~~Check every flow end to end in a browser, and record the evidence here.~~ Done 2026-10-30.
 
 ## Verification evidence
+
+The owner's hand test, on 2026-11-01, on their Mac, in their browser, signed in as David (admin) and Emma (user), after the seed. 11 of 11 scenarios passed; Mailpit and the Convex tables were checked alongside:
+
+1. Signed out, the home page listed the 6 tools free today, with name and category only; the overdue ladder and wheelbarrow and the camping stove lent out now were hidden; `/tools` asked to sign in.
+2. David's request for Ana's drill overlapping Dev's approved loan was refused; a request for other dates went through, and Ana's email didn't name him.
+3. David cancelled his pending saw request, and Chloé was emailed.
+4. Emma's request overlapping Dev's pending one for David's hose went through; David approved Dev's, and Emma's became Declined. Dev and Emma were each emailed; the loan, starting later, offered no Mark returned.
+5. Emma approved David's request for her jigsaw from today, the tool left the public page, David had no Mark returned, and Emma's Mark returned brought it back. Each step emailed the other party, and the loan showed "Approval email sent to the borrower".
+6. David cancelled an approved loan that hadn't started, and Emma was emailed; his loan in progress offered no Cancel.
+7. David edited his listing; a description of spaces passed the browser and was refused by Convex; the name field stopped at 80 characters; Emma had no Edit or Remove on his tool.
+8. The reminder workflow, run by hand from the n8n editor, emailed Ben and David and wrote back two `reminder:<loanId>:2026-11-01` keys; a second run stopped at "Get overdue loans" and sent nothing. The 08:00 UTC run had been missed while the Mac slept (Known quirks).
+9. As admin, David saw loans with first names only, set and removed Chloé's Trusted Lender mark, and removed Ana's drill: Dev's approved loan that hadn't started and David's pending request became Cancelled, both emailed. Removing Ben's stove kept its loan in progress in All loans.
+10. Emma had no Admin link, `/admin` refused her, and she had no Remove on other people's tools.
+11. With n8n stopped, Emma's request showed as Retrying on the Admin page; after n8n restarted, the third attempt delivered it and Chloé received one email. With Mailpit stopped, n8n accepted the event, the email failed after 3 tries, and the Admin page showed the failed run ("Send the email: The host is unreachable"); a minute after Mailpit returned, no late email had arrived.
+
+The rest of the setup on the owner's Mac, on 2026-11-01:
+
+- The owner signed up through the Clerk modal with a `+clerk_test` address and the code `424242`, and their record was created with their email but no first name: the Clerk app didn't ask for names at sign-up. Under User & authentication → User model, the owner turned on First and last name, required, and added theirs. A session token minted afterwards carried `given_name`, and the next page load stored it. The README's Setup step 1 now names that setting.
+- Step 6: `users:setRole` made the owner an admin. Step 7: `seed:run` with their email answered "Added 4 neighbors, 9 tools and 9 requests, 3 of them involving" them.
 
 Setup on the owner's Mac, on 2026-10-31 (macOS, Node 26.11.1, Docker 29.8.2 with Compose 5.5.0), continued from where the owner had stopped:
 

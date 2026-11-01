@@ -31,6 +31,8 @@ You need Node 22.18 or later, Docker with Compose, and a free Clerk account. Con
   }
   ```
 
+- Under User & authentication → User model, turn on **First and last name** and **Require first and last name**. Otherwise sign-up never asks for a name, and LendLoop has no first name to greet people with or to put in emails. A name changed later in Clerk reaches LendLoop on the next page load, once Clerk has renewed the session token (within a minute).
+
 - From API keys, note the publishable key, the secret key and the Frontend API URL.
 
 **2. Install and configure.**
