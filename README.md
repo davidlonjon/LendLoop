@@ -7,13 +7,57 @@ LendLoop is a neighborhood tool-lending board. Neighbors list tools they are wil
 ## What it does
 
 - **Visitors** see the tools available today, by name and category only, and a button to sign in.
-- **Signed-in neighbors** list tools, edit and remove their own, browse all tools with their availability and a category filter, request a tool for a date range, and approve, decline or mark returned the requests for their own tools. My listings, My requests and Incoming requests gather each side.
+- **Signed-in neighbors** list tools, edit and remove their own, browse all tools with their availability, a search on the name, a category filter and an "Available today" toggle, request a tool for a date range, and approve, decline or mark returned the requests for their own tools. My listings, My requests and Incoming requests gather each side.
 - **Admins** also remove any listing, see every loan, mark lenders as Trusted Lender, and see failed automations, with a Retry button on a failed delivery.
 - **n8n** emails the other party on every new request and status change, reminds borrowers of overdue loans every morning, and reports any failed run. Each loan shows its recent automation activity, such as "Overdue reminder sent 2 days ago".
 
 Every rule is enforced in Convex, with a stable ID, an example and tests: see the [rule index](docs/behaviors.md).
 
 > **Status:** built, and checked end to end in a browser on 2026-10-30. The evidence and the remaining limits are in [current state](docs/current-state.md).
+
+## Five-minute tour
+
+For a reviewer who won't run the app: each part of the brief, where to see it, and the rule that enforces it. [SPEC](SPEC.md) lists the requirements; the [rule index](docs/behaviors.md) gives each rule's wording, an example and its tests. The screenshots come from the seed data, signed in as Alice, a neighbor, and Dana, an admin.
+
+| Part of the brief | Where to see it | Rules |
+|---|---|---|
+| Create, edit and delete only your own listings | My listings | [RULE-004](docs/rules.md#rule-004), [RULE-006](docs/rules.md#rule-006), [RULE-007](docs/rules.md#rule-007) |
+| All tools with availability, filterable by category | All tools: Available today, Lent out, Overdue, and the booked dates | [RULE-005](docs/rules.md#rule-005), [RULE-009](docs/rules.md#rule-009), [RULE-013](docs/rules.md#rule-013) |
+| Request a tool for a date range | All tools, Request to borrow: the form checks the dates as they are typed, and Convex again | [RULE-009](docs/rules.md#rule-009), [RULE-020](docs/rules.md#rule-020) |
+| Approve or decline requests on your own tools, mark a loan returned | Incoming requests | [RULE-008](docs/rules.md#rule-008), [RULE-010](docs/rules.md#rule-010), [RULE-012](docs/rules.md#rule-012) |
+| My listings, My requests and Incoming requests | The navigation, with the number of requests waiting and a dot for an overdue loan | [RULE-004](docs/rules.md#rule-004), [RULE-011](docs/rules.md#rule-011) |
+| Admins: remove any listing, view all loans, mark a Trusted Lender | The Admin page, and "Remove (admin)" on All tools; each use is in the audit log | [RULE-003](docs/rules.md#rule-003), [RULE-019](docs/rules.md#rule-019) |
+| Access control enforced in Convex, not only in the UI | [`convex/access.test.ts`](convex/access.test.ts) calls every public function without a session and checks it is refused | [RULE-001](docs/rules.md#rule-001), [RULE-002](docs/rules.md#rule-002) |
+| Request notification through an n8n webhook, with only the fields it needs | The email in Mailpit; the workflow in [`n8n/workflows`](n8n/workflows) | [RULE-014](docs/rules.md#rule-014), [RULE-015](docs/rules.md#rule-015) |
+| Daily overdue reminders, written back to Convex | The n8n canvas below, and "Overdue reminder sent" on the loan | [RULE-013](docs/rules.md#rule-013), [RULE-017](docs/rules.md#rule-017) |
+| Signed payloads both ways, secrets out of the code and the exported workflows | [Security and data minimization](#security-and-data-minimization) | [RULE-016](docs/rules.md#rule-016) |
+| Idempotent write-backs | A second write-back with the same key changes nothing | [RULE-017](docs/rules.md#rule-017) |
+| Retries and an error workflow, no silent failure | The Admin page's summary line and Failed automations, with Retry | [RULE-018](docs/rules.md#rule-018) |
+| Bonus: recent automation activity on each loan | "Overdue reminder sent 1 minute ago" on My requests and the Admin page | [RULE-021](docs/rules.md#rule-021) keeps it after 30 days |
+
+**All tools**, as Alice: the ladder and the wheelbarrow are overdue, so they can't be requested; Alice's own hose has no Request button.
+
+![All tools, with availability badges and the search and filters](docs/images/all-tools.png)
+
+**Incoming requests**, as Alice: Dev asks for her garden hose.
+
+![Incoming requests, with Dev's pending request and Approve and Decline](docs/images/incoming-requests.png)
+
+**My requests**, as Alice: her overdue loan comes first, says when it was due and who to return it to, and shows the reminder n8n sent.
+
+![My requests, with the overdue wheelbarrow and its reminder](docs/images/my-requests.png)
+
+**The Admin page**, as Dana: the summary line, failed automations (none), lenders with the Trusted Lender mark, every loan, and the audit log.
+
+![The Admin page](docs/images/admin.png)
+
+**The reminder email**, in Mailpit, the local inbox that catches every email.
+
+![The overdue reminder to Alice in Mailpit](docs/images/mailpit-email.png)
+
+**The overdue reminder workflow** in n8n, after a run: it fetched two overdue loans from Convex, emailed both borrowers and recorded each reminder in Convex, every request signed.
+
+![The overdue reminder workflow on the n8n canvas](docs/images/n8n-overdue-reminders.png)
 
 ## Setup
 
