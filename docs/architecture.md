@@ -46,7 +46,7 @@ flowchart LR
 5. Every other public function starts with `requireUser` or `requireAdmin` from `convex/lib/auth.ts`, which find the caller's record from the token's `sub`.
 6. An operator grants or removes admin with `npx convex run users:setRole`, an internal function the browser cannot call ([RULE-002](rules.md#rule-002)).
 
-`proxy.ts` runs Clerk's middleware so pages know who is signed in. It enforces nothing: every rule is in Convex.
+`proxy.ts` runs Clerk's middleware so pages know who is signed in. It enforces nothing: every rule is in Convex. It also sets each page's Content-Security-Policy, with Clerk's helper: a nonce per request, which Next.js and Clerk put on their scripts (hence `<ClerkProvider dynamic>` in the root layout), the Convex deployment's address, and `frame-ancestors 'none'`. `next.config.ts` adds the headers that need no nonce to every response.
 
 ## Pages (as built)
 

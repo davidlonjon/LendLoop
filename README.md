@@ -189,6 +189,8 @@ Delivery is at least once. If n8n sends an email but every retry of its write-ba
 - Each write-back carries an idempotency key, so retries create nothing twice ([RULE-017](docs/rules.md#rule-017), [decision 0006](docs/decisions/0006-idempotency-keys.md)).
 - Notifications are written in the same transaction as the change they report, then delivered with retries. Every failure shows on the admin page, and a failed n8n run also emails the admin ([RULE-018](docs/rules.md#rule-018), [decision 0005](docs/decisions/0005-outbox-with-retries.md)).
 
+**In the browser.** Every page sends a Content-Security-Policy with a new nonce per request: only scripts that carry it, and the scripts they load, can run, and the browser may connect only to the app, Clerk and the Convex deployment. No other site can frame the app. Responses also carry `nosniff`, a strict referrer policy and a Permissions-Policy that turns off the camera, microphone, location and payments, and no `X-Powered-By` header (`proxy.ts`, `next.config.ts`).
+
 **Secrets.** Clerk keys live in `.env.local`, the signing secrets in Convex's environment and in `.env` for Docker Compose, and all of these files are ignored by git. In n8n, the secrets exist only as encrypted credentials, which workflows reference by ID; environment variables are blocked in workflow expressions. `node scripts/check-workflows.ts` fails if a workflow holds anything that looks like a secret, or any value from your `.env`. n8n and Mailpit listen on `127.0.0.1` only.
 
 ## Running it in production
@@ -199,7 +201,7 @@ What I would change:
 - **On AWS.** The same shape maps onto AWS. The Next.js app on Amplify Hosting, or on Lambda behind CloudFront with OpenNext. n8n on ECS Fargate in private subnets, with its database on RDS Postgres, behind an Application Load Balancer that exposes only the webhook path over HTTPS; the editor stays reachable only through a VPN. Amazon SES replaces Mailpit. The signing secrets and n8n's encryption key live in Secrets Manager, injected into the ECS tasks and rotated there. Convex stays on Convex Cloud, or its open-source backend runs on ECS with RDS Postgres. Clerk stays, since the brief chose it; Cognito would be the AWS-native alternative.
 - **Audit.** Copy each audit log entry to an append-only store, such as S3 with Object Lock, so that not even an operator with database access can change past entries, and decide how long entries are kept. CloudTrail records who changed the AWS resources and secrets themselves.
 - **Configuration.** The Convex address in the workflows and the admin's email address are written in the workflow JSON today; production would keep one copy per environment, deployed from CI.
-- **Network.** HTTPS everywhere, and n8n reachable from the internet only at its webhook path. The local Convex backend listens on all interfaces, which is acceptable for development only.
+- **Network.** HTTPS everywhere, with HSTS, and n8n reachable from the internet only at its webhook path. The local Convex backend listens on all interfaces, which is acceptable for development only.
 - **Secrets.** A secret manager, and rotation without downtime: accept the old and the new secret during a changeover.
 - **Reliability.** A scheduled sweep that re-sends outbox rows left pending by a crash mid-delivery, and a "send again" button on failed deliveries. Delivery stays at least once, so the n8n side could also check whether an event was already emailed.
 - **Abuse.** Rate limits on requests and listings per user, and moderation tools beyond removal.

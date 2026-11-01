@@ -15,7 +15,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="h-full">
       <body className="flex min-h-full flex-col">
-        <ClerkProvider>
+        {/* `dynamic` puts the nonce from proxy.ts on Clerk's scripts, so the
+            Content-Security-Policy lets them load. */}
+        <ClerkProvider dynamic>
           <ConvexClientProvider>
             <header className="border-b border-stone-200 bg-white">
               <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">

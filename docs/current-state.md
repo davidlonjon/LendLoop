@@ -84,7 +84,7 @@ The owner's hand test passed, the audit log included (evidence below). Before su
 The engineering review of 2026-11-01 (the Convex code, the frontend, and n8n with Docker, each against the official documentation; the main findings checked in the code) proposed four steps. Step 1, the tooling, is done (evidence below). The others:
 
 2. Fix, each with a test that fails first where Convex can test it:
-   - No HTTP security headers: no Content-Security-Policy, no protection against framing, no `nosniff` or `Referrer-Policy`, and `X-Powered-By` is sent.
+   - ~~No HTTP security headers: no Content-Security-Policy, no protection against framing, no `nosniff` or `Referrer-Policy`, and `X-Powered-By` is sent.~~ Done 2026-11-01.
    - An outbox row stays pending forever if `deliver` dies before `recordAttempt` (Convex runs a scheduled action at most once). With no attempt yet, it never shows on the Admin page, and the list of retrying rows keeps the oldest 50, not the newest.
    - n8n: a multipart POST makes "Raw body as text" fail before the signature check, which starts the error workflow: a failure row and an admin email per request, with no secret needed. From reading n8n's source, not reproduced.
    - n8n: one rejected reminder address makes "Send the reminder" retry the whole batch, so some borrowers get duplicates, the rest none, and nothing is recorded. From reading n8n's source, not reproduced.
@@ -115,6 +115,11 @@ The build plan, completed:
 8. ~~Check every flow end to end in a browser, and record the evidence here.~~ Done 2026-10-30.
 
 ## Verification evidence
+
+The security headers, on 2026-11-01:
+
+- `curl` shows the Content-Security-Policy on pages (with a nonce, the Convex address, `frame-ancestors 'none'`, and `'unsafe-eval'` only in development), `nosniff`, `Referrer-Policy`, `X-Frame-Options` and `Permissions-Policy` on pages and static files, and no `X-Powered-By`.
+- In a browser, in development and in a production build: the public list loaded from Convex, sign-in through the modal (with the email code), All tools, My requests, the Admin page, the user menu and sign-out, with no policy violation in the console. The first run showed two: Clerk's scripts had no nonce until `ClerkProvider` got `dynamic`, and a `data:` image Clerk draws was blocked until `img-src` allowed it.
 
 The engineering tooling, on 2026-11-01:
 
