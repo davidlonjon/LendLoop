@@ -34,7 +34,9 @@ export default defineSchema({
     removedAt: v.optional(v.number()),
   })
     .index("by_owner_and_removed", ["ownerId", "removedAt"])
-    .index("by_removed_and_category", ["removedAt", "category"]),
+    .index("by_removed_and_category", ["removedAt", "category"])
+    // Search on All tools: words of the name, the last one possibly unfinished.
+    .searchIndex("search_name", { searchField: "name", filterFields: ["removedAt", "category"] }),
 
   // A borrow request, and the loan it becomes once approved. Dates are
   // calendar days, YYYY-MM-DD, both included.

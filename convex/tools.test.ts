@@ -167,6 +167,64 @@ describe("RULE-005: the public tool list shows only name and category", () => {
     expect(garden.map((tool) => tool.name)).toEqual(["Rake"]);
     expect(await pageOf(bob.query(api.tools.listAll, { ...allItems }))).toHaveLength(2);
   });
+
+  test("the signed-in list searches tool names, within a category, active tools only", async () => {
+    const { alice, bob } = await neighborhood();
+    // The fixture's "Drill" is Alice's, in Power tools.
+    await alice.mutation(api.tools.create, { ...drillFields, name: "Drill press" });
+    await alice.mutation(api.tools.create, {
+      ...drillFields,
+      name: "Hand drill",
+      category: "Hand tools",
+    });
+    const rake = await alice.mutation(api.tools.create, {
+      ...drillFields,
+      name: "Rake",
+      category: "Garden",
+    });
+    const names = async (args: { search?: string; category?: "Hand tools" | "Garden" }) =>
+      (await pageOf(bob.query(api.tools.listAll, { ...allItems, ...args })))
+        .map((tool) => tool.name)
+        .sort();
+
+    expect(await names({ search: "drill" })).toEqual(["Drill", "Drill press", "Hand drill"]);
+    // The last word may be the start of one, as typed.
+    expect(await names({ search: "  dri " })).toEqual(["Drill", "Drill press", "Hand drill"]);
+    expect(await names({ search: "drill", category: "Hand tools" })).toEqual(["Hand drill"]);
+    expect(await names({ search: "saw" })).toEqual([]);
+    // An empty search is no search.
+    expect(await names({ search: " " })).toHaveLength(4);
+
+    await alice.mutation(api.tools.remove, { toolId: rake });
+    expect(await names({ search: "rake" })).toEqual([]);
+  });
+
+  test("the signed-in list can keep only the tools available today", async () => {
+    const { alice, bob, insertLoan } = await neighborhood();
+    const press = await alice.mutation(api.tools.create, { ...drillFields, name: "Drill press" });
+    // The fixture's drill is lent out today; the press has only a future loan.
+    await insertLoan({
+      borrower: "carol",
+      startDate: "2026-11-09",
+      endDate: "2026-11-12",
+      status: "approved",
+    });
+    await insertLoan({
+      toolId: press,
+      borrower: "carol",
+      startDate: "2026-11-20",
+      endDate: "2026-11-21",
+      status: "approved",
+    });
+    const names = async (args: { search?: string; availableToday?: boolean }) =>
+      (await pageOf(bob.query(api.tools.listAll, { ...allItems, ...args }))).map(
+        (tool) => tool.name,
+      );
+
+    expect(await names({ availableToday: true })).toEqual(["Drill press"]);
+    expect(await names({ search: "drill", availableToday: true })).toEqual(["Drill press"]);
+    expect((await names({ availableToday: false })).sort()).toEqual(["Drill", "Drill press"]);
+  });
 });
 
 describe("RULE-006: listing fields are checked in Convex", () => {

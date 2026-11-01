@@ -53,7 +53,7 @@ flowchart LR
 | Path | Page | Calls |
 |---|---|---|
 | `/` | Name, tagline, sign-in button, and the tools available today | `tools.listPublic` |
-| `/tools` | All tools with availability and a category filter; request form, which checks the dates as they are typed and shows the number of days; Remove for admins | `tools.listAll`, `loans.request`, `tools.remove` |
+| `/tools` | All tools with availability, a search on the name, a category filter and an "Available today" toggle; request form, which checks the dates as they are typed and shows the number of days; Remove for admins | `tools.listAll`, `loans.request`, `tools.remove` |
 | `/listings` | My listings: list, edit and remove tools | `tools.listMine`, `tools.create`, `tools.update`, `tools.remove` |
 | `/requests` | My requests, in four groups (overdue, waiting, approved, past), each with Show more, and Cancel when allowed; an overdue loan says when it was due and who to return it to | `loans.listMine`, `loans.cancel` |
 | `/incoming` | Incoming requests, overdue loans first: Approve, Decline, Mark returned | `loans.listIncoming`, `loans.approve`, `loans.decline`, `loans.markReturned` |
@@ -86,7 +86,7 @@ Every public function except `tools.listPublic` starts with `requireUser` or `re
 | Query | Returns |
 |---|---|
 | `tools.listPublic` | Name and category of each tool that is not lent out. No ID. |
-| `tools.listAll` | Each active tool's fields, the owner's first name and Trusted Lender mark, whether it is the caller's, whether it is free today, whether it is overdue, and its booked date ranges from today on, without the borrowers. |
+| `tools.listAll` | Each active tool's fields, the owner's first name and Trusted Lender mark, whether it is the caller's, whether it is free today, whether it is overdue, and its booked date ranges from today on, without the borrowers. It takes a category, a search on the name and "available today only". |
 | `tools.listMine` | The caller's active tools, with the same availability. |
 | `loans.listMine` | The caller's requests: tool name, lender's first name, dates, status, overdue, and recent automation activity. |
 | `loans.listIncoming` | Requests for the caller's tools: tool name, borrower's first name, dates, status, overdue, recent automation activity, and, for a pending request, whether its tool is overdue (so it can't be approved yet). |
@@ -103,8 +103,8 @@ No view shows another user's email, except to admins in `admin.listLenders`.
 
 **Pagination.** The eight lists above that grow without bound (all but `admin.listFailedAutomations`, which keeps the latest 50) return one page at a time, with Convex's `paginate`, and each page shows a "Show more" button ([`components/ShowMore.tsx`](../components/ShowMore.tsx)) while more remains; 20 items a page. My requests and Incoming requests take a group (overdue, pending, approved or past) and the page asks for each group separately, overdue first; the admin's loans are two lists, current and returned. Without a group, a request list returns everything, which the tests use. Three things to know:
 
-- Some pages hold fewer items than asked for, because items are left out after reading: lent-out tools on the public list, users who never listed a tool in `admin.listLenders`, and, in three groups, requests skipped with a filter on the person's index by status: the overdue group skips their current and upcoming loans, the approved group their overdue ones (an overdue loan is an approved one whose end date has passed, [RULE-013](rules.md#rule-013)), and the past group, three statuses that aren't next to each other in the index, their pending requests and approved loans. The filters are in `inGroup`, in `convex/lib/loans.ts`.
-- The past group comes newest first within each status, so returned, then declined, then cancelled. The other lists are newest first, except the tool lists, which follow the category index.
+- Some pages hold fewer items than asked for, because items are left out after reading: lent-out tools on the public list and on All tools with "Available today", users who never listed a tool in `admin.listLenders`, and, in three groups, requests skipped with a filter on the person's index by status: the overdue group skips their current and upcoming loans, the approved group their overdue ones (an overdue loan is an approved one whose end date has passed, [RULE-013](rules.md#rule-013)), and the past group, three statuses that aren't next to each other in the index, their pending requests and approved loans. The filters are in `inGroup`, in `convex/lib/loans.ts`.
+- The past group comes newest first within each status, so returned, then declined, then cancelled. The other lists are newest first, except the tool lists, which follow the category index, and a search, which comes best matches first.
 - Each item on a page reads a few more documents, and each of those reads stays small: a tool's approved loans are its current and future bookings only (returned loans aren't read), a loan's activity is its 3 latest automation events, a lender's active listings are 10 at most ([RULE-020](rules.md#rule-020)), and the rest are single documents by ID. `admin.summary` reads every approved loan, current and upcoming, as the overdue reminders already do; `loans.counts` reads at most 100 pending requests and the caller's current and upcoming loans.
 
 **Today in queries.** Queries read the clock to decide what is lent out or overdue. Convex re-runs a query when its data changes, not when the date does, so a page left open across midnight UTC can show yesterday's availability until something changes or the page reloads.
@@ -160,8 +160,8 @@ The JSON in `n8n/workflows` is the source of truth. Each node and credential has
 | Table | Holds |
 |---|---|
 | `users` (as built) | `clerkUserId`, `email` (lowercase), `firstName` (optional), `role` (`user` or `admin`), `trustedLender`. Indexed by Clerk user ID and by email. |
-| `tools` (as built) | `ownerId`, `name`, `category`, `condition`, `description`, and `removedAt` once removed. Indexed by owner, and by removal and category. |
-| `loans` (as built) | `toolId`, `borrowerId`, `lenderId`, `startDate` and `endDate` (`YYYY-MM-DD`, both included), `status`, `statusChangedAt`. Indexed by tool and status, borrower and status, lender, and status. |
+| `tools` (as built) | `ownerId`, `name`, `category`, `condition`, `description`, and `removedAt` once removed. Indexed by owner, and by removal and category. A search index on `name`, filtered by removal and category, serves the search on All tools: Convex matches whole words, and the last word as a prefix, so "dri" finds "Cordless drill" as it is typed. |
+| `loans` (as built) | `toolId`, `borrowerId`, `lenderId`, `startDate` and `endDate` (`YYYY-MM-DD`, both included), `status`, `statusChangedAt`. Indexed by tool and status, by borrower and status, by lender and status, and by status. |
 | `outbox` (as built) | `loanId`, event `type`, `payload`, `status` (`pending`, `delivered`, `failed`), `attempts`, `nextAttemptAt`, `lastError`, `deliveryJobId` (the latest attempt's scheduled job). The row's ID is the event ID. |
 | `automationEvents` (as built) | `key` (the idempotency key), `kind` (`notification`, `reminder`, `failure`), `loanId` for notifications and reminders, `detail` for failures. Indexed by key, loan and kind. |
 | `auditLog` (as built) | `actorId` (absent when an operator acted), `action` (`listing_removed`, `trusted_lender_marked`, `trusted_lender_unmarked`, `made_admin`, `made_user`), `targetUserId`, and `toolId` for a removal. IDs only: names are looked up when the log is read, so the log copies no personal data. |

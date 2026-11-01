@@ -57,7 +57,16 @@ async function getActiveTool(ctx: QueryCtx, toolId: Id<"tools">): Promise<Doc<"t
 }
 
 /** Active tools, by category, as a query to paginate. */
-function activeTools(ctx: QueryCtx, category?: Category) {
+function activeTools(ctx: QueryCtx, category?: Category, search = "") {
+  // A name is 80 characters at most, so a longer search can't match.
+  const words = search.trim().slice(0, NAME_MAX_LENGTH);
+  if (words !== "") {
+    // Convex's full-text search, best matches first.
+    return ctx.db.query("tools").withSearchIndex("search_name", (q) => {
+      const active = q.search("name", words).eq("removedAt", undefined);
+      return category === undefined ? active : active.eq("category", category);
+    });
+  }
   return ctx.db
     .query("tools")
     .withIndex("by_removed_and_category", (q) =>
@@ -190,33 +199,41 @@ export const listPublic = query({
   },
 });
 
-/** Every active tool with its availability, for signed-in users, one page at a time. */
+/**
+ * Every active tool with its availability, for signed-in users, one page at a
+ * time: in a category, matching a search on the name, or only those available
+ * today. Tools that aren't available are left out after reading, so a page can
+ * hold fewer tools than asked for.
+ */
 export const listAll = query({
-  args: { category: v.optional(categoryValidator), paginationOpts: paginationOptsValidator },
+  args: {
+    category: v.optional(categoryValidator),
+    search: v.optional(v.string()),
+    availableToday: v.optional(v.boolean()),
+    paginationOpts: paginationOptsValidator,
+  },
   returns: views.tools,
-  handler: async (ctx, { category, paginationOpts }) => {
+  handler: async (ctx, { category, search, availableToday, paginationOpts }) => {
     const me = await requireUser(ctx);
     const today = todayUtc();
-    const result = await activeTools(ctx, category).paginate(paginationOpts);
-    return {
-      ...result,
-      page: await Promise.all(
-        result.page.map(async (tool) => {
-          const owner = await ctx.db.get("users", tool.ownerId);
-          return {
-            _id: tool._id,
-            name: tool.name,
-            category: tool.category,
-            condition: tool.condition,
-            description: tool.description,
-            isMine: tool.ownerId === me._id,
-            ownerFirstName: owner?.firstName ?? null,
-            ownerTrustedLender: owner?.trustedLender ?? false,
-            ...(await availability(ctx, tool._id, today)),
-          };
-        }),
-      ),
-    };
+    const result = await activeTools(ctx, category, search).paginate(paginationOpts);
+    const page = await Promise.all(
+      result.page.map(async (tool) => {
+        const owner = await ctx.db.get("users", tool.ownerId);
+        return {
+          _id: tool._id,
+          name: tool.name,
+          category: tool.category,
+          condition: tool.condition,
+          description: tool.description,
+          isMine: tool.ownerId === me._id,
+          ownerFirstName: owner?.firstName ?? null,
+          ownerTrustedLender: owner?.trustedLender ?? false,
+          ...(await availability(ctx, tool._id, today)),
+        };
+      }),
+    );
+    return { ...result, page: availableToday ? page.filter((tool) => tool.availableToday) : page };
   },
 });
 

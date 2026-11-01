@@ -2,7 +2,7 @@
 
 import { useMutation, usePaginatedQuery, type PaginatedQueryItem } from "convex/react";
 import Link from "next/link";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { daysIncluded, firstOverlap, requestDatesProblem, todayUtc } from "@/convex/lib/dates";
@@ -29,39 +29,89 @@ import { useRunner } from "./useRunner";
 
 type Tool = PaginatedQueryItem<typeof api.tools.listAll>;
 
+/** The value, once it has stopped changing for a moment, such as while typing. */
+function useSettled<T>(value: T, ms = 300) {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return settled;
+}
+
 export function AllTools() {
   const me = useMe();
   const [category, setCategory] = useState<Category | "">("");
+  const [searchText, setSearchText] = useState("");
+  const [availableToday, setAvailableToday] = useState(false);
+  // Searches once typing pauses, not on every key.
+  const search = useSettled(searchText.trim());
   const {
     results: tools,
     status,
     loadMore,
-  } = usePaginatedQuery(api.tools.listAll, category ? { category } : {}, {
-    initialNumItems: PAGE_SIZE,
-  });
+  } = usePaginatedQuery(
+    api.tools.listAll,
+    {
+      ...(category && { category }),
+      ...(search && { search }),
+      ...(availableToday && { availableToday }),
+    },
+    { initialNumItems: PAGE_SIZE },
+  );
+  const empty =
+    search || availableToday
+      ? "No tools match. Try other words, or clear the filters."
+      : category
+        ? `No tools in ${category} yet.`
+        : "No tools are listed yet.";
 
   return (
     <>
       <PageHeader title="All tools">
-        <label className="flex items-center gap-2 text-sm text-stone-600">
-          Category
-          <select
-            name="category"
-            className={`${inputStyles} w-auto`}
-            value={category}
-            onChange={(e) => setCategory(e.target.value as Category | "")}
-          >
-            <option value="">All categories</option>
-            {CATEGORIES.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </label>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <label className="flex items-center gap-2 text-sm text-stone-600">
+            Search
+            <input
+              type="search"
+              name="search"
+              placeholder="Tool name"
+              autoComplete="off"
+              className={`${inputStyles} w-40`}
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+            />
+          </label>
+          <label className="flex items-center gap-2 text-sm text-stone-600">
+            Category
+            <select
+              name="category"
+              className={`${inputStyles} w-auto`}
+              value={category}
+              onChange={(e) => setCategory(e.target.value as Category | "")}
+            >
+              <option value="">All categories</option>
+              {CATEGORIES.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-2 text-sm text-stone-600">
+            <input
+              type="checkbox"
+              name="availableToday"
+              className="size-4 accent-emerald-700"
+              checked={availableToday}
+              onChange={(e) => setAvailableToday(e.target.checked)}
+            />
+            Available today
+          </label>
+        </div>
       </PageHeader>
       {status === "LoadingFirstPage" ? (
         <Loading />
       ) : tools.length === 0 && status === "Exhausted" ? (
-        <Empty>{category ? `No tools in ${category} yet.` : "No tools are listed yet."}</Empty>
+        <Empty>{empty}</Empty>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {tools.map((tool) => (
