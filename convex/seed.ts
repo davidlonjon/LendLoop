@@ -65,14 +65,56 @@ export const run = internalMutation({
       condition: Condition,
       description: string,
     ) => await ctx.db.insert("tools", { ownerId, name, category, condition, description });
-    const drill = await tool(ana, "Cordless drill", "Power tools", "Good", "18V, two batteries and a set of bits.");
-    const ladder = await tool(ana, "Ladder", "Hand tools", "Fair", "Aluminium, 3 m, a little wobbly at the top.");
-    const trimmer = await tool(ana, "Hedge trimmer", "Garden", "Good", "Electric, 50 cm blade, 10 m cable.");
-    const stove = await tool(ben, "Camping stove", "Camping", "Good", "Two burners. Gas canister not included.");
-    const washer = await tool(ben, "Pressure washer", "Cleaning", "New", "Great for patios and bikes.");
+    const drill = await tool(
+      ana,
+      "Cordless drill",
+      "Power tools",
+      "Good",
+      "18V, two batteries and a set of bits.",
+    );
+    const ladder = await tool(
+      ana,
+      "Ladder",
+      "Hand tools",
+      "Fair",
+      "Aluminium, 3 m, a little wobbly at the top.",
+    );
+    const trimmer = await tool(
+      ana,
+      "Hedge trimmer",
+      "Garden",
+      "Good",
+      "Electric, 50 cm blade, 10 m cable.",
+    );
+    const stove = await tool(
+      ben,
+      "Camping stove",
+      "Camping",
+      "Good",
+      "Two burners. Gas canister not included.",
+    );
+    const washer = await tool(
+      ben,
+      "Pressure washer",
+      "Cleaning",
+      "New",
+      "Great for patios and bikes.",
+    );
     const mixer = await tool(chloe, "Stand mixer", "Kitchen", "Good", "With dough hook and whisk.");
-    const saw = await tool(chloe, "Circular saw", "Power tools", "Worn", "Works fine; the blade needs replacing soon.");
-    const wheelbarrow = await tool(dev, "Wheelbarrow", "Garden", "Fair", "Big tub, one slightly soft tyre.");
+    const saw = await tool(
+      chloe,
+      "Circular saw",
+      "Power tools",
+      "Worn",
+      "Works fine; the blade needs replacing soon.",
+    );
+    const wheelbarrow = await tool(
+      dev,
+      "Wheelbarrow",
+      "Garden",
+      "Fair",
+      "Big tub, one slightly soft tyre.",
+    );
 
     const loan = async (
       toolId: Id<"tools">,
@@ -101,7 +143,13 @@ export const run = internalMutation({
     if (me !== null) {
       await loan(wheelbarrow, dev, me._id, -6, -1, "approved"); // your overdue loan
       await loan(saw, chloe, me._id, 4, 5, "pending");
-      const hose = await tool(me._id, "Garden hose", "Garden", "Good", "25 m, with a spray nozzle.");
+      const hose = await tool(
+        me._id,
+        "Garden hose",
+        "Garden",
+        "Good",
+        "25 m, with a spray nozzle.",
+      );
       await loan(hose, me._id, dev, 2, 3, "pending");
     }
     return me === null

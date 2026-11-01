@@ -47,9 +47,21 @@ describe("RULE-005: the public tool list shows only name and category", () => {
       category: "Hand tools",
     });
     const saw = await alice.mutation(api.tools.create, { ...drillFields, name: "Saw" });
-    await insertLoan({ toolId: ladder, borrower: "bob", startDate: "2026-11-08", endDate: "2026-11-12", status: "approved" });
+    await insertLoan({
+      toolId: ladder,
+      borrower: "bob",
+      startDate: "2026-11-08",
+      endDate: "2026-11-12",
+      status: "approved",
+    });
     // Due back yesterday and not returned: still lent out.
-    await insertLoan({ toolId: saw, borrower: "carol", startDate: "2026-11-01", endDate: "2026-11-09", status: "approved" });
+    await insertLoan({
+      toolId: saw,
+      borrower: "carol",
+      startDate: "2026-11-01",
+      endDate: "2026-11-09",
+      status: "approved",
+    });
 
     // Called signed out. toEqual fails on any extra field, such as an ID.
     expect(await t.query(api.tools.listPublic, {})).toEqual([
@@ -66,16 +78,41 @@ describe("RULE-005: the public tool list shows only name and category", () => {
 
   test("a tool with only a future, pending or returned loan is listed", async () => {
     const { t, insertLoan } = await neighborhood();
-    await insertLoan({ borrower: "bob", startDate: "2026-11-20", endDate: "2026-11-21", status: "approved" });
-    await insertLoan({ borrower: "carol", startDate: "2026-11-10", endDate: "2026-11-11", status: "pending" });
-    await insertLoan({ borrower: "carol", startDate: "2026-11-01", endDate: "2026-11-05", status: "returned" });
+    await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-20",
+      endDate: "2026-11-21",
+      status: "approved",
+    });
+    await insertLoan({
+      borrower: "carol",
+      startDate: "2026-11-10",
+      endDate: "2026-11-11",
+      status: "pending",
+    });
+    await insertLoan({
+      borrower: "carol",
+      startDate: "2026-11-01",
+      endDate: "2026-11-05",
+      status: "returned",
+    });
     expect(await t.query(api.tools.listPublic, {})).toHaveLength(1);
   });
 
   test("signed in, the drill shows as lent out until it is returned", async () => {
     const { bob, insertLoan } = await neighborhood();
-    await insertLoan({ borrower: "carol", startDate: "2026-11-05", endDate: "2026-11-09", status: "approved" });
-    await insertLoan({ borrower: "carol", startDate: "2026-11-20", endDate: "2026-11-21", status: "approved" });
+    await insertLoan({
+      borrower: "carol",
+      startDate: "2026-11-05",
+      endDate: "2026-11-09",
+      status: "approved",
+    });
+    await insertLoan({
+      borrower: "carol",
+      startDate: "2026-11-20",
+      endDate: "2026-11-21",
+      status: "approved",
+    });
 
     const [drill] = await bob.query(api.tools.listAll, {});
     expect(drill).toMatchObject({
@@ -146,9 +183,24 @@ describe("RULE-006: listing fields are checked in Convex", () => {
 describe("RULE-007: removing a listing hides it and keeps its history", () => {
   test("the scenario: future requests are cancelled and notified, the current loan stays", async () => {
     const { t, alice, bob, carol, drill, insertLoan, loan, notifications } = await neighborhood();
-    const current = await insertLoan({ borrower: "bob", startDate: "2026-11-08", endDate: "2026-11-12", status: "approved" });
-    const later = await insertLoan({ borrower: "bob", startDate: "2026-11-25", endDate: "2026-11-26", status: "approved" });
-    const pending = await insertLoan({ borrower: "carol", startDate: "2026-11-20", endDate: "2026-11-21", status: "pending" });
+    const current = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-08",
+      endDate: "2026-11-12",
+      status: "approved",
+    });
+    const later = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-25",
+      endDate: "2026-11-26",
+      status: "approved",
+    });
+    const pending = await insertLoan({
+      borrower: "carol",
+      startDate: "2026-11-20",
+      endDate: "2026-11-21",
+      status: "pending",
+    });
 
     await alice.mutation(api.tools.remove, { toolId: drill });
 
@@ -184,7 +236,11 @@ describe("RULE-007: removing a listing hides it and keeps its history", () => {
       "This listing no longer exists.",
     );
     await expect(
-      bob.mutation(api.loans.request, { toolId: drill, startDate: "2026-11-12", endDate: "2026-11-13" }),
+      bob.mutation(api.loans.request, {
+        toolId: drill,
+        startDate: "2026-11-12",
+        endDate: "2026-11-13",
+      }),
     ).rejects.toThrow("This tool is no longer listed.");
   });
 });

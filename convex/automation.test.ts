@@ -27,7 +27,12 @@ function fakeN8n(outcomes: Array<"ok" | "down" | number>) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init: RequestInit) => {
-      calls.push({ url, body: String(init.body), headers: new Headers(init.headers), at: Date.now() });
+      calls.push({
+        url,
+        body: String(init.body),
+        headers: new Headers(init.headers),
+        at: Date.now(),
+      });
       const outcome = outcomes[Math.min(calls.length - 1, outcomes.length - 1)];
       if (outcome === "down") {
         throw new TypeError("fetch failed");
@@ -42,7 +47,11 @@ function fakeN8n(outcomes: Array<"ok" | "down" | number>) {
 async function fromN8n(
   t: World["t"],
   path: string,
-  { body, secret = FROM_N8N, at = Date.now() }: { body?: unknown; secret?: string; at?: number } = {},
+  {
+    body,
+    secret = FROM_N8N,
+    at = Date.now(),
+  }: { body?: unknown; secret?: string; at?: number } = {},
 ) {
   const raw = body === undefined ? "" : JSON.stringify(body);
   return await t.fetch(path, {
@@ -53,12 +62,18 @@ async function fromN8n(
 }
 
 const overdueList = async (t: World["t"]) => await (await fromN8n(t, "/n8n/overdue-loans")).json();
-const events = async (t: World["t"]) => await t.run((ctx) => ctx.db.query("automationEvents").collect());
+const events = async (t: World["t"]) =>
+  await t.run((ctx) => ctx.db.query("automationEvents").collect());
 const outboxRows = async (t: World["t"]) => await t.run((ctx) => ctx.db.query("outbox").collect());
 
 /** Bob's pending request, inserted directly so that approving it is the only notification. */
 async function approveBobsRequest(world: World) {
-  const request = await world.insertLoan({ borrower: "bob", startDate: "2026-11-15", endDate: "2026-11-17", status: "pending" });
+  const request = await world.insertLoan({
+    borrower: "bob",
+    startDate: "2026-11-15",
+    endDate: "2026-11-17",
+    status: "pending",
+  });
   await world.alice.mutation(api.loans.approve, { loanId: request });
   const [row] = await outboxRows(world.t);
   return { request, row };
@@ -67,20 +82,43 @@ async function approveBobsRequest(world: World) {
 describe("RULE-013: when a loan is overdue", () => {
   test("the scenario: the overdue list on 2026-11-10 holds a loan that ended the day before", async () => {
     const { t, insertLoan } = await neighborhood();
-    const late = await insertLoan({ borrower: "bob", startDate: "2026-11-05", endDate: "2026-11-09", status: "approved" });
-    const endsToday = await insertLoan({ borrower: "carol", startDate: "2026-11-10", endDate: "2026-11-10", status: "approved" });
+    const late = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-05",
+      endDate: "2026-11-09",
+      status: "approved",
+    });
+    const endsToday = await insertLoan({
+      borrower: "carol",
+      startDate: "2026-11-10",
+      endDate: "2026-11-10",
+      status: "approved",
+    });
 
     expect((await overdueList(t)).map((l: { loanId: string }) => l.loanId)).toEqual([late]);
     setToday("2026-11-11");
-    expect((await overdueList(t)).map((l: { loanId: string }) => l.loanId)).toEqual([late, endsToday]);
+    expect((await overdueList(t)).map((l: { loanId: string }) => l.loanId)).toEqual([
+      late,
+      endsToday,
+    ]);
   });
 
   test("returned, pending and declined requests are never overdue; a removed tool's loan still is", async () => {
     const { t, alice, drill, insertLoan } = await neighborhood();
     for (const status of ["returned", "pending", "declined"] as const) {
-      await insertLoan({ borrower: "carol", startDate: "2026-11-01", endDate: "2026-11-02", status });
+      await insertLoan({
+        borrower: "carol",
+        startDate: "2026-11-01",
+        endDate: "2026-11-02",
+        status,
+      });
     }
-    const late = await insertLoan({ borrower: "bob", startDate: "2026-11-05", endDate: "2026-11-09", status: "approved" });
+    const late = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-05",
+      endDate: "2026-11-09",
+      status: "approved",
+    });
     await alice.mutation(api.tools.remove, { toolId: drill });
     expect((await overdueList(t)).map((l: { loanId: string }) => l.loanId)).toEqual([late]);
   });
@@ -109,7 +147,12 @@ describe("RULE-015: messages carry only what the receiver needs", () => {
 
   test("the overdue list holds the loan ID, the borrower's email and first name, the tool name and the end date", async () => {
     const { t, insertLoan } = await neighborhood();
-    const late = await insertLoan({ borrower: "bob", startDate: "2026-11-05", endDate: "2026-11-09", status: "approved" });
+    const late = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-05",
+      endDate: "2026-11-09",
+      status: "approved",
+    });
     expect(await overdueList(t)).toEqual([
       {
         loanId: late,
@@ -125,11 +168,22 @@ describe("RULE-015: messages carry only what the receiver needs", () => {
 describe("RULE-016: every request between Convex and n8n is signed", () => {
   test("the scenario: a genuine request captured yesterday and a forged one are both rejected", async () => {
     const { t, insertLoan } = await neighborhood();
-    const late = await insertLoan({ borrower: "bob", startDate: "2026-11-05", endDate: "2026-11-09", status: "approved" });
+    const late = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-05",
+      endDate: "2026-11-09",
+      status: "approved",
+    });
     const writeBack = { key: `reminder:${late}:2026-11-10`, kind: "reminder", loanId: late };
 
-    const captured = await fromN8n(t, "/n8n/automation-events", { body: writeBack, at: Date.now() - 86_400_000 });
-    const forged = await fromN8n(t, "/n8n/automation-events", { body: writeBack, secret: "guessed" });
+    const captured = await fromN8n(t, "/n8n/automation-events", {
+      body: writeBack,
+      at: Date.now() - 86_400_000,
+    });
+    const forged = await fromN8n(t, "/n8n/automation-events", {
+      body: writeBack,
+      secret: "guessed",
+    });
     expect([captured.status, forged.status]).toEqual([401, 401]);
     expect(await events(t)).toEqual([]);
 
@@ -140,10 +194,19 @@ describe("RULE-016: every request between Convex and n8n is signed", () => {
 
   test("a missing signature or a body changed after signing is rejected", async () => {
     const { t, insertLoan } = await neighborhood();
-    const late = await insertLoan({ borrower: "bob", startDate: "2026-11-05", endDate: "2026-11-09", status: "approved" });
+    const late = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-05",
+      endDate: "2026-11-09",
+      status: "approved",
+    });
     expect((await t.fetch("/n8n/overdue-loans", { method: "GET" })).status).toBe(401);
 
-    const signed = JSON.stringify({ key: `reminder:${late}:2026-11-10`, kind: "reminder", loanId: late });
+    const signed = JSON.stringify({
+      key: `reminder:${late}:2026-11-10`,
+      kind: "reminder",
+      loanId: late,
+    });
     const tampered = signed.replace("2026-11-10", "2026-11-11");
     const response = await t.fetch("/n8n/automation-events", {
       method: "POST",
@@ -202,12 +265,20 @@ describe("RULE-016: every request between Convex and n8n is signed", () => {
 describe("RULE-017: retries create no duplicates", () => {
   test("the scenario: a retried write-back keeps one record, and a rerun leaves Bob out", async () => {
     const { t, insertLoan } = await neighborhood();
-    const late = await insertLoan({ borrower: "bob", startDate: "2026-11-05", endDate: "2026-11-09", status: "approved" });
+    const late = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-05",
+      endDate: "2026-11-09",
+      status: "approved",
+    });
     const writeBack = { key: `reminder:${late}:2026-11-10`, kind: "reminder", loanId: late };
 
     const first = await fromN8n(t, "/n8n/automation-events", { body: writeBack });
     const retry = await fromN8n(t, "/n8n/automation-events", { body: writeBack });
-    expect([await first.json(), await retry.json()]).toEqual([{ result: "recorded" }, { result: "duplicate" }]);
+    expect([await first.json(), await retry.json()]).toEqual([
+      { result: "recorded" },
+      { result: "duplicate" },
+    ]);
     expect(await events(t)).toHaveLength(1);
     expect(await overdueList(t)).toEqual([]);
 
@@ -228,8 +299,18 @@ describe("RULE-017: retries create no duplicates", () => {
 
   test("malformed write-backs are refused and store nothing", async () => {
     const { t, insertLoan } = await neighborhood();
-    const late = await insertLoan({ borrower: "bob", startDate: "2026-11-05", endDate: "2026-11-09", status: "approved" });
-    const other = await insertLoan({ borrower: "carol", startDate: "2026-11-01", endDate: "2026-11-02", status: "approved" });
+    const late = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-05",
+      endDate: "2026-11-09",
+      status: "approved",
+    });
+    const other = await insertLoan({
+      borrower: "carol",
+      startDate: "2026-11-01",
+      endDate: "2026-11-02",
+      status: "approved",
+    });
     const bad = [
       { key: `reminder:${other}:2026-11-10`, kind: "reminder", loanId: late },
       { key: `reminder:${late}:yesterday`, kind: "reminder", loanId: late },
@@ -238,7 +319,10 @@ describe("RULE-017: retries create no duplicates", () => {
       { key: "x", kind: "shout" },
     ];
     for (const body of bad) {
-      expect((await fromN8n(t, "/n8n/automation-events", { body })).status, JSON.stringify(body)).toBe(400);
+      expect(
+        (await fromN8n(t, "/n8n/automation-events", { body })).status,
+        JSON.stringify(body),
+      ).toBe(400);
     }
     expect(await events(t)).toEqual([]);
   });
@@ -302,9 +386,15 @@ describe("RULE-018: failures are retried, then made visible", () => {
 
   test("the error workflow's report of a failed run is recorded", async () => {
     const { t } = await neighborhood();
-    const failure = { key: "failure:4711", kind: "failure", detail: "Overdue reminders · Send email: connection refused" };
+    const failure = {
+      key: "failure:4711",
+      kind: "failure",
+      detail: "Overdue reminders · Send email: connection refused",
+    };
     expect((await fromN8n(t, "/n8n/automation-events", { body: failure })).status).toBe(200);
-    expect(await events(t)).toEqual([expect.objectContaining({ kind: "failure", detail: failure.detail })]);
+    expect(await events(t)).toEqual([
+      expect.objectContaining({ kind: "failure", detail: failure.detail }),
+    ]);
   });
 });
 
@@ -328,7 +418,11 @@ describe("RULE-018: failures are shown to admins", () => {
     ]);
 
     await world.t.finishAllScheduledFunctions(vi.runAllTimers);
-    const failure = { key: "failure:llOverdueRemind1:7:2026-11-10", kind: "failure", detail: "Overdue reminders · Send the reminder: timeout" };
+    const failure = {
+      key: "failure:llOverdueRemind1:7:2026-11-10",
+      kind: "failure",
+      detail: "Overdue reminders · Send the reminder: timeout",
+    };
     await fromN8n(world.t, "/n8n/automation-events", { body: failure });
 
     const failed = await world.dana.query(api.admin.listFailedAutomations, {});
@@ -347,9 +441,16 @@ describe("automation activity on each loan", () => {
   test("a sent notification and a sent reminder show on their loans, with the time, naming roles only", async () => {
     const world = await neighborhood();
     const { request, row } = await approveBobsRequest(world);
-    await fromN8n(world.t, "/n8n/automation-events", { body: { key: row._id, kind: "notification" } });
+    await fromN8n(world.t, "/n8n/automation-events", {
+      body: { key: row._id, kind: "notification" },
+    });
     vi.advanceTimersByTime(60_000);
-    const late = await world.insertLoan({ borrower: "bob", startDate: "2026-11-05", endDate: "2026-11-09", status: "approved" });
+    const late = await world.insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-05",
+      endDate: "2026-11-09",
+      status: "approved",
+    });
     await fromN8n(world.t, "/n8n/automation-events", {
       body: { key: `reminder:${late}:2026-11-10`, kind: "reminder", loanId: late },
     });

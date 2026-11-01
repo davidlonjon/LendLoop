@@ -11,7 +11,11 @@ describe("seed", () => {
 
     const overdue = await t.query(internal.automation.overdueLoans, {});
     expect(overdue).toEqual([
-      expect.objectContaining({ borrowerEmail: "ben@example.com", toolName: "Ladder", endDate: "2026-11-07" }),
+      expect.objectContaining({
+        borrowerEmail: "ben@example.com",
+        toolName: "Ladder",
+        endDate: "2026-11-07",
+      }),
     ]);
     expect(await t.run((ctx) => ctx.db.query("outbox").collect())).toEqual([]);
     expect((await bob.query(api.tools.listAll, {})).length).toBe(9);
@@ -30,7 +34,9 @@ describe("seed", () => {
       ]),
     );
     const incoming = await bob.query(api.loans.listIncoming, {});
-    expect(incoming).toEqual([expect.objectContaining({ toolName: "Garden hose", borrowerFirstName: "Dev" })]);
+    expect(incoming).toEqual([
+      expect.objectContaining({ toolName: "Garden hose", borrowerFirstName: "Dev" }),
+    ]);
   });
 
   test("refuses an email that never signed in", async () => {

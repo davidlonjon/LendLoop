@@ -29,7 +29,9 @@ export function AppNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={`rounded-md px-2.5 py-1.5 text-sm ${
-              active ? "bg-stone-100 font-medium text-stone-900" : "text-stone-600 hover:text-stone-900"
+              active
+                ? "bg-stone-100 font-medium text-stone-900"
+                : "text-stone-600 hover:text-stone-900"
             }`}
           >
             {label}

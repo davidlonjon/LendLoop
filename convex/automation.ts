@@ -84,7 +84,9 @@ export const recordEvent = internalMutation({
       const loan = id && (await ctx.db.get(id));
       const day = key.split(":")[2] ?? "";
       if (!loan || key !== reminderKey(loan._id, day) || !isCalendarDate(day)) {
-        throw new ConvexError("A reminder needs its loan ID and the key reminder:<loanId>:<YYYY-MM-DD>.");
+        throw new ConvexError(
+          "A reminder needs its loan ID and the key reminder:<loanId>:<YYYY-MM-DD>.",
+        );
       }
       await ctx.db.insert("automationEvents", { key, kind, loanId: loan._id });
     } else {

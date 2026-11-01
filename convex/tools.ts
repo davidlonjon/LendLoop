@@ -40,9 +40,7 @@ function checkListing(fields: {
     throw new ConvexError("Add a short description.");
   }
   if (description.length > DESCRIPTION_MAX_LENGTH) {
-    throw new ConvexError(
-      `Keep the description to ${DESCRIPTION_MAX_LENGTH} characters or fewer.`,
-    );
+    throw new ConvexError(`Keep the description to ${DESCRIPTION_MAX_LENGTH} characters or fewer.`);
   }
   return { name, category: fields.category, condition: fields.condition, description };
 }
@@ -133,9 +131,7 @@ export const remove = mutation({
     const open = await ctx.db
       .query("loans")
       .withIndex("by_tool_and_status", (q) => q.eq("toolId", toolId))
-      .filter((q) =>
-        q.or(q.eq(q.field("status"), "pending"), q.eq(q.field("status"), "approved")),
-      )
+      .filter((q) => q.or(q.eq(q.field("status"), "pending"), q.eq(q.field("status"), "approved")))
       .collect();
     for (const loan of open) {
       if (loan.status === "pending" || loan.startDate > today) {

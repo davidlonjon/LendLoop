@@ -19,9 +19,7 @@ export function EnsureCurrentUser() {
     ensureCurrent()
       .then(() => setError(null))
       .catch((e: unknown) =>
-        setError(
-          e instanceof ConvexError ? String(e.data) : "Your account could not be set up.",
-        ),
+        setError(e instanceof ConvexError ? String(e.data) : "Your account could not be set up."),
       );
   }, [isAuthenticated, ensureCurrent]);
 

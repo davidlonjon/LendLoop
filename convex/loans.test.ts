@@ -8,7 +8,12 @@ freezeToday();
 describe("RULE-001: identity comes from the session", () => {
   test("Bob can't approve as Alice by claiming to be her in the arguments", async () => {
     const { bob, ids, insertLoan, loan } = await neighborhood();
-    const request = await insertLoan({ borrower: "bob", startDate: "2026-11-15", endDate: "2026-11-16", status: "pending" });
+    const request = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-15",
+      endDate: "2026-11-16",
+      status: "pending",
+    });
 
     await expect(
       bob.mutation(api.loans.approve, { loanId: request, userId: ids.alice } as never),
@@ -23,7 +28,12 @@ describe("RULE-001: identity comes from the session", () => {
 describe("RULE-008: request statuses", () => {
   test("a declined request can't be approved", async () => {
     const { alice, insertLoan, loan } = await neighborhood();
-    const request = await insertLoan({ borrower: "bob", startDate: "2026-11-15", endDate: "2026-11-16", status: "declined" });
+    const request = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-15",
+      endDate: "2026-11-16",
+      status: "declined",
+    });
     await expect(alice.mutation(api.loans.approve, { loanId: request })).rejects.toThrow(
       "This request is declined, so it can't become approved.",
     );
@@ -32,9 +42,24 @@ describe("RULE-008: request statuses", () => {
 
   test("final statuses stay final, and only an approved loan can be returned", async () => {
     const { alice, bob, insertLoan } = await neighborhood();
-    const cancelled = await insertLoan({ borrower: "bob", startDate: "2026-11-15", endDate: "2026-11-16", status: "cancelled" });
-    const returned = await insertLoan({ borrower: "bob", startDate: "2026-11-01", endDate: "2026-11-02", status: "returned" });
-    const pending = await insertLoan({ borrower: "bob", startDate: "2026-11-20", endDate: "2026-11-21", status: "pending" });
+    const cancelled = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-15",
+      endDate: "2026-11-16",
+      status: "cancelled",
+    });
+    const returned = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-01",
+      endDate: "2026-11-02",
+      status: "returned",
+    });
+    const pending = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-20",
+      endDate: "2026-11-21",
+      status: "pending",
+    });
 
     await expect(alice.mutation(api.loans.decline, { loanId: cancelled })).rejects.toThrow(
       "This request is cancelled, so it can't become declined.",
@@ -51,19 +76,40 @@ describe("RULE-008: request statuses", () => {
 describe("RULE-009: a request must be possible", () => {
   test("the scenario: an overlap, the owner and a past start date are refused", async () => {
     const { alice, bob, drill, insertLoan } = await neighborhood();
-    await insertLoan({ borrower: "carol", startDate: "2026-11-12", endDate: "2026-11-14", status: "approved" });
+    await insertLoan({
+      borrower: "carol",
+      startDate: "2026-11-12",
+      endDate: "2026-11-14",
+      status: "approved",
+    });
 
     await expect(
-      bob.mutation(api.loans.request, { toolId: drill, startDate: "2026-11-14", endDate: "2026-11-16" }),
+      bob.mutation(api.loans.request, {
+        toolId: drill,
+        startDate: "2026-11-14",
+        endDate: "2026-11-16",
+      }),
     ).rejects.toThrow("Those dates overlap an approved loan of this tool.");
     await expect(
-      alice.mutation(api.loans.request, { toolId: drill, startDate: "2026-11-15", endDate: "2026-11-16" }),
+      alice.mutation(api.loans.request, {
+        toolId: drill,
+        startDate: "2026-11-15",
+        endDate: "2026-11-16",
+      }),
     ).rejects.toThrow("You can't borrow your own tool.");
     await expect(
-      bob.mutation(api.loans.request, { toolId: drill, startDate: "2026-11-09", endDate: "2026-11-11" }),
+      bob.mutation(api.loans.request, {
+        toolId: drill,
+        startDate: "2026-11-09",
+        endDate: "2026-11-11",
+      }),
     ).rejects.toThrow("The start date can't be in the past.");
 
-    await bob.mutation(api.loans.request, { toolId: drill, startDate: "2026-11-15", endDate: "2026-11-16" });
+    await bob.mutation(api.loans.request, {
+      toolId: drill,
+      startDate: "2026-11-15",
+      endDate: "2026-11-16",
+    });
     expect(await bob.query(api.loans.listMine, {})).toEqual([
       expect.objectContaining({
         toolName: "Drill",
@@ -90,17 +136,38 @@ describe("RULE-009: a request must be possible", () => {
 
   test("only approved loans block a request, not pending ones", async () => {
     const { bob, drill, insertLoan } = await neighborhood();
-    await insertLoan({ borrower: "carol", startDate: "2026-11-12", endDate: "2026-11-14", status: "pending" });
-    await bob.mutation(api.loans.request, { toolId: drill, startDate: "2026-11-13", endDate: "2026-11-15" });
+    await insertLoan({
+      borrower: "carol",
+      startDate: "2026-11-12",
+      endDate: "2026-11-14",
+      status: "pending",
+    });
+    await bob.mutation(api.loans.request, {
+      toolId: drill,
+      startDate: "2026-11-13",
+      endDate: "2026-11-15",
+    });
   });
 });
 
 describe("RULE-010: approving declines the overlapping requests", () => {
   test("the scenario: Carol's overlapping request is declined and she is notified", async () => {
     const { alice, bob, carol, drill, loan, notifications } = await neighborhood();
-    const bobs = await bob.mutation(api.loans.request, { toolId: drill, startDate: "2026-11-15", endDate: "2026-11-17" });
-    const carols = await carol.mutation(api.loans.request, { toolId: drill, startDate: "2026-11-16", endDate: "2026-11-18" });
-    const later = await carol.mutation(api.loans.request, { toolId: drill, startDate: "2026-11-20", endDate: "2026-11-21" });
+    const bobs = await bob.mutation(api.loans.request, {
+      toolId: drill,
+      startDate: "2026-11-15",
+      endDate: "2026-11-17",
+    });
+    const carols = await carol.mutation(api.loans.request, {
+      toolId: drill,
+      startDate: "2026-11-16",
+      endDate: "2026-11-18",
+    });
+    const later = await carol.mutation(api.loans.request, {
+      toolId: drill,
+      startDate: "2026-11-20",
+      endDate: "2026-11-21",
+    });
 
     await alice.mutation(api.loans.approve, { loanId: bobs });
 
@@ -115,7 +182,11 @@ describe("RULE-010: approving declines the overlapping requests", () => {
 
   test("only the lender approves or declines; the borrower and an admin can't", async () => {
     const { alice, bob, dana, drill, loan, notifications } = await neighborhood();
-    const request = await bob.mutation(api.loans.request, { toolId: drill, startDate: "2026-11-15", endDate: "2026-11-17" });
+    const request = await bob.mutation(api.loans.request, {
+      toolId: drill,
+      startDate: "2026-11-15",
+      endDate: "2026-11-17",
+    });
     await expect(bob.mutation(api.loans.approve, { loanId: request })).rejects.toThrow(
       "Only the lender can approve this request.",
     );
@@ -130,7 +201,11 @@ describe("RULE-010: approving declines the overlapping requests", () => {
 
   test("approval is refused once the start date has passed", async () => {
     const { alice, bob, drill, loan } = await neighborhood();
-    const request = await bob.mutation(api.loans.request, { toolId: drill, startDate: "2026-11-15", endDate: "2026-11-17" });
+    const request = await bob.mutation(api.loans.request, {
+      toolId: drill,
+      startDate: "2026-11-15",
+      endDate: "2026-11-17",
+    });
     setToday("2026-11-16");
     await expect(alice.mutation(api.loans.approve, { loanId: request })).rejects.toThrow(
       "This request's start date has passed.",
@@ -140,8 +215,20 @@ describe("RULE-010: approving declines the overlapping requests", () => {
 
   test("approval checks for overlap with approved loans again", async () => {
     const { alice, drill, insertLoan, loan } = await neighborhood();
-    const request = await insertLoan({ toolId: drill, borrower: "bob", startDate: "2026-11-15", endDate: "2026-11-17", status: "pending" });
-    await insertLoan({ toolId: drill, borrower: "carol", startDate: "2026-11-17", endDate: "2026-11-18", status: "approved" });
+    const request = await insertLoan({
+      toolId: drill,
+      borrower: "bob",
+      startDate: "2026-11-15",
+      endDate: "2026-11-17",
+      status: "pending",
+    });
+    await insertLoan({
+      toolId: drill,
+      borrower: "carol",
+      startDate: "2026-11-17",
+      endDate: "2026-11-18",
+      status: "approved",
+    });
     await expect(alice.mutation(api.loans.approve, { loanId: request })).rejects.toThrow(
       "These dates now overlap an approved loan of this tool.",
     );
@@ -152,8 +239,18 @@ describe("RULE-010: approving declines the overlapping requests", () => {
 describe("RULE-011: borrowers can cancel before the loan starts", () => {
   test("the scenario: Bob cancels before the start date, but not on it", async () => {
     const { bob, insertLoan, loan, notifications } = await neighborhood();
-    const approved = await insertLoan({ borrower: "bob", startDate: "2026-11-15", endDate: "2026-11-17", status: "approved" });
-    const another = await insertLoan({ borrower: "bob", startDate: "2026-11-20", endDate: "2026-11-21", status: "approved" });
+    const approved = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-15",
+      endDate: "2026-11-17",
+      status: "approved",
+    });
+    const another = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-20",
+      endDate: "2026-11-21",
+      status: "approved",
+    });
 
     await bob.mutation(api.loans.cancel, { loanId: approved });
     expect((await loan(approved)).status).toBe("cancelled");
@@ -167,7 +264,12 @@ describe("RULE-011: borrowers can cancel before the loan starts", () => {
 
   test("a pending request can be cancelled, by its borrower only", async () => {
     const { alice, bob, carol, insertLoan, loan } = await neighborhood();
-    const request = await insertLoan({ borrower: "bob", startDate: "2026-11-15", endDate: "2026-11-17", status: "pending" });
+    const request = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-15",
+      endDate: "2026-11-17",
+      status: "pending",
+    });
     for (const other of [alice, carol]) {
       await expect(other.mutation(api.loans.cancel, { loanId: request })).rejects.toThrow(
         "Only the borrower can cancel this request.",
@@ -181,7 +283,12 @@ describe("RULE-011: borrowers can cancel before the loan starts", () => {
 describe("RULE-012: only the lender marks a loan returned", () => {
   test("the scenario: Bob can't, Alice can, and Bob is notified", async () => {
     const { alice, bob, insertLoan, loan, notifications } = await neighborhood();
-    const current = await insertLoan({ borrower: "bob", startDate: "2026-11-08", endDate: "2026-11-12", status: "approved" });
+    const current = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-08",
+      endDate: "2026-11-12",
+      status: "approved",
+    });
 
     await expect(bob.mutation(api.loans.markReturned, { loanId: current })).rejects.toThrow(
       "Only the lender can mark this loan returned.",
@@ -193,7 +300,12 @@ describe("RULE-012: only the lender marks a loan returned", () => {
 
   test("a loan that hasn't started can't be marked returned", async () => {
     const { alice, insertLoan } = await neighborhood();
-    const future = await insertLoan({ borrower: "bob", startDate: "2026-11-15", endDate: "2026-11-17", status: "approved" });
+    const future = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-15",
+      endDate: "2026-11-17",
+      status: "approved",
+    });
     await expect(alice.mutation(api.loans.markReturned, { loanId: future })).rejects.toThrow(
       "This loan hasn't started yet.",
     );
@@ -201,7 +313,12 @@ describe("RULE-012: only the lender marks a loan returned", () => {
 
   test("an overdue loan can be marked returned, and is then no longer overdue", async () => {
     const { alice, insertLoan } = await neighborhood();
-    const late = await insertLoan({ borrower: "bob", startDate: "2026-11-01", endDate: "2026-11-05", status: "approved" });
+    const late = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-01",
+      endDate: "2026-11-05",
+      status: "approved",
+    });
     expect((await alice.query(api.loans.listIncoming, {}))[0].overdue).toBe(true);
     await alice.mutation(api.loans.markReturned, { loanId: late });
     expect((await alice.query(api.loans.listIncoming, {}))[0]).toMatchObject({
@@ -214,8 +331,18 @@ describe("RULE-012: only the lender marks a loan returned", () => {
 describe("RULE-013: when a loan is overdue", () => {
   test("the scenario: a loan that ended yesterday is overdue; one ending today is not until tomorrow", async () => {
     const { bob, insertLoan } = await neighborhood();
-    const late = await insertLoan({ borrower: "bob", startDate: "2026-11-05", endDate: "2026-11-09", status: "approved" });
-    const endsToday = await insertLoan({ borrower: "bob", startDate: "2026-11-10", endDate: "2026-11-10", status: "approved" });
+    const late = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-05",
+      endDate: "2026-11-09",
+      status: "approved",
+    });
+    const endsToday = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-10",
+      endDate: "2026-11-10",
+      status: "approved",
+    });
 
     const overdue = async () =>
       Object.fromEntries((await bob.query(api.loans.listMine, {})).map((l) => [l._id, l.overdue]));
@@ -236,7 +363,11 @@ describe("RULE-013: when a loan is overdue", () => {
 describe("RULE-014: the other party is notified", () => {
   test("the scenario: one notification each time, to whoever didn't cause it", async () => {
     const { alice, bob, drill, notifications } = await neighborhood();
-    const request = await bob.mutation(api.loans.request, { toolId: drill, startDate: "2026-11-15", endDate: "2026-11-17" });
+    const request = await bob.mutation(api.loans.request, {
+      toolId: drill,
+      startDate: "2026-11-15",
+      endDate: "2026-11-17",
+    });
     expect(await notifications()).toEqual([["request_created", "alice@example.com"]]);
 
     await alice.mutation(api.loans.approve, { loanId: request });
@@ -248,7 +379,12 @@ describe("RULE-014: the other party is notified", () => {
 
   test("a refused change records no notification", async () => {
     const { bob, insertLoan, notifications } = await neighborhood();
-    const request = await insertLoan({ borrower: "bob", startDate: "2026-11-15", endDate: "2026-11-17", status: "pending" });
+    const request = await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-15",
+      endDate: "2026-11-17",
+      status: "pending",
+    });
     await expect(bob.mutation(api.loans.approve, { loanId: request })).rejects.toThrow();
     expect(await notifications()).toEqual([]);
   });
@@ -257,7 +393,11 @@ describe("RULE-014: the other party is notified", () => {
 describe("RULE-015: messages carry only what the receiver needs", () => {
   test("the scenario: Bob's approval notice holds his details, the tool, the dates and the status, and nothing about Alice", async () => {
     const { t, alice, bob, drill } = await neighborhood();
-    const request = await bob.mutation(api.loans.request, { toolId: drill, startDate: "2026-11-15", endDate: "2026-11-17" });
+    const request = await bob.mutation(api.loans.request, {
+      toolId: drill,
+      startDate: "2026-11-15",
+      endDate: "2026-11-17",
+    });
     await alice.mutation(api.loans.approve, { loanId: request });
 
     const rows = await t.run((ctx) => ctx.db.query("outbox").collect());
@@ -275,7 +415,11 @@ describe("RULE-015: messages carry only what the receiver needs", () => {
 
   test("request lists show the other party's first name, never an email", async () => {
     const { alice, bob, drill } = await neighborhood();
-    await bob.mutation(api.loans.request, { toolId: drill, startDate: "2026-11-15", endDate: "2026-11-17" });
+    await bob.mutation(api.loans.request, {
+      toolId: drill,
+      startDate: "2026-11-15",
+      endDate: "2026-11-17",
+    });
     const [incoming] = await alice.query(api.loans.listIncoming, {});
     const [mine] = await bob.query(api.loans.listMine, {});
     expect(incoming.borrowerFirstName).toBe("Bob");

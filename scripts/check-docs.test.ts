@@ -14,8 +14,10 @@ afterEach(() => {
 });
 
 const RULES = '# Rules\n\n<a id="rule-001"></a>\n\n## RULE-001 — Example\n\nText.\n';
-const SCENARIOS = '# Scenarios\n\n<a id="scenario-rule-001"></a>\n\n## Example for RULE-001\n\nText.\n';
-const INDEX_ROW = "| RULE-001 | active | [Rule](rules.md#rule-001) | [Scenario](scenarios.md#scenario-rule-001) | — |";
+const SCENARIOS =
+  '# Scenarios\n\n<a id="scenario-rule-001"></a>\n\n## Example for RULE-001\n\nText.\n';
+const INDEX_ROW =
+  "| RULE-001 | active | [Rule](rules.md#rule-001) | [Scenario](scenarios.md#scenario-rule-001) | — |";
 
 /** A minimal valid project; `files` adds or replaces files (null removes one). */
 function project(files: Record<string, string | null> = {}): string {
@@ -49,7 +51,10 @@ function errorsFor(files: Record<string, string | null>): string[] {
 test("a valid project passes and is counted", () => {
   const { errors, summary } = checkDocs(project());
   assert.deepEqual(errors, []);
-  assert.match(summary, /8 Markdown files, 5 links, 1 active behavior rules, 0 registered archive files/);
+  assert.match(
+    summary,
+    /8 Markdown files, 5 links, 1 active behavior rules, 0 registered archive files/,
+  );
 });
 
 test("a missing core file is reported, along with links to it", () => {
@@ -60,7 +65,9 @@ test("a missing core file is reported, along with links to it", () => {
 });
 
 test("broken files and anchors are reported with their line", () => {
-  const errors = errorsFor({ "SPEC.md": "# Spec\n\n[gone](nowhere.md)\n[bad](docs/rules.md#nope)\n" });
+  const errors = errorsFor({
+    "SPEC.md": "# Spec\n\n[gone](nowhere.md)\n[bad](docs/rules.md#nope)\n",
+  });
   assert.deepEqual(errors, [
     "SPEC.md:3: missing local target: nowhere.md",
     "SPEC.md:4: missing anchor: docs/rules.md#nope",
@@ -107,7 +114,9 @@ test("behavior rows need a known status and both references", () => {
   assert.deepEqual(errorsFor(index("| RULE-001 | retired | — | — | — |")), [
     "RULE-001: retired ID needs a reason or replacement",
   ]);
-  assert.deepEqual(errorsFor(index(`${INDEX_ROW}\n${INDEX_ROW}`)), ["Duplicate behavior ID: RULE-001"]);
+  assert.deepEqual(errorsFor(index(`${INDEX_ROW}\n${INDEX_ROW}`)), [
+    "Duplicate behavior ID: RULE-001",
+  ]);
 });
 
 test("a behavior reference needs a unique explicit anchor", () => {
@@ -124,15 +133,20 @@ test("source archives must match their registered checksum", () => {
   const sha = createHash("sha256").update(brief).digest("hex");
   const sources = (manifest: object, raw: Record<string, string>) => ({
     "docs/sources/manifest.json": JSON.stringify(manifest),
-    ...Object.fromEntries(Object.entries(raw).map(([name, text]) => [`docs/sources/raw/${name}`, text])),
+    ...Object.fromEntries(
+      Object.entries(raw).map(([name, text]) => [`docs/sources/raw/${name}`, text]),
+    ),
   });
-  const valid = checkDocs(project(sources({ files_sha256: { "raw/brief.md": sha } }, { "brief.md": brief })));
+  const valid = checkDocs(
+    project(sources({ files_sha256: { "raw/brief.md": sha } }, { "brief.md": brief })),
+  );
   assert.deepEqual(valid.errors, []);
   assert.match(valid.summary, /1 registered archive files/);
 
-  assert.deepEqual(errorsFor(sources({ files_sha256: { "raw/brief.md": sha } }, { "brief.md": "edited\n" })), [
-    "Archive checksum mismatch: raw/brief.md",
-  ]);
+  assert.deepEqual(
+    errorsFor(sources({ files_sha256: { "raw/brief.md": sha } }, { "brief.md": "edited\n" })),
+    ["Archive checksum mismatch: raw/brief.md"],
+  );
   assert.deepEqual(errorsFor(sources({ files_sha256: {} }, { "extra.md": "x" })), [
     "Unregistered archive file: docs/sources/raw/extra.md",
   ]);

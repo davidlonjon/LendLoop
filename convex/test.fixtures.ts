@@ -96,7 +96,8 @@ export async function neighborhood() {
     });
   }
 
-  const loan = async (loanId: Id<"loans">) => await t.run(async (ctx) => (await ctx.db.get(loanId))!);
+  const loan = async (loanId: Id<"loans">) =>
+    await t.run(async (ctx) => (await ctx.db.get(loanId))!);
 
   /** Notifications recorded so far, as [type, recipient email]. */
   const notifications = async () =>

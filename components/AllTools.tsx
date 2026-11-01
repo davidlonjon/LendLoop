@@ -11,7 +11,17 @@ import { CATEGORIES, type Category } from "@/convex/lib/model";
 import { formatRange } from "./format";
 import { RemoveListingButton } from "./RemoveListingButton";
 import { useMe } from "./SignedInGate";
-import { Badge, Button, Card, Empty, ErrorText, Field, inputStyles, Loading, PageHeader } from "./ui";
+import {
+  Badge,
+  Button,
+  Card,
+  Empty,
+  ErrorText,
+  Field,
+  inputStyles,
+  Loading,
+  PageHeader,
+} from "./ui";
 import { useRunner } from "./useRunner";
 
 type Tool = FunctionReturnType<typeof api.tools.listAll>[number];
@@ -87,7 +97,9 @@ function ToolCard({ tool, isAdmin }: { tool: Tool; isAdmin: boolean }) {
           ) : (
             <Button onClick={() => setRequesting(true)}>Request to borrow</Button>
           ))}
-        {isAdmin && !tool.isMine && <RemoveListingButton toolId={tool._id} label="Remove (admin)" />}
+        {isAdmin && !tool.isMine && (
+          <RemoveListingButton toolId={tool._id} label="Remove (admin)" />
+        )}
       </div>
     </Card>
   );

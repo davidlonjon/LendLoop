@@ -66,7 +66,11 @@ function IncomingRow({ request }: { request: Request }) {
           </Button>
         ))}
       {request.status === "pending" && (
-        <Button variant="secondary" disabled={pending} onClick={() => run(() => decline({ loanId }))}>
+        <Button
+          variant="secondary"
+          disabled={pending}
+          onClick={() => run(() => decline({ loanId }))}
+        >
           Decline
         </Button>
       )}

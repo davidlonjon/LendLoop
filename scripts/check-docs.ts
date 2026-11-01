@@ -72,7 +72,10 @@ export function anchors(text: string): Set<string> {
   const counts = new Map<string, number>();
   for (const m of text.matchAll(/^ {0,3}#{1,6}\s+(.+?)\s*#*\s*$/gm)) {
     const heading = m[1].replace(INLINE_LINK, (_, label: string) => label).replace(/<[^>]*>/g, "");
-    const slug = heading.toLowerCase().replace(/[^\p{L}\p{N}_\- ]/gu, "").replaceAll(" ", "-");
+    const slug = heading
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}_\- ]/gu, "")
+      .replaceAll(" ", "-");
     const suffix = counts.get(slug) ?? 0;
     counts.set(slug, suffix + 1);
     result.add(suffix ? `${slug}-${suffix}` : slug);
@@ -110,17 +113,26 @@ export function checkDocs(rootDir: string): CheckResult {
 
   for (const name of REQUIRED) {
     const path = join(root, name);
-    if (!existsSync(path) || !statSync(path).isFile()) errors.push("Missing required core file: " + name);
+    if (!existsSync(path) || !statSync(path).isFile())
+      errors.push("Missing required core file: " + name);
   }
 
   const rawRoot = join(root, "docs/sources/raw");
   const candidates = [
-    ...readdirSync(root).filter((name) => name.endsWith(".md")).map((name) => join(root, name)),
+    ...readdirSync(root)
+      .filter((name) => name.endsWith(".md"))
+      .map((name) => join(root, name)),
     ...filesUnder(join(root, "docs")).filter((path) => path.endsWith(".md")),
   ].filter((path) => statSync(path).isFile());
   const docs = new Map<string, string>();
   for (const path of [...new Set(candidates)].sort()) {
-    if (rel(path).split(sep).some((part) => part.startsWith(".")) || isInside(rawRoot, path)) continue;
+    if (
+      rel(path)
+        .split(sep)
+        .some((part) => part.startsWith(".")) ||
+      isInside(rawRoot, path)
+    )
+      continue;
     docs.set(path, visibleMarkdown(readFileSync(path, "utf8")));
   }
   const cache = new Map<string, Set<string>>();
@@ -131,10 +143,12 @@ export function checkDocs(rootDir: string): CheckResult {
     const hashAt = target.indexOf("#");
     const fragment = hashAt === -1 ? "" : target.slice(hashAt + 1);
     const beforeHash = hashAt === -1 ? target : target.slice(0, hashAt);
-    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(target) || target.startsWith("//")) return [null, fragment];
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(target) || target.startsWith("//"))
+      return [null, fragment];
     const pathPart = beforeHash.split("?", 1)[0];
     const path = pathPart ? resolve(dirname(source), safeDecode(pathPart)) : source;
-    if (path !== root && !isInside(root, path)) throw new Error("local link leaves repository: " + target);
+    if (path !== root && !isInside(root, path))
+      throw new Error("local link leaves repository: " + target);
     return [path, safeDecode(fragment)];
   }
 
@@ -186,8 +200,10 @@ export function checkDocs(rootDir: string): CheckResult {
       const registered = new Set<string>();
       for (const [name, expected] of Object.entries(registry)) {
         const path = resolve(sources, name);
-        if (!isInside(rawRoot, path)) throw new Error("Archive entry must stay under docs/sources/raw: " + name);
-        if (typeof expected !== "string" || !SHA256.test(expected)) throw new Error("Invalid SHA-256 for " + name);
+        if (!isInside(rawRoot, path))
+          throw new Error("Archive entry must stay under docs/sources/raw: " + name);
+        if (typeof expected !== "string" || !SHA256.test(expected))
+          throw new Error("Invalid SHA-256 for " + name);
         registered.add(path);
         if (createHash("sha256").update(readFileSync(path)).digest("hex") !== expected) {
           errors.push("Archive checksum mismatch: " + name);
@@ -212,7 +228,11 @@ export function checkDocs(rootDir: string): CheckResult {
       const id = match[1];
       if (indexed.has(id)) errors.push("Duplicate behavior ID: " + id);
       indexed.add(id);
-      const cells = row.trim().replace(/^\|+|\|+$/g, "").split("|").map((cell) => cell.trim());
+      const cells = row
+        .trim()
+        .replace(/^\|+|\|+$/g, "")
+        .split("|")
+        .map((cell) => cell.trim());
       if (cells.length < 5 || !["active", "retired"].includes(cells[1])) {
         errors.push(id + ": expected status active/retired and five columns");
         continue;
@@ -236,11 +256,19 @@ export function checkDocs(rootDir: string): CheckResult {
         }
         try {
           const [path, anchor] = localTarget(behaviorIndex, targets[0]);
-          if (path === null || path === behaviorIndex || extname(path) !== ".md" || anchor !== fragment) {
+          if (
+            path === null ||
+            path === behaviorIndex ||
+            extname(path) !== ".md" ||
+            anchor !== fragment
+          ) {
             throw new Error(`invalid ${label} reference`);
           }
           const text = docs.get(path);
-          if (text === undefined || explicitIds(text).filter((value) => value === fragment).length !== 1) {
+          if (
+            text === undefined ||
+            explicitIds(text).filter((value) => value === fragment).length !== 1
+          ) {
             throw new Error(`missing unique ${label} anchor`);
           }
         } catch (error) {

@@ -80,7 +80,11 @@ export function checkWorkflow(file: string, workflow: Workflow, secrets: string[
         errors.push(where(`node "${node.name}" uses an unknown ${type} credential`));
       }
     }
-    if (node.type === "n8n-nodes-base.crypto" && node.parameters?.action === "hmac" && !node.credentials?.crypto) {
+    if (
+      node.type === "n8n-nodes-base.crypto" &&
+      node.parameters?.action === "hmac" &&
+      !node.credentials?.crypto
+    ) {
       errors.push(where(`node "${node.name}" signs without a credential`));
     }
     for (const value of strings(node.parameters)) {
@@ -100,7 +104,11 @@ export function checkWorkflow(file: string, workflow: Workflow, secrets: string[
 
 export function checkWorkflows(root: string) {
   const dir = join(root, "n8n/workflows");
-  const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".json")).sort() : [];
+  const files = existsSync(dir)
+    ? readdirSync(dir)
+        .filter((f) => f.endsWith(".json"))
+        .sort()
+    : [];
   const secrets = envValues(join(root, ".env"));
   const errors: string[] = files.length ? [] : ["No workflow JSON found in n8n/workflows"];
   const ids = new Set<string>();
@@ -118,7 +126,10 @@ export function checkWorkflows(root: string) {
   if (files.length && !ids.has(ERROR_WORKFLOW_ID)) {
     errors.push(`The error workflow ${ERROR_WORKFLOW_ID} is missing`);
   }
-  return { errors, summary: `PASS: ${files.length} workflows, ${secrets.length} .env values checked.` };
+  return {
+    errors,
+    summary: `PASS: ${files.length} workflows, ${secrets.length} .env values checked.`,
+  };
 }
 
 function main(): number {

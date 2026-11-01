@@ -40,7 +40,10 @@ export const deliver = internalAction({
       try {
         const response = await fetch(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json", ...(await signatureHeaders(secret, body)) },
+          headers: {
+            "Content-Type": "application/json",
+            ...(await signatureHeaders(secret, body)),
+          },
           body,
           signal: controller.signal,
         });
@@ -81,7 +84,11 @@ export const recordAttempt = internalMutation({
       });
     } else {
       const delay = RETRY_DELAYS_MS[attempts - 1];
-      await ctx.db.patch(outboxId, { attempts, nextAttemptAt: Date.now() + delay, lastError: error });
+      await ctx.db.patch(outboxId, {
+        attempts,
+        nextAttemptAt: Date.now() + delay,
+        lastError: error,
+      });
       await ctx.scheduler.runAfter(delay, internal.outbox.deliver, { outboxId });
     }
   },

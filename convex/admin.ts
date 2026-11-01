@@ -78,7 +78,8 @@ export const listAuditLog = query({
         byOperator: entry.actorId === undefined,
         actorFirstName: entry.actorId === undefined ? null : await firstNameOf(ctx, entry.actorId),
         targetFirstName: await firstNameOf(ctx, entry.targetUserId),
-        toolName: entry.toolId === undefined ? null : ((await ctx.db.get(entry.toolId))?.name ?? null),
+        toolName:
+          entry.toolId === undefined ? null : ((await ctx.db.get(entry.toolId))?.name ?? null),
       })),
     );
   },

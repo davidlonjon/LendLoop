@@ -39,17 +39,35 @@ test("pinned data, kept run data and a missing error workflow are reported", () 
 });
 
 test("a secret in a parameter or in a credential reference is reported", () => {
-  const inParameter = { ...signer, parameters: { action: "hmac", value: "a".repeat(8) + "0123456789abcdef".repeat(3) } };
-  const inCredential = { ...signer, credentials: { crypto: { id: "llN8nToConvexKey", name: "x", data: { hmacSecret: "s" } } } };
-  assert.match(checkWorkflow("w.json", workflow({ nodes: [inParameter] })).join(), /looks like a secret/);
-  assert.match(checkWorkflow("w.json", workflow({ nodes: [inCredential] })).join(), /holds credential data/);
+  const inParameter = {
+    ...signer,
+    parameters: { action: "hmac", value: "a".repeat(8) + "0123456789abcdef".repeat(3) },
+  };
+  const inCredential = {
+    ...signer,
+    credentials: { crypto: { id: "llN8nToConvexKey", name: "x", data: { hmacSecret: "s" } } },
+  };
+  assert.match(
+    checkWorkflow("w.json", workflow({ nodes: [inParameter] })).join(),
+    /looks like a secret/,
+  );
+  assert.match(
+    checkWorkflow("w.json", workflow({ nodes: [inCredential] })).join(),
+    /holds credential data/,
+  );
 });
 
 test("signing without a credential, or with an unknown one, is reported", () => {
   const bare = { ...signer, credentials: undefined };
   const unknown = { ...signer, credentials: { crypto: { id: "somethingElse", name: "x" } } };
-  assert.match(checkWorkflow("w.json", workflow({ nodes: [bare] })).join(), /signs without a credential/);
-  assert.match(checkWorkflow("w.json", workflow({ nodes: [unknown] })).join(), /unknown crypto credential/);
+  assert.match(
+    checkWorkflow("w.json", workflow({ nodes: [bare] })).join(),
+    /signs without a credential/,
+  );
+  assert.match(
+    checkWorkflow("w.json", workflow({ nodes: [unknown] })).join(),
+    /unknown crypto credential/,
+  );
 });
 
 test("a value from .env found in a workflow is reported, and the error workflow must exist", () => {
@@ -57,7 +75,10 @@ test("a value from .env found in a workflow is reported, and the error workflow 
   roots.push(root);
   mkdirSync(join(root, "n8n/workflows"), { recursive: true });
   writeFileSync(join(root, ".env"), "N8N_TO_CONVEX_SECRET=not-hex-but-secret-value\n");
-  const leaked = workflow({ name: "Leaky", nodes: [{ ...signer, notes: "not-hex-but-secret-value" }] });
+  const leaked = workflow({
+    name: "Leaky",
+    nodes: [{ ...signer, notes: "not-hex-but-secret-value" }],
+  });
   writeFileSync(join(root, "n8n/workflows/leaky.json"), JSON.stringify(leaked));
   const { errors } = checkWorkflows(root);
   assert.ok(errors.some((e) => e.includes("contains a value from .env")));
