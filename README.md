@@ -172,6 +172,8 @@ Delivery is at least once. If n8n sends an email but every retry of its write-ba
 
 **Who can do what.** Every Convex function identifies the caller from the Clerk session, never from an argument, and checks the rule before touching data ([RULE-001](docs/rules.md#rule-001)). Roles live in Convex, not in Clerk metadata a user might edit, and only an operator grants admin, from the command line ([decision 0003](docs/decisions/0003-roles-live-in-convex.md)). A test lists every function the browser can call, checks each refuses a caller without a session, and checks none accepts a role ([`convex/access.test.ts`](convex/access.test.ts)). Admins get exactly three extra powers, and still can't act on other people's requests ([RULE-003](docs/rules.md#rule-003)).
 
+**Accountability.** Every use of an admin power on someone else (removing their listing, marking or unmarking a Trusted Lender) and every role change adds an entry to an audit log, which admins read on the Admin page: what was done, by whom, to whom and when. Entries hold IDs rather than copies of names or emails, and are only ever added: one helper writes them, and no function the browser can call takes one ([RULE-019](docs/rules.md#rule-019)).
+
 **What each party sees.**
 
 - The public list returns a tool's name and category, nothing else, not even its ID ([RULE-005](docs/rules.md#rule-005)).
@@ -194,6 +196,8 @@ Delivery is at least once. If n8n sends an email but every retry of its write-ba
 What I would change:
 
 - **Hosting.** A production Convex deployment, the Next.js app on Vercel, and n8n on n8n Cloud or self-hosted with Postgres and HTTPS. A real email provider replaces Mailpit by editing one n8n credential. Clerk moves to a production instance on the app's domain.
+- **On AWS.** The same shape maps onto AWS. The Next.js app on Amplify Hosting, or on Lambda behind CloudFront with OpenNext. n8n on ECS Fargate in private subnets, with its database on RDS Postgres, behind an Application Load Balancer that exposes only the webhook path over HTTPS; the editor stays reachable only through a VPN. Amazon SES replaces Mailpit. The signing secrets and n8n's encryption key live in Secrets Manager, injected into the ECS tasks and rotated there. Convex stays on Convex Cloud, or its open-source backend runs on ECS with RDS Postgres. Clerk stays, since the brief chose it; Cognito would be the AWS-native alternative.
+- **Audit.** Copy each audit log entry to an append-only store, such as S3 with Object Lock, so that not even an operator with database access can change past entries, and decide how long entries are kept. CloudTrail records who changed the AWS resources and secrets themselves.
 - **Configuration.** The Convex address in the workflows and the admin's email address are written in the workflow JSON today; production would keep one copy per environment, deployed from CI.
 - **Network.** HTTPS everywhere, and n8n reachable from the internet only at its webhook path. The local Convex backend listens on all interfaces, which is acceptable for development only.
 - **Secrets.** A secret manager, and rotation without downtime: accept the old and the new secret during a changeover.
@@ -201,7 +205,7 @@ What I would change:
 - **Abuse.** Rate limits on requests and listings per user, and moderation tools beyond removal.
 - **Users and data.** Keep users in sync with Clerk through its webhooks (deleted accounts, changed emails) instead of on each visit. Delete delivered outbox rows after a few weeks, since they hold emails, and define retention for everything else. Backups.
 - **Time.** "Today" is UTC everywhere; a real neighborhood would use its own time zone.
-- **Monitoring.** Failures also sent to an on-call channel, and alerts on Convex and n8n error rates.
+- **Monitoring.** Sentry for errors in the browser and in Convex functions, and Convex's and n8n's logs sent to Datadog or CloudWatch, with alerts on error rates and on failed deliveries. Failures also go to an on-call channel.
 - **Tests in CI.** The Convex tests, type checks, lint, build and both checkers on every pull request, and the browser checks run with Clerk's testing tokens.
 
 ## How I used AI

@@ -1,5 +1,5 @@
-import { describe, expect, test } from "vitest";
-import { api } from "./_generated/api";
+import { describe, expect, test, vi } from "vitest";
+import { api, internal } from "./_generated/api";
 import { drillFields, freezeToday, neighborhood } from "./test.fixtures";
 
 freezeToday();
@@ -61,6 +61,71 @@ describe("RULE-003: admins have exactly three extra powers", () => {
     ).rejects.toThrow("Only admins can do this.");
     await expect(carol.mutation(api.tools.remove, { toolId: drill })).rejects.toThrow(
       "You can only remove your own listings.",
+    );
+  });
+});
+
+/** Moves the frozen clock on a minute, without running scheduled functions. */
+function aMinuteLater() {
+  vi.setSystemTime(Date.now() + 60_000);
+}
+
+describe("RULE-019: admin actions are recorded", () => {
+  test("the scenario: Dana's removal and mark, and an operator's grant, newest first", async () => {
+    const { t, dana, drill, ids } = await neighborhood();
+    aMinuteLater();
+    await dana.mutation(api.tools.remove, { toolId: drill });
+    aMinuteLater();
+    await dana.mutation(api.admin.setTrustedLender, { userId: ids.alice, trusted: true });
+    aMinuteLater();
+    await t.mutation(internal.users.setRole, { email: "carol@example.com", role: "admin" });
+
+    expect(await dana.query(api.admin.listAuditLog, {})).toEqual([
+      expect.objectContaining({ action: "made_admin", byOperator: true, actorFirstName: null, targetFirstName: "Carol", toolName: null }),
+      expect.objectContaining({ action: "trusted_lender_marked", byOperator: false, actorFirstName: "Dana", targetFirstName: "Alice", toolName: null }),
+      expect.objectContaining({ action: "listing_removed", byOperator: false, actorFirstName: "Dana", targetFirstName: "Alice", toolName: "Drill" }),
+      // The fixture's own grant, when the neighborhood was set up.
+      expect.objectContaining({ action: "made_admin", byOperator: true, targetFirstName: "Dana" }),
+    ]);
+  });
+
+  test("unmarking and removing the admin role are recorded too", async () => {
+    const { t, dana, ids } = await neighborhood();
+    await dana.mutation(api.admin.setTrustedLender, { userId: ids.alice, trusted: true });
+    aMinuteLater();
+    await dana.mutation(api.admin.setTrustedLender, { userId: ids.alice, trusted: false });
+    aMinuteLater();
+    await t.mutation(internal.users.setRole, { email: "carol@example.com", role: "admin" });
+    aMinuteLater();
+    await t.mutation(internal.users.setRole, { email: "carol@example.com", role: "user" });
+
+    const actions = (await dana.query(api.admin.listAuditLog, {})).map((entry) => entry.action);
+    expect(actions.slice(0, 2)).toEqual(["made_user", "made_admin"]);
+    expect(actions.slice(2, 4)).toEqual(["trusted_lender_unmarked", "trusted_lender_marked"]);
+  });
+
+  test("ordinary actions, and admin calls that change nothing, are not recorded", async () => {
+    const { t, alice, dana, ids } = await neighborhood();
+    const before = await dana.query(api.admin.listAuditLog, {});
+
+    // Owners removing their own listings, an admin included, use no admin power.
+    const saw = await alice.mutation(api.tools.create, { ...drillFields, name: "Saw" });
+    await alice.mutation(api.tools.remove, { toolId: saw });
+    const rake = await dana.mutation(api.tools.create, { ...drillFields, name: "Rake" });
+    await dana.mutation(api.tools.remove, { toolId: rake });
+    // Alice is not a Trusted Lender, and Dana is already an admin.
+    await dana.mutation(api.admin.setTrustedLender, { userId: ids.alice, trusted: false });
+    await t.mutation(internal.users.setRole, { email: "dana@example.com", role: "admin" });
+
+    expect(await dana.query(api.admin.listAuditLog, {})).toEqual(before);
+  });
+
+  test("only admins can read the log, and it names people by first name only", async () => {
+    const { carol, dana } = await neighborhood();
+    await expect(carol.query(api.admin.listAuditLog, {})).rejects.toThrow("Only admins can do this.");
+    const [entry] = await dana.query(api.admin.listAuditLog, {});
+    expect(Object.keys(entry).sort()).toEqual(
+      ["_id", "action", "actorFirstName", "at", "byOperator", "targetFirstName", "toolName"].sort(),
     );
   });
 });

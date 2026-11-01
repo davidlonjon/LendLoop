@@ -57,7 +57,7 @@ flowchart LR
 | `/listings` | My listings: list, edit and remove tools | `tools.listMine`, `tools.create`, `tools.update`, `tools.remove` |
 | `/requests` | My requests, grouped by status, with Cancel when allowed | `loans.listMine`, `loans.cancel` |
 | `/incoming` | Incoming requests: Approve, Decline, Mark returned | `loans.listIncoming`, `loans.approve`, `loans.decline`, `loans.markReturned` |
-| `/admin` | Failed automations, lenders with the Trusted Lender mark, and all loans | `admin.listFailedAutomations`, `admin.listLenders`, `admin.setTrustedLender`, `admin.listLoans` |
+| `/admin` | Failed automations, lenders with the Trusted Lender mark, all loans, and the audit log | `admin.listFailedAutomations`, `admin.listLenders`, `admin.setTrustedLender`, `admin.listLoans`, `admin.listAuditLog` |
 
 - The signed-in pages live in the `app/(signed-in)` route group. `proxy.ts` sends signed-out visitors to Clerk's sign-in page, and `SignedInGate` renders a page only once Convex has the Clerk token and the user's record exists, so its queries don't fail while a first visit is being set up.
 - Pages show a button only when the rule allows it (no Approve after the start date, no Mark returned before it), but Convex checks again and the page shows its refusal message. The Admin link appears only for admins, and the admin page shows nothing to users.
@@ -70,12 +70,12 @@ flowchart LR
 | `users` | `ensureCurrent`, `current`; internal `setRole` | [RULE-001](rules.md#rule-001), [RULE-002](rules.md#rule-002) |
 | `tools` | `create`, `update`, `remove`, `listPublic`, `listAll`, `listMine` | [RULE-004](rules.md#rule-004) to [RULE-007](rules.md#rule-007) |
 | `loans` | `request`, `approve`, `decline`, `cancel`, `markReturned`, `listMine`, `listIncoming` | [RULE-008](rules.md#rule-008) to [RULE-014](rules.md#rule-014) |
-| `admin` | `listLenders`, `setTrustedLender`, `listLoans`, `listFailedAutomations` | [RULE-003](rules.md#rule-003), [RULE-018](rules.md#rule-018) |
+| `admin` | `listLenders`, `setTrustedLender`, `listLoans`, `listFailedAutomations`, `listAuditLog` | [RULE-003](rules.md#rule-003), [RULE-018](rules.md#rule-018), [RULE-019](rules.md#rule-019) |
 | `seed` | none; internal `run`, for demo data | |
 | `outbox` | none; internal `deliver`, `recordAttempt`, `get` | [RULE-016](rules.md#rule-016), [RULE-018](rules.md#rule-018) |
 | `automation` | none; internal `overdueLoans`, `recordEvent`, called by `http.ts` | [RULE-013](rules.md#rule-013), [RULE-015](rules.md#rule-015), [RULE-017](rules.md#rule-017) |
 
-Shared code lives in `convex/lib/`: `auth.ts` (who is calling), `dates.ts` (today in UTC, overlap, lent out, overdue), `loans.ts` (allowed status changes, recording notifications, the request view), `model.ts` (the category, condition and status lists, which the UI also imports) and `signing.ts` (signing and checking requests).
+Shared code lives in `convex/lib/`: `audit.ts` (the only code that writes the audit log, [RULE-019](rules.md#rule-019)), `auth.ts` (who is calling), `dates.ts` (today in UTC, overlap, lent out, overdue), `loans.ts` (allowed status changes, recording notifications, the request view), `model.ts` (the category, condition and status lists, which the UI also imports) and `signing.ts` (signing and checking requests).
 
 Every public function except `tools.listPublic` starts with `requireUser` or `requireAdmin`. `convex/access.test.ts` lists every public function and fails when a new one is missing from it, calls each without a session, and checks that none accepts a `role`.
 
@@ -91,6 +91,7 @@ Every public function except `tools.listPublic` starts with `requireUser` or `re
 | `admin.listLoans` | Approved and returned requests, with both first names. |
 | `admin.listFailedAutomations` | Deliveries to n8n that failed or are being retried (the email's purpose and recipient role, the tool, the dates, the last error, the attempt count), and failed n8n runs (workflow, node, message). No emails. |
 | `admin.listLenders` | Everyone who has listed a tool: first name, email, Trusted Lender mark, active listings. The email lets an admin tell apart two people with the same first name. |
+| `admin.listAuditLog` | The 50 latest audit entries: the action, when, whether an operator or an admin acted, the admin's and the target's first names, and the listing's name for a removal. No emails. |
 
 No view shows another user's email, except to admins in `admin.listLenders`.
 
@@ -150,8 +151,11 @@ The JSON in `n8n/workflows` is the source of truth. Each node and credential has
 | `loans` (as built) | `toolId`, `borrowerId`, `lenderId`, `startDate` and `endDate` (`YYYY-MM-DD`, both included), `status`, `statusChangedAt`. Indexed by tool and status, borrower, lender, and status. |
 | `outbox` (as built) | `loanId`, event `type`, `payload`, `status` (`pending`, `delivered`, `failed`), `attempts`, `nextAttemptAt`, `lastError`. The row's ID is the event ID. |
 | `automationEvents` (as built) | `key` (the idempotency key), `kind` (`notification`, `reminder`, `failure`), `loanId` for notifications and reminders, `detail` for failures. Indexed by key, loan and kind. |
+| `auditLog` (as built) | `actorId` (absent when an operator acted), `action` (`listing_removed`, `trusted_lender_marked`, `trusted_lender_unmarked`, `made_admin`, `made_user`), `targetUserId`, and `toolId` for a removal. IDs only: names are looked up when the log is read, so the log copies no personal data. |
 
 `automationEvents` also feeds the activity lines on each loan, such as "Overdue reminder sent 2 days ago".
+
+Convex has no per-table permissions, so "entries are only ever added" ([RULE-019](rules.md#rule-019)) holds by construction: `recordAudit` in `convex/lib/audit.ts` is the only code that writes `auditLog`, it only inserts, and `convex/access.test.ts` checks that no public function takes an audit entry's ID. A log that even an operator with database access couldn't alter would need an external append-only store; the README's production note covers that.
 
 ## HTTP endpoints for n8n (as built)
 

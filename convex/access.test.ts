@@ -37,6 +37,7 @@ async function sampleArgs(
     return { userId, toolId, loanId };
   });
   return {
+    "admin:listAuditLog": {},
     "admin:listFailedAutomations": {},
     "admin:listLenders": {},
     "admin:listLoans": {},
@@ -132,6 +133,21 @@ describe("RULE-002: two roles, granted outside the app", () => {
     for (const { name, fn } of await publicFunctions()) {
       const fields = fieldNames(JSON.parse(fn.exportArgs()));
       expect(fields, name).not.toContain("role");
+    }
+  });
+});
+
+describe("RULE-019: admin actions are recorded", () => {
+  test("no public function takes an audit log entry, so none can edit or delete one", async () => {
+    const tablesTaken = (fn: RegisteredFunction) =>
+      [...JSON.stringify(JSON.parse(fn.exportArgs())).matchAll(/"tableName":"(\w+)"/g)].map(
+        (match) => match[1],
+      );
+    const functions = await publicFunctions();
+    // The check can see ID arguments: tools.remove takes a tool.
+    expect(tablesTaken(functions.find((f) => f.name === "tools:remove")!.fn)).toContain("tools");
+    for (const { name, fn } of functions) {
+      expect(tablesTaken(fn), name).not.toContain("auditLog");
     }
   });
 });

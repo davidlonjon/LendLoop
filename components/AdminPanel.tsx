@@ -11,6 +11,7 @@ import { Badge, Button, Empty, ErrorText, Loading, PageHeader, Section } from ".
 import { useRunner } from "./useRunner";
 
 type Lender = FunctionReturnType<typeof api.admin.listLenders>[number];
+type AuditEntry = FunctionReturnType<typeof api.admin.listAuditLog>[number];
 
 export function AdminPanel() {
   const me = useMe();
@@ -31,8 +32,58 @@ export function AdminPanel() {
       <FailedAutomations />
       <Lenders />
       <AllLoans />
+      <AuditLog />
     </>
   );
+}
+
+/** Admin powers used on someone else, and role changes, newest first (RULE-019). */
+function AuditLog() {
+  const entries = useQuery(api.admin.listAuditLog, {});
+  return (
+    <Section title="Audit log">
+      {entries === undefined ? (
+        <Loading />
+      ) : entries.length === 0 ? (
+        <Empty>No admin actions yet.</Empty>
+      ) : (
+        <ul className="grid gap-2">
+          {entries.map((entry) => (
+            <li
+              key={entry._id}
+              className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-lg border border-stone-200 bg-white px-4 py-3 text-sm"
+            >
+              <span className="text-stone-700">{describeAuditEntry(entry)}</span>
+              <time
+                dateTime={new Date(entry.at).toISOString()}
+                title={new Date(entry.at).toUTCString()}
+                className="text-stone-500"
+              >
+                {timeAgo(entry.at)}
+              </time>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+function describeAuditEntry(entry: AuditEntry) {
+  const actor = entry.byOperator ? "An operator" : (entry.actorFirstName ?? "An admin");
+  const target = entry.targetFirstName ?? "a user";
+  switch (entry.action) {
+    case "listing_removed":
+      return `${actor} removed ${target}'s listing “${entry.toolName ?? "a tool"}”`;
+    case "trusted_lender_marked":
+      return `${actor} marked ${target} as Trusted Lender`;
+    case "trusted_lender_unmarked":
+      return `${actor} removed ${target}'s Trusted Lender mark`;
+    case "made_admin":
+      return `${actor} made ${target} an admin`;
+    case "made_user":
+      return `${actor} removed ${target}'s admin role`;
+  }
 }
 
 function Lenders() {

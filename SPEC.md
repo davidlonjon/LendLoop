@@ -63,6 +63,11 @@ Added by the owner (2026-10-30)
 - [x] A seed script with demo data, including an overdue loan (the request form can't create one)
 - [ ] A "How I used AI" section in the README
 
+Added by the owner (2026-11-01), after reading the full job posting, which stresses privacy, auditability and AWS
+
+- [x] An audit log of admin actions and role changes, which admins can read ([RULE-019](docs/rules.md#rule-019))
+- [x] The production note covers running on AWS, keeping the audit log, and the monitoring tools
+
 ## Exclusions and constraints
 
 - The stack is fixed by the brief: Next.js (App Router), Clerk, Convex, n8n and TypeScript.

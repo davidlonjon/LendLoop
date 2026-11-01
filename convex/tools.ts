@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
+import { recordAudit } from "./lib/audit";
 import { requireUser } from "./lib/auth";
 import { isLentOut, todayUtc } from "./lib/dates";
 import { approvedLoans, notify, setStatus } from "./lib/loans";
@@ -107,7 +108,8 @@ export const update = mutation({
  * The owner or an admin removes a listing (RULE-003, RULE-004). It is hidden,
  * not deleted. Its pending requests and its approved loans that haven't
  * started are cancelled and their borrowers notified; a loan in progress
- * stays (RULE-007).
+ * stays (RULE-007). An admin removing someone else's listing is recorded in
+ * the audit log (RULE-019).
  */
 export const remove = mutation({
   args: { toolId: v.id("tools") },
@@ -118,6 +120,14 @@ export const remove = mutation({
       throw new ConvexError("You can only remove your own listings.");
     }
     await ctx.db.patch(toolId, { removedAt: Date.now() });
+    if (tool.ownerId !== me._id) {
+      await recordAudit(ctx, {
+        actorId: me._id,
+        action: "listing_removed",
+        targetUserId: tool.ownerId,
+        toolId,
+      });
+    }
 
     const today = todayUtc();
     const open = await ctx.db

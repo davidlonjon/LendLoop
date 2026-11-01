@@ -1,13 +1,16 @@
 import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
+import { recordAudit } from "./lib/audit";
 import { requireAdmin } from "./lib/auth";
 import { todayUtc } from "./lib/dates";
 import { describeLoan, emailName, firstNameOf } from "./lib/loans";
 import { MAX_ATTEMPTS } from "./outbox";
 
 // An admin's three extra powers (RULE-003): remove any listing (tools.remove),
-// view all loans, and mark or unmark a lender as Trusted Lender.
+// view all loans, and mark or unmark a lender as Trusted Lender. Using a power
+// on someone else is recorded in the audit log, which admins read here
+// (RULE-019).
 
 /** Everyone who has listed a tool, so an admin can pick a lender to mark. */
 export const listLenders = query({
@@ -41,13 +44,43 @@ export const listLenders = query({
 export const setTrustedLender = mutation({
   args: { userId: v.id("users"), trusted: v.boolean() },
   handler: async (ctx, { userId, trusted }) => {
-    await requireAdmin(ctx);
+    const me = await requireAdmin(ctx);
     const user = await ctx.db.get(userId);
     if (user === null) {
       throw new ConvexError("This user doesn't exist.");
     }
-    await ctx.db.patch(userId, { trustedLender: trusted });
+    if (user.trustedLender !== trusted) {
+      await ctx.db.patch(userId, { trustedLender: trusted });
+      await recordAudit(ctx, {
+        actorId: me._id,
+        action: trusted ? "trusted_lender_marked" : "trusted_lender_unmarked",
+        targetUserId: userId,
+      });
+    }
     return null;
+  },
+});
+
+/**
+ * The 50 latest audit log entries, newest first (RULE-019). People appear by
+ * first name only, and the listing by its name.
+ */
+export const listAuditLog = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    const entries = await ctx.db.query("auditLog").order("desc").take(50);
+    return await Promise.all(
+      entries.map(async (entry) => ({
+        _id: entry._id,
+        at: entry._creationTime,
+        action: entry.action,
+        byOperator: entry.actorId === undefined,
+        actorFirstName: entry.actorId === undefined ? null : await firstNameOf(ctx, entry.actorId),
+        targetFirstName: await firstNameOf(ctx, entry.targetUserId),
+        toolName: entry.toolId === undefined ? null : ((await ctx.db.get(entry.toolId))?.name ?? null),
+      })),
+    );
   },
 });
 

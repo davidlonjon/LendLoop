@@ -147,3 +147,11 @@ Then: Convex keeps one reminder record, and the second run doesn't include Bob's
 Given: n8n is stopped.
 When: Alice approves Bob's request.
 Then: Convex retries the delivery with growing delays. After the last attempt, it is marked failed and appears in the admin view of failed automations. If n8n comes back in time, Bob gets his email.
+
+<a id="scenario-rule-019"></a>
+
+## Example for RULE-019
+
+Given: Dana is an admin.
+When: she removes Alice's drill and marks Alice as Trusted Lender, then an operator makes Carol an admin from the command line.
+Then: the audit log shows, newest first, "An operator made Carol an admin", "Dana marked Alice as Trusted Lender" and "Dana removed Alice's listing “Drill”", each with its time. When Alice removes a listing of her own, nothing is added. Carol, while still a user, can't read the log.

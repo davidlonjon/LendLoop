@@ -40,3 +40,13 @@ export const notificationTypeValidator = v.union(
   v.literal("request_cancelled_listing_removed"),
   v.literal("loan_returned"),
 );
+
+// What the audit log records (RULE-019): an admin's power used on someone
+// else, or an operator's role change.
+export const auditActionValidator = v.union(
+  v.literal("listing_removed"),
+  v.literal("trusted_lender_marked"),
+  v.literal("trusted_lender_unmarked"),
+  v.literal("made_admin"),
+  v.literal("made_user"),
+);

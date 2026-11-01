@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
+import { recordAudit } from "./lib/audit";
 import { findUserByClerkId, requireIdentity } from "./lib/auth";
 import { roleValidator } from "./schema";
 
@@ -57,7 +58,8 @@ export const current = query({
 
 /**
  * Grants or removes the admin role. Internal, so the browser cannot call it
- * (RULE-002). An operator runs it from the command line:
+ * (RULE-002). A change is recorded in the audit log, with no actor, since
+ * there is no session (RULE-019). An operator runs it from the command line:
  *
  *   npx convex run users:setRole '{"email": "dana@example.com", "role": "admin"}'
  */
@@ -73,7 +75,13 @@ export const setRole = internalMutation({
         `No user with the email ${email}. They must sign in to LendLoop once first.`,
       );
     }
-    await ctx.db.patch(user._id, { role });
+    if (user.role !== role) {
+      await ctx.db.patch(user._id, { role });
+      await recordAudit(ctx, {
+        action: role === "admin" ? "made_admin" : "made_user",
+        targetUserId: user._id,
+      });
+    }
     return `${user.email} is now ${role === "admin" ? "an admin" : "a user"}.`;
   },
 });

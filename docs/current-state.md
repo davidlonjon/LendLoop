@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-11-01. Phase: built. All 8 steps of the plan are done. LendLoop runs on the owner's Mac with every Setup step done, and the owner's hand test of 11 scenarios passed on 2026-11-01. Left for the owner: the items under "For the owner to review", including their own paragraph in the README's "How I used AI" and a judgment on the layout.
+Updated: 2026-11-01. Phase: built. All 8 steps of the plan are done. LendLoop runs on the owner's Mac with every Setup step done, and the owner's hand test of 11 scenarios passed on 2026-11-01. An audit log of admin actions was added the same day (RULE-019). Left for the owner: the items under "For the owner to review", including their own paragraph in the README's "How I used AI" and a judgment on the layout.
 
 ## Delivered
 
@@ -16,6 +16,7 @@ Updated: 2026-11-01. Phase: built. All 8 steps of the plan are done. LendLoop ru
 - Step 5: docker-compose with n8n 2.45.7 and Mailpit, and the three workflows ([architecture](architecture.md#n8n-workflows-as-built)), imported and published at every start, with `scripts/check-workflows.ts` to check their JSON.
 - Step 6: each loan shows its recent automation activity ("Overdue reminder sent 2 days ago"), and the admin page lists failed automations: deliveries that failed or are being retried, and failed n8n runs.
 - Step 7: the README for reviewers (setup, environment variables, architecture, n8n, security and data-minimization decisions, the production note, and a draft "How I used AI"), and the seed script (`npx convex run seed:run`), needed to test the reminders: four demo neighbors, eight tools and requests in every status, including an overdue loan.
+- After the owner's review against the brief and the full job posting, on 2026-11-01: an audit log of admin actions and role changes, on the Admin page ([RULE-019](rules.md#rule-019)), and a production note that covers running on AWS, keeping the audit log, and named monitoring tools. The review found every requirement of the brief met; what is left before submitting is under "Next concrete action".
 - Tests for every rule, linked from the [index](behaviors.md). For [RULE-014](rules.md#rule-014) and [RULE-016](rules.md#rule-016) to [RULE-018](rules.md#rule-018), they cover Convex's side, and n8n's side was checked live.
 - Three rules were settled by the owner during step 2 and recorded in [decision 0007](decisions/0007-rules-for-gaps-in-the-brief.md): an overdue tool stays lent out until returned ([RULE-005](rules.md#rule-005)), approval is refused once the start date has passed ([RULE-010](rules.md#rule-010)), and a loan can't be marked returned before it starts ([RULE-012](rules.md#rule-012)).
 
@@ -73,7 +74,7 @@ Choices made while the owner was away, each reversible:
 
 ## Next concrete action
 
-The owner's hand test passed (evidence below). Before submitting:
+The owner's hand test passed, the audit log included (evidence below). Before submitting:
 
 1. The owner goes through "For the owner to review", writes their paragraph in the README's "How I used AI" and judges the layout.
 2. `build` reaches `main` through a pull request, merged with Rebase and merge. On GitHub, `main` still holds only the first commit.
@@ -99,7 +100,15 @@ The build plan, completed:
 
 ## Verification evidence
 
-The owner's hand test, on 2026-11-01, on their Mac, in their browser, signed in as David (admin) and Emma (user), after the seed. 11 of 11 scenarios passed; Mailpit and the Convex tables were checked alongside:
+The audit log ([RULE-019](rules.md#rule-019)), on 2026-11-01:
+
+- `npm test` passes 79 tests (5 new). The four in `convex/admin.test.ts` failed before the code existed. Three faults were then planted one at a time, and each made tests fail: an owner's removal of their own listing logged (1 failure), a Trusted Lender change not logged (2), a role set to the role it already had logged (1).
+- `npm run typecheck`, `npm run lint` and `node scripts/check-docs.ts` pass. The local deployment took the new table and function, and kept its data.
+- In the owner's browser, signed in as David (admin): he unmarked Ana and Chloé, marked Ben, and removed Chloé's circular saw; an operator then made Emma an admin and a user again with `users:setRole`. The Admin page's audit log showed those six entries newest first, with first names and the listing's name, and the stored rows held IDs only. Admin actions taken before 2026-11-01 18:25 KST, including those of the hand test below, predate the log and are not in it.
+
+Review against the brief and the full job posting, on 2026-11-01: the posting's take-home section matched the archived brief word for word. Every requirement of the brief was found met, from the code, the checks and the hand test below. The posting also asks for things outside the repository, kept with the application rather than here.
+
+The owner's hand test, on 2026-11-01, on their Mac, in their browser, signed in as David (admin) and Emma (user), after the seed. 11 of 11 scenarios passed (a twelfth, for the audit log, is above); Mailpit and the Convex tables were checked alongside:
 
 1. Signed out, the home page listed the 6 tools free today, with name and category only; the overdue ladder and wheelbarrow and the camping stove lent out now were hidden; `/tools` asked to sign in.
 2. David's request for Ana's drill overlapping Dev's approved loan was refused; a request for other dates went through, and Ana's email didn't name him.

@@ -44,3 +44,9 @@ Routes from each rule ID to its exact wording in [rules](rules.md), its example 
 | RULE-016 | active | [Every request between Convex and n8n is signed](rules.md#rule-016) | [Example](scenarios.md#scenario-rule-016) | [automation](../convex/automation.test.ts); n8n's checks were tested live ([current state](current-state.md#verification-evidence)) |
 | RULE-017 | active | [Retries create no duplicates](rules.md#rule-017) | [Example](scenarios.md#scenario-rule-017) | [automation](../convex/automation.test.ts); a rerun was tested live ([current state](current-state.md#verification-evidence)) |
 | RULE-018 | active | [Failures are retried, then made visible](rules.md#rule-018) | [Example](scenarios.md#scenario-rule-018) | [automation](../convex/automation.test.ts), including the admin view; the error workflow was tested live ([current state](current-state.md#verification-evidence)) |
+
+## Accountability
+
+| ID | Status | Rule | Scenario | Tests |
+|---|---|---|---|---|
+| RULE-019 | active | [Admin actions are recorded](rules.md#rule-019) | [Example](scenarios.md#scenario-rule-019) | [admin](../convex/admin.test.ts), [access](../convex/access.test.ts) |

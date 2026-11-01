@@ -1,6 +1,7 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import {
+  auditActionValidator,
   categoryValidator,
   conditionValidator,
   loanStatusValidator,
@@ -85,4 +86,17 @@ export default defineSchema({
     .index("by_key", ["key"])
     .index("by_loan", ["loanId"])
     .index("by_kind", ["kind"]),
+
+  // Each use of an admin power on someone else, and each role change
+  // (RULE-019). Entries hold IDs, not copies of names or emails, and are only
+  // ever added, through lib/audit.ts.
+  auditLog: defineTable({
+    // The admin who acted. Absent when an operator changed a role from the
+    // command line, where there is no session.
+    actorId: v.optional(v.id("users")),
+    action: auditActionValidator,
+    // Whose listing was removed, or whose mark or role changed.
+    targetUserId: v.id("users"),
+    toolId: v.optional(v.id("tools")),
+  }),
 });
