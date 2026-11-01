@@ -2,10 +2,10 @@
 
 import { useMutation, usePaginatedQuery, type PaginatedQueryItem } from "convex/react";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { todayUtc } from "@/convex/lib/dates";
+import { daysIncluded, firstOverlap, requestDatesProblem, todayUtc } from "@/convex/lib/dates";
 import { CATEGORIES, type Category } from "@/convex/lib/model";
 import { AvailabilityBadge } from "./AvailabilityBadge";
 import { formatRange } from "./format";
@@ -106,7 +106,7 @@ function ToolCard({ tool, isAdmin }: { tool: Tool; isAdmin: boolean }) {
         {!tool.isMine &&
           !tool.overdue &&
           (requesting ? (
-            <RequestForm toolId={tool._id} onClose={hide} />
+            <RequestForm toolId={tool._id} booked={tool.booked} onClose={hide} />
           ) : (
             <Button ref={triggerRef} onClick={show}>
               Request to borrow
@@ -120,13 +120,43 @@ function ToolCard({ tool, isAdmin }: { tool: Tool; isAdmin: boolean }) {
   );
 }
 
-function RequestForm({ toolId, onClose }: { toolId: Id<"tools">; onClose: () => void }) {
+type DateRange = { startDate: string; endDate: string };
+
+/**
+ * What is wrong with the dates so far, checked as they are typed, against the
+ * tool's bookings already on the page. Convex checks everything again
+ * (RULE-009).
+ */
+function datesProblem(dates: DateRange, booked: DateRange[], today: string) {
+  if (!dates.startDate || !dates.endDate) {
+    return "Choose a start date and an end date.";
+  }
+  const problem = requestDatesProblem(dates, today);
+  if (problem !== null) {
+    return problem;
+  }
+  const clash = firstOverlap(dates, booked);
+  return clash && `Those dates overlap a booking, ${formatRange(clash)}.`;
+}
+
+function RequestForm({
+  toolId,
+  booked,
+  onClose,
+}: {
+  toolId: Id<"tools">;
+  booked: DateRange[];
+  onClose: () => void;
+}) {
   const request = useMutation(api.loans.request);
   const today = todayUtc();
   const [startDate, setStartDate] = useState(today);
   const [endDate, setEndDate] = useState(today);
   const [sent, setSent] = useState(false);
   const { run, pending, error } = useRunner();
+  const hintId = useId();
+  const problem = datesProblem({ startDate, endDate }, booked, today);
+  const days = problem ? 0 : daysIncluded({ startDate, endDate });
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -161,6 +191,8 @@ function RequestForm({ toolId, onClose }: { toolId: Id<"tools">; onClose: () => 
           min={today}
           value={startDate}
           required
+          aria-describedby={hintId}
+          aria-invalid={problem !== null}
           onChange={(e) => {
             setStartDate(e.target.value);
             if (endDate < e.target.value) setEndDate(e.target.value);
@@ -175,10 +207,12 @@ function RequestForm({ toolId, onClose }: { toolId: Id<"tools">; onClose: () => 
           min={startDate}
           value={endDate}
           required
+          aria-describedby={hintId}
+          aria-invalid={problem !== null}
           onChange={(e) => setEndDate(e.target.value)}
         />
       </Field>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending || problem !== null}>
         Send request
       </Button>
       {/* Closing the form while sending would hide a request that still goes
@@ -187,6 +221,13 @@ function RequestForm({ toolId, onClose }: { toolId: Id<"tools">; onClose: () => 
         Cancel
       </Button>
       <div className="w-full">
+        <p
+          id={hintId}
+          aria-live="polite"
+          className={`text-sm ${problem ? "text-red-700" : "text-stone-600"}`}
+        >
+          {problem ?? (days === 1 ? "1 day" : `${days} days`)}
+        </p>
         <ErrorText>{error}</ErrorText>
       </div>
     </form>

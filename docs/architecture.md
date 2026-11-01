@@ -53,7 +53,7 @@ flowchart LR
 | Path | Page | Calls |
 |---|---|---|
 | `/` | Name, tagline, sign-in button, and the tools available today | `tools.listPublic` |
-| `/tools` | All tools with availability and a category filter; request form; Remove for admins | `tools.listAll`, `loans.request`, `tools.remove` |
+| `/tools` | All tools with availability and a category filter; request form, which checks the dates as they are typed and shows the number of days; Remove for admins | `tools.listAll`, `loans.request`, `tools.remove` |
 | `/listings` | My listings: list, edit and remove tools | `tools.listMine`, `tools.create`, `tools.update`, `tools.remove` |
 | `/requests` | My requests, in four groups (overdue, waiting, approved, past), each with Show more, and Cancel when allowed; an overdue loan says when it was due and who to return it to | `loans.listMine`, `loans.cancel` |
 | `/incoming` | Incoming requests, overdue loans first: Approve, Decline, Mark returned | `loans.listIncoming`, `loans.approve`, `loans.decline`, `loans.markReturned` |
@@ -77,7 +77,7 @@ flowchart LR
 | `outbox` | none; internal `deliver`, `recordAttempt`, `get`, and `sweepStuckDeliveries`, run every five minutes by `crons.ts` | [RULE-016](rules.md#rule-016), [RULE-018](rules.md#rule-018) |
 | `automation` | none; internal `overdueLoans`, `recordEvent`, called by `http.ts`, and `checkReminders`, run daily at 09:20 UTC by `crons.ts` | [RULE-013](rules.md#rule-013), [RULE-015](rules.md#rule-015), [RULE-017](rules.md#rule-017) |
 
-Shared code lives in `convex/lib/`: `audit.ts` (the only code that writes the audit log, [RULE-019](rules.md#rule-019)), `auth.ts` (who is calling), `dates.ts` (today in UTC, overlap, lent out, overdue), `loans.ts` (allowed status changes, recording notifications, the request view), `outbox.ts` (scheduling delivery attempts and the retry policy), `model.ts` (the category, condition and status lists, which the UI also imports) and `signing.ts` (signing and checking requests).
+Shared code lives in `convex/lib/`: `audit.ts` (the only code that writes the audit log, [RULE-019](rules.md#rule-019)), `auth.ts` (who is calling), `dates.ts` (today in UTC, overlap, lent out, overdue, and the checks of a request's dates, which the request form runs too), `loans.ts` (allowed status changes, recording notifications, the request view), `outbox.ts` (scheduling delivery attempts and the retry policy), `model.ts` (the category, condition and status lists, which the UI also imports) and `signing.ts` (signing and checking requests).
 
 Every public function except `tools.listPublic` starts with `requireUser` or `requireAdmin`. `convex/access.test.ts` lists every public function and fails when a new one is missing from it, calls each without a session, and checks that none accepts a `role`.
 

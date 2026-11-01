@@ -2,7 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { mutation, query } from "./_generated/server";
 import { requireUser } from "./lib/auth";
-import { isCalendarDate, isOverdue, rangesOverlap, todayUtc } from "./lib/dates";
+import { isOverdue, rangesOverlap, requestDatesProblem, todayUtc } from "./lib/dates";
 import { MAX_PENDING_REQUESTS, requestGroupValidator } from "./lib/model";
 import { views } from "./lib/views";
 import {
@@ -34,14 +34,9 @@ export const request = mutation({
     if (tool.ownerId === me._id) {
       throw new ConvexError("You can't borrow your own tool.");
     }
-    if (!isCalendarDate(startDate) || !isCalendarDate(endDate)) {
-      throw new ConvexError("Dates must be real days, written YYYY-MM-DD.");
-    }
-    if (startDate < todayUtc()) {
-      throw new ConvexError("The start date can't be in the past.");
-    }
-    if (endDate < startDate) {
-      throw new ConvexError("The end date can't be before the start date.");
+    const problem = requestDatesProblem({ startDate, endDate }, todayUtc());
+    if (problem !== null) {
+      throw new ConvexError(problem);
     }
     const pending = await ctx.db
       .query("loans")
