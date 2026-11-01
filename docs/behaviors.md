@@ -56,3 +56,9 @@ Routes from each rule ID to its exact wording in [rules](rules.md), its example 
 | ID | Status | Rule | Scenario | Tests |
 |---|---|---|---|---|
 | RULE-020 | active | [Limits per user](rules.md#rule-020) | [Example](scenarios.md#scenario-rule-020) | [limits](../convex/limits.test.ts) |
+
+## Retention
+
+| ID | Status | Rule | Scenario | Tests |
+|---|---|---|---|---|
+| RULE-021 | active | [Notifications forget their recipient after 30 days](rules.md#rule-021) | [Example](scenarios.md#scenario-rule-021) | [retention](../convex/retention.test.ts) |

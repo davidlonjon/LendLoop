@@ -15,4 +15,11 @@ crons.daily(
   internal.automation.checkReminders,
 );
 
+// RULE-021: notifications forget their recipient after 30 days.
+crons.daily(
+  "clear old notification recipients",
+  { hourUTC: 3, minuteUTC: 10 },
+  internal.outbox.clearOldRecipients,
+);
+
 export default crons;

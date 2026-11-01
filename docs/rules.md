@@ -155,7 +155,7 @@ Each write-back from n8n carries an idempotency key. A second write with the sam
 
 ### RULE-018 — Failures are retried, then made visible
 
-Convex retries a failed delivery to n8n with growing delays. An attempt that stops before it records its result, for example because the backend restarted mid-delivery, counts as failed. After the last attempt, the delivery is marked failed and shown to admins. When an n8n run fails, the error workflow records the failure in Convex, where admins see it too. When overdue loans still have no reminder for the day at 09:20 UTC, over an hour after the daily run, Convex records that as a failure, since n8n doesn't make up a run it missed. No failure is silent. An admin can retry a failed delivery: it starts again from its first attempt, with the same event ID, so n8n's write-back for it stays idempotent ([RULE-017](#rule-017)). Only a delivery marked failed can be retried, so one still being retried or already delivered isn't sent twice.
+Convex retries a failed delivery to n8n with growing delays. An attempt that stops before it records its result, for example because the backend restarted mid-delivery, counts as failed. After the last attempt, the delivery is marked failed and shown to admins. When an n8n run fails, the error workflow records the failure in Convex, where admins see it too. When overdue loans still have no reminder for the day at 09:20 UTC, over an hour after the daily run, Convex records that as a failure, since n8n doesn't make up a run it missed. No failure is silent. An admin can retry a failed delivery, unless its recipient's details were cleared ([RULE-021](#rule-021)): it starts again from its first attempt, with the same event ID, so n8n's write-back for it stays idempotent ([RULE-017](#rule-017)). Only a delivery marked failed can be retried, so one still being retried or already delivered isn't sent twice.
 
 ## Accountability
 
@@ -172,3 +172,11 @@ Each time an admin uses a power on someone else, and each time an operator chang
 ### RULE-020 — Limits per user
 
 A user has at most 10 active listings, not counting removed ones, and at most 10 pending requests as a borrower. Admins have the same limits. Convex refuses the 11th listing with "Remove a listing to add another." and the 11th pending request with "Cancel a request or wait for answers." A removed listing, and a request that is cancelled, declined or approved, frees a place.
+
+## Retention
+
+<a id="rule-021"></a>
+
+### RULE-021 — Notifications forget their recipient after 30 days
+
+Convex keeps a record of each notification, with the recipient's email and first name, so that it can deliver it and retry it. Thirty days after a notification was created, once it is delivered or failed, a daily job clears the email and first name from its record. The record keeps the notification's type and status, the tool name and the dates, which the activity lines and the admin view read. A notification still being delivered keeps them until it is delivered or fails. A cleared delivery can't be retried ([RULE-018](#rule-018)).

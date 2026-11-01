@@ -159,6 +159,11 @@ export const retryDelivery = mutation({
     if (row.status !== "failed") {
       throw new ConvexError("Only a failed delivery can be retried.");
     }
+    if (row.clearedAt !== undefined) {
+      throw new ConvexError(
+        "This delivery is more than 30 days old, so its recipient's details were cleared.",
+      );
+    }
     const loan = await getLoan(ctx, row.loanId);
     await ctx.db.patch("outbox", outboxId, {
       status: "pending",

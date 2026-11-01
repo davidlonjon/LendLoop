@@ -64,7 +64,9 @@ export default defineSchema({
     loanId: v.id("loans"),
     type: notificationTypeValidator,
     payload: v.object({
-      recipientEmail: v.string(),
+      // Both cleared 30 days after the notification, once it is delivered or
+      // failed (RULE-021).
+      recipientEmail: v.optional(v.string()),
       recipientFirstName: v.optional(v.string()),
       toolName: v.string(),
       startDate: v.string(),
@@ -77,9 +79,14 @@ export default defineSchema({
     lastError: v.optional(v.string()),
     // The scheduled job of the latest attempt, which the sweep checks.
     deliveryJobId: v.optional(v.id("_scheduled_functions")),
+    // When the recipient's email and first name were cleared (RULE-021).
+    clearedAt: v.optional(v.number()),
   })
     .index("by_loan", ["loanId"])
-    .index("by_status", ["status"]),
+    .index("by_status", ["status"])
+    // Rows not cleared yet, by status, oldest first: the daily clearing reads
+    // only these.
+    .index("by_cleared_and_status", ["clearedAt", "status"]),
 
   // What n8n reports back: a notification sent, a reminder sent, or a failed
   // run. The key makes each write-back idempotent (RULE-017, decision 0006).

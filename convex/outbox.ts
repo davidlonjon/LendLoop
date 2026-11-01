@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalAction, internalMutation, internalQuery } from "./_generated/server";
-import { recordOutcome } from "./lib/outbox";
+import { KEEP_RECIPIENT_MS, recordOutcome } from "./lib/outbox";
 import { signatureHeaders } from "./lib/signing";
 
 // Delivery of outbox rows to n8n's request notification webhook (decision
@@ -94,6 +94,46 @@ export const sweepStuckDeliveries = internalMutation({
         continue;
       }
       await recordOutcome(ctx, row, "The delivery attempt stopped before it recorded a result.");
+    }
+    return null;
+  },
+});
+
+// Rows cleared per run; a run that finds more schedules the next one.
+const CLEAR_BATCH = 100;
+
+/**
+ * Run daily (crons.ts). Clears the recipient's email and first name from
+ * notifications created more than 30 days ago that are delivered or failed,
+ * keeping the type, status, tool name and dates, which the activity lines and
+ * the admin view read (RULE-021). A row still being delivered keeps them.
+ */
+export const clearOldRecipients = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const now = Date.now();
+    let more = false;
+    for (const status of ["delivered", "failed"] as const) {
+      const rows = await ctx.db
+        .query("outbox")
+        .withIndex("by_cleared_and_status", (q) =>
+          q
+            .eq("clearedAt", undefined)
+            .eq("status", status)
+            .lt("_creationTime", now - KEEP_RECIPIENT_MS),
+        )
+        .take(CLEAR_BATCH);
+      for (const row of rows) {
+        const { toolName, startDate, endDate, status: loanStatus } = row.payload;
+        await ctx.db.patch("outbox", row._id, {
+          payload: { toolName, startDate, endDate, status: loanStatus },
+          clearedAt: now,
+        });
+      }
+      more ||= rows.length === CLEAR_BATCH;
+    }
+    if (more) {
+      await ctx.scheduler.runAfter(0, internal.outbox.clearOldRecipients, {});
     }
     return null;
   },

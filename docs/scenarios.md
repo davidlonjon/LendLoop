@@ -163,3 +163,11 @@ Then: the audit log shows, newest first, "An operator made Carol an admin", "Dan
 Given: Alice has 10 active listings, and Bob has 10 pending requests.
 When: Alice lists an 11th tool, and Bob asks for an 11th one.
 Then: both are refused, Alice told to remove a listing, Bob to cancel a request or wait for answers. Once Alice removes a listing she can add another, and once she declines one of Bob's requests he can send another.
+
+<a id="scenario-rule-021"></a>
+
+## Example for RULE-021
+
+Given: Alice approved Bob's request for the drill on 2026-10-01, and the approval email was delivered; another notification that day failed after its last attempt.
+When: the daily job runs on 2026-10-30, then on 2026-11-01.
+Then: on 2026-10-30 both records still hold Bob's email and first name. On 2026-11-01 neither does; each still says it was an approval email for the drill, with its dates and its status. Bob's loan still shows "Approval email sent to the borrower", the failure still shows on the Admin page, and Dana can no longer retry it.

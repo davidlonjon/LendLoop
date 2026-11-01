@@ -11,6 +11,9 @@ export const RETRY_DELAYS_MS = [10_000, 60_000, 5 * 60_000, 30 * 60_000];
 /** The first attempt, then one retry per delay. */
 export const MAX_ATTEMPTS = RETRY_DELAYS_MS.length + 1;
 
+/** How long a notification keeps its recipient's email and first name (RULE-021). */
+export const KEEP_RECIPIENT_MS = 30 * 24 * 60 * 60 * 1000;
+
 /**
  * Schedules an attempt to deliver the row, and keeps the scheduled job's ID so
  * that the sweep can tell an attempt still under way from one that stopped.

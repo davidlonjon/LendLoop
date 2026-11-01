@@ -185,6 +185,8 @@ Delivery is at least once. If n8n sends an email but every retry of its write-ba
 
 **What travels to n8n.** A notification carries the event ID and type, the recipient's email and first name, the tool name, the dates and the new status; the overdue list carries the loan ID, the borrower's email and first name, the tool name and the end date ([RULE-015](docs/rules.md#rule-015)). n8n keeps no data from successful runs, and the data of failed runs for 3 days. A failure report masks any address a mail server's error quotes.
 
+**How long it is kept.** Convex keeps each notification's record, with the recipient's email and first name, so that it can deliver and retry it. Thirty days after a notification was created, once it is delivered or failed, a daily job clears both, keeping the type, status, tool name and dates that the activity lines and the Admin page read ([RULE-021](docs/rules.md#rule-021)). Accounts, listings, loans and the audit log are kept for as long as the app runs.
+
 **The integration.**
 
 - Every request between Convex and n8n carries an HMAC-SHA256 signature over its timestamp and exact body, with one secret per direction. The receiver rejects a missing or wrong signature, or a timestamp more than five minutes off, before reading the content, and compares signatures in constant time ([RULE-016](docs/rules.md#rule-016), [decision 0004](docs/decisions/0004-signed-requests-between-convex-and-n8n.md)). A rejected request learns nothing about why. Convex logs the reason; n8n keeps no record of the requests it rejects.
@@ -207,7 +209,7 @@ What I would change:
 - **Secrets.** A secret manager, and rotation without downtime: accept the old and the new secret during a changeover. n8n gets its secrets as mounted files (Docker secrets) rather than environment variables, so they don't stay in the container's configuration.
 - **Reliability.** A "send again" button on failed deliveries. Delivery is at least once: an attempt that reached n8n but stopped before Convex recorded it is sent again, so the n8n side could also check whether an event was already emailed.
 - **Abuse.** Rate limits on requests and listings per user, and moderation tools beyond removal.
-- **Users and data.** Keep users in sync with Clerk through its webhooks (deleted accounts, changed emails) instead of on each visit. Delete delivered outbox rows after a few weeks, since they hold emails, and define retention for everything else. Backups.
+- **Users and data.** Keep users in sync with Clerk through its webhooks (deleted accounts, changed emails) instead of on each visit. Define retention for what is still kept for good: accounts, listings, loans and the audit log (notifications already lose their recipient after 30 days). Backups.
 - **Time.** "Today" is UTC everywhere; a real neighborhood would use its own time zone.
 - **Monitoring.** Sentry for errors in the browser and in Convex functions, and Convex's and n8n's logs sent to Datadog or CloudWatch, with alerts on error rates and on failed deliveries. Failures also go to an on-call channel.
 - **CI.** CI already runs every check below on each pull request, and scans the history for secrets. Production would add the browser checks, run with Clerk's testing tokens, and deploy from CI once they pass.
