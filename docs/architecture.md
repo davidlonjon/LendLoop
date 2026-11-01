@@ -113,7 +113,7 @@ No view shows another user's email, except to admins in `admin.listLenders`.
 **Overdue reminders ([RULE-013](rules.md#rule-013), [RULE-017](rules.md#rule-017))**
 
 1. As built: every day at 08:00 UTC (or when started by hand), n8n requests the overdue list from Convex with a signed call.
-2. For each loan, it emails the borrower, then writes back `{ key: "reminder:<loanId>:<YYYY-MM-DD>", kind: "reminder", loanId }`. Only sent reminders are written back; a failed email fails the run, which the error workflow reports.
+2. For each loan, it emails the borrower, then writes back `{ key: "reminder:<loanId>:<YYYY-MM-DD>", kind: "reminder", loanId }`. Only sent reminders are written back. An email the mail server refuses doesn't stop the others: once the sent ones are recorded, the run fails on purpose with the unsent loans' IDs, and the error workflow reports it. An unsent reminder isn't recorded, so a rerun that day, or the next day's run, tries again.
 3. As built: loans with a reminder recorded under that day's key are left out of the list, so a rerun sends nothing new.
 
 **Failures ([RULE-018](rules.md#rule-018))**
@@ -133,12 +133,12 @@ The JSON in `n8n/workflows` is the source of truth. Each node and credential has
 | Workflow (ID) | Nodes, in order |
 |---|---|
 | Request notification (`llRequestNotify1`) | Webhook (raw body kept) → Extract From File (raw body as text) → Crypto HMAC with the "Convex to n8n" credential → Code (constant-time comparison, 5-minute window, parse the verified text) → If valid: Respond 200 → Code (write the email) → Send Email → Code (write-back body) → Crypto HMAC with the "n8n to Convex" credential → HTTP Request to Convex. If not: Respond 401. |
-| Overdue reminders (`llOverdueRemind1`) | Schedule (08:00 UTC) → Code (timestamp) → Crypto HMAC → HTTP GET overdue list (one item per loan) → Code (write the reminder) → Send Email → Code (write-back body) → Crypto HMAC → HTTP Request to Convex |
+| Overdue reminders (`llOverdueRemind1`) | Schedule (08:00 UTC) → Code (timestamp) → Crypto HMAC → HTTP GET overdue list (one item per loan) → Code (write the reminder) → Send Email, each loan on its own → Code (write-back body) → Crypto HMAC → HTTP Request to Convex. Refused emails: Code (list the unsent loans) → Stop and Error. |
 | Error handler (`llErrorHandler01`) | Error Trigger → Code (describe the failure) → Crypto HMAC → HTTP Request to Convex (continues on failure) → Send Email to the admin |
 
-- **Signing in n8n.** The Crypto node (version 2) reads its HMAC secret from a `crypto` credential, so no secret appears in a workflow. It hashes a string, so the webhook's raw body is first turned back into text with Extract From File; the signature then covers the exact bytes Convex sent. Outgoing bodies are built as strings, signed, and sent unchanged with the HTTP Request node's raw body option.
+- **Signing in n8n.** The Crypto node (version 2) reads its HMAC secret from a `crypto` credential, so no secret appears in a workflow. It hashes a string, so the webhook's raw body is first turned back into text with Extract From File; the signature then covers the exact bytes Convex sent. A body Extract From File can't read, such as a multipart form, continues without text and gets 401 like a wrong signature, rather than failing the run and alerting the admin for every such request. Outgoing bodies are built as strings, signed, and sent unchanged with the HTTP Request node's raw body option.
 - **Credentials.** `n8n/start.sh` builds three credentials at every start: the two signing secrets from the container's environment (read from `.env`), and the Mailpit SMTP settings. n8n encrypts them on import. The script unsets the secrets before starting n8n, and `N8N_BLOCK_ENV_ACCESS_IN_NODE` stays on.
-- **Retries.** Every HTTP Request and Send Email node retries 3 times, 5 seconds apart. A run that still fails goes to the error workflow.
+- **Retries.** Every HTTP Request node, and the Send Email nodes of the notification and the error workflow, retry 3 times, 5 seconds apart. A run that still fails goes to the error workflow. The reminder's Send Email node doesn't retry: it sends one email per loan, n8n retries a node as a whole, and a retry would send the reminders already sent again ([RULE-017](rules.md#rule-017)). Its "continue on error" setting sends refused emails to a second output instead.
 - **Kept data.** `EXECUTIONS_DATA_SAVE_ON_SUCCESS=none`, and each workflow's settings say the same, so successful runs leave no personal data in n8n ([RULE-015](rules.md#rule-015)). Failed runs are kept for debugging.
 - **Check.** `node scripts/check-workflows.ts` checks the JSON for secrets, pinned data, credential references and these settings.
 

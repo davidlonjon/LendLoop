@@ -86,8 +86,8 @@ The engineering review of 2026-11-01 (the Convex code, the frontend, and n8n wit
 2. Fix, each with a test that fails first where Convex can test it:
    - ~~No HTTP security headers: no Content-Security-Policy, no protection against framing, no `nosniff` or `Referrer-Policy`, and `X-Powered-By` is sent.~~ Done 2026-11-01.
    - ~~An outbox row stays pending forever if `deliver` dies before `recordAttempt` (Convex runs a scheduled action at most once). With no attempt yet, it never shows on the Admin page, and the list of retrying rows keeps the oldest 50, not the newest.~~ Done 2026-11-01.
-   - n8n: a multipart POST makes "Raw body as text" fail before the signature check, which starts the error workflow: a failure row and an admin email per request, with no secret needed. From reading n8n's source, not reproduced.
-   - n8n: one rejected reminder address makes "Send the reminder" retry the whole batch, so some borrowers get duplicates, the rest none, and nothing is recorded. From reading n8n's source, not reproduced.
+   - ~~n8n: a multipart POST makes "Raw body as text" fail before the signature check, which starts the error workflow: a failure row and an admin email per request, with no secret needed. From reading n8n's source, not reproduced.~~ Done 2026-11-01.
+   - ~~n8n: one rejected reminder address makes "Send the reminder" retry the whole batch, so some borrowers get duplicates, the rest none, and nothing is recorded. From reading n8n's source, not reproduced.~~ Done 2026-11-01.
    - ~~`convex/http.ts` answers any error that isn't a `ConvexError` with 400 and doesn't log it.~~ Done 2026-11-01.
    - A missed 08:00 run leaves no trace, and neither container restarts after a reboot (no `restart:` policy).
    - The README overstates two things: the signing secrets also stay in the n8n container's environment, and n8n doesn't log the requests it rejects.
@@ -115,6 +115,11 @@ The build plan, completed:
 8. ~~Check every flow end to end in a browser, and record the evidence here.~~ Done 2026-10-30.
 
 ## Verification evidence
+
+The n8n fixes, on 2026-11-01, against the running containers. Both problems were reproduced first:
+
+- An unsigned multipart POST to the notification webhook got `500 "Error in workflow"` and added a failure row in Convex and an admin email. After the fix, a multipart form (with a file, or fields only), a urlencoded form and a `text/plain` body each got 401, with no failure row and no email. A signed notification from Convex was still delivered at the first attempt, recorded and emailed.
+- With two overdue loans and the second borrower's address made unsendable (`not an address` in the dev data, put back afterwards), and the reminder workflow on an every-minute schedule for one run: before the fix, the first borrower got 3 copies of the reminder, the second none, nothing was recorded, and the run failed at "Send the reminder". After, the first borrower got one reminder, recorded, then the run failed at "Fail the run" with `1 of 2 reminders weren't sent (loans <id>): No recipients defined`, which the error workflow recorded and emailed.
 
 Write-back errors, on 2026-11-01: a test stores two events with one key, so that recording a third throws inside Convex; the endpoint answers 500 and logs the error, where it answered 400 before. Against the local backend, signed write-backs that were malformed (no key, `loanId: null`, a bare string) got 400 "The event doesn't have the expected fields.", and ones that broke a rule got 400 with the rule's message, which shows a `ConvexError` still reaches `http.ts` intact.
 

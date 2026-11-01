@@ -132,9 +132,7 @@
           "name": "LendLoop: Mailpit SMTP"
         }
       },
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 5000
+      "onError": "continueErrorOutput"
     },
     {
       "id": "55f69399-55c9-5389-aa74-f1902d8520a7",
@@ -209,6 +207,34 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000
+    },
+    {
+      "id": "f42c547d-4214-461d-b76f-33884c70bcca",
+      "name": "List the unsent reminders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        500
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// The reminders the mail server refused. Their loans aren't recorded as\n// reminded, so the next run tries again. Named by loan ID only: a mail\n// server's error can quote the address (RULE-015).\nconst unsent = $input.all();\nconst loans = unsent.map((item) => item.json.loanId).join(', ');\nconst error = String(unsent[0]?.json.error ?? 'unknown error').replace(/\\S+@\\S+/g, '<address>');\nconst total = $('Write the reminder').all().length;\nreturn [{ json: { message: `${unsent.length} of ${total} reminders weren't sent (loans ${loans}): ${error}` } }];\n"
+      }
+    },
+    {
+      "id": "4a604c5d-5569-44c9-9bdf-7da13408b82d",
+      "name": "Fail the run",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        500
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "={{ $json.message }}"
+      }
     }
   ],
   "connections": {
@@ -275,6 +301,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "List the unsent reminders",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -294,6 +327,17 @@
         [
           {
             "node": "Record in Convex",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List the unsent reminders": {
+      "main": [
+        [
+          {
+            "node": "Fail the run",
             "type": "main",
             "index": 0
           }

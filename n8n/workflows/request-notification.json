@@ -38,7 +38,8 @@
         "options": {
           "encoding": "utf8"
         }
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "id": "b784adea-cdca-5c8f-9925-cedbe2aea2af",
@@ -52,7 +53,7 @@
       "parameters": {
         "action": "hmac",
         "type": "SHA256",
-        "value": "={{ $('Webhook from Convex').item.json.headers['x-lendloop-timestamp'] }}.{{ $json.rawBody }}",
+        "value": "={{ $('Webhook from Convex').first().json.headers['x-lendloop-timestamp'] }}.{{ $json.rawBody }}",
         "dataPropertyName": "expectedSignature",
         "encoding": "hex"
       },
@@ -74,7 +75,7 @@
       ],
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// RULE-016: reject a request whose signature is wrong or whose timestamp is\n// more than five minutes away, before using its content. The comparison\n// takes the same time whatever the signature, so timing reveals nothing.\nconst headers = $('Webhook from Convex').item.json.headers;\nconst received = String(headers['x-lendloop-signature'] ?? '').toLowerCase();\nconst expected = $json.expectedSignature;\nlet difference = received.length ^ expected.length;\nfor (let i = 0; i < expected.length; i++) {\n  difference |= expected.charCodeAt(i) ^ (received.charCodeAt(i) || 0);\n}\nconst timestamp = Number(headers['x-lendloop-timestamp']);\nconst fresh = Number.isInteger(timestamp) && Math.abs(Date.now() / 1000 - timestamp) <= 300;\nconst valid = difference === 0 && fresh;\n// The event is read from the verified bytes, not from n8n's parsed copy.\nreturn { json: { valid, event: valid ? JSON.parse($json.rawBody) : null } };\n"
+        "jsCode": "// RULE-016: reject a request whose signature is wrong or whose timestamp is\n// more than five minutes away, before using its content. The comparison\n// takes the same time whatever the signature, so timing reveals nothing. A\n// body n8n couldn't read as text, such as a multipart form, has no rawBody and\n// is rejected the same way.\nconst headers = $('Webhook from Convex').first().json.headers;\nconst received = String(headers['x-lendloop-signature'] ?? '').toLowerCase();\nconst expected = $json.expectedSignature;\nlet difference = received.length ^ expected.length;\nfor (let i = 0; i < expected.length; i++) {\n  difference |= expected.charCodeAt(i) ^ (received.charCodeAt(i) || 0);\n}\nconst timestamp = Number(headers['x-lendloop-timestamp']);\nconst fresh = Number.isInteger(timestamp) && Math.abs(Date.now() / 1000 - timestamp) <= 300;\nconst valid = typeof $json.rawBody === 'string' && difference === 0 && fresh;\n// The event is read from the verified bytes, not from n8n's parsed copy.\nreturn { json: { valid, event: valid ? JSON.parse($json.rawBody) : null } };\n"
       }
     },
     {
