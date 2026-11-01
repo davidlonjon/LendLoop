@@ -118,6 +118,7 @@ npx convex run seed:run '{"you": "you@example.com"}'
 | `N8N_WEBHOOK_URL` | Convex, to deliver notifications | `npx convex env set` |
 | `CONVEX_TO_N8N_SECRET` | Convex, to sign what it sends to n8n; n8n, to check it | `npx convex env set`, and `.env` for Docker Compose |
 | `N8N_TO_CONVEX_SECRET` | n8n, to sign what it sends to Convex; Convex, to check it | `npx convex env set`, and `.env` for Docker Compose |
+| `E2E_LENDER_EMAIL`, `E2E_BORROWER_EMAIL` | The end-to-end tests: two users of your Clerk instance | the shell, or `.env.local` |
 
 ## Architecture
 
@@ -237,6 +238,18 @@ npm run format:check && npm run lint && npm run typecheck && npm run build
 ```bash
 node scripts/check-docs.ts && node scripts/check-workflows.ts
 ```
+
+End-to-end tests, in Chromium, against the running app (`npx convex dev` and `npm run dev`, with the seed data). They need the Clerk keys, as the app does, and two users of your Clerk instance, such as `lender+clerk_test@example.com` and `borrower+clerk_test@example.com` added in the Clerk dashboard; Clerk's testing helpers sign them in by email, with no password or code. Without the keys or the users, they skip and say why. The first time, install Playwright's Chromium:
+
+```bash
+npx playwright install chromium
+```
+
+```bash
+E2E_LENDER_EMAIL=lender+clerk_test@example.com E2E_BORROWER_EMAIL=borrower+clerk_test@example.com npm run test:e2e
+```
+
+One test checks the signed-out home page; the other has a lender list a tool, a borrower request it from today, the lender approve it and mark it returned while the borrower sees each status, and the lender remove the listing at the end. CI doesn't run them.
 
 The tests run the Convex functions in memory with `convex-test`. `check-docs` checks that links between the documents work and that the archived brief is unchanged. `check-workflows` checks that the exported workflows hold no secrets (including any value from your `.env`) and no pinned data, and that they keep no data from successful runs. CI runs them all on every pull request, with test coverage, unused-code and dependency checks and a secret scan, and Git hooks format and lint what you commit. See [workflow](docs/workflow.md#verification).
 
