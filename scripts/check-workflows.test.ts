@@ -113,6 +113,33 @@ test(".env values are read from quoted and export lines, without comments or sho
   assert.deepEqual(envValues(join(root, "missing.env")), []);
 });
 
+// The reminder workflow's own code, which writes the email.
+test("the reminder email gives the due date as the app does, with the year only when it isn't this one", () => {
+  const reminders = JSON.parse(
+    readFileSync(new URL("../n8n/workflows/overdue-reminders.json", import.meta.url), "utf8"),
+  ) as { nodes: { name: string; parameters: { jsCode?: string } }[] };
+  const code = reminders.nodes.find((n) => n.name === "Write the reminder")?.parameters.jsCode;
+  assert.ok(code);
+  const write = new Function("$json", code) as (input: unknown) => {
+    json: { to: string; subject: string; text: string };
+  };
+  const loan = (endDate: string) =>
+    write({
+      loanId: "l1",
+      borrowerEmail: "bob@example.com",
+      borrowerFirstName: "Bob",
+      toolName: "Ladder",
+      endDate,
+    }).json;
+  const thisYear = new Date().getUTCFullYear();
+  assert.match(loan(`${thisYear}-10-31`).text, /was due back on Oct 31\./);
+  assert.match(
+    loan(`${thisYear - 1}-12-30`).text,
+    new RegExp(`was due back on Dec 30, ${thisYear - 1}\\.`),
+  );
+  assert.equal(loan(`${thisYear}-10-31`).to, "bob@example.com");
+});
+
 // The error workflow's own code, run on a mail server's refusal, which quotes
 // the recipient's address.
 test("the error workflow's report quotes no email address (RULE-015)", () => {

@@ -240,7 +240,9 @@ export const listFailedAutomations = query({
           source: "delivery" as const,
           state: row.status === "failed" ? ("failed" as const) : ("retrying" as const),
           at: row._creationTime,
-          summary: `${emailName(row.type)} · ${row.payload.toolName}${loan ? ` (${loan.startDate} to ${loan.endDate})` : ""}`,
+          summary: `${emailName(row.type)} · ${row.payload.toolName}`,
+          // Apart, for the page to write in the app's date format.
+          dates: loan ? { startDate: loan.startDate, endDate: loan.endDate } : null,
           error: row.lastError ?? null,
           attempts: `${row.attempts} of ${MAX_ATTEMPTS}`,
           nextAttemptAt: row.status === "pending" ? (row.nextAttemptAt ?? null) : null,
@@ -258,6 +260,7 @@ export const listFailedAutomations = query({
       state: "failed" as const,
       at: event._creationTime,
       summary: event.detail ?? "An n8n run failed.",
+      dates: null,
       error: null,
       attempts: null,
       nextAttemptAt: null,

@@ -90,6 +90,7 @@ const failedAutomation = v.object({
   state: v.union(v.literal("failed"), v.literal("retrying")),
   at: v.number(),
   summary: v.string(),
+  dates: v.union(v.object({ startDate: v.string(), endDate: v.string() }), v.null()),
   error: nullableString,
   attempts: nullableString,
   nextAttemptAt: v.union(v.number(), v.null()),

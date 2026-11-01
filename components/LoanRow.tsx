@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { formatRange, statusLabels, timeAgo } from "./format";
+import { formatRange, statusLabels } from "./format";
+import { RelativeTime } from "./RelativeTime";
 import { Badge } from "./ui";
 
 type Loan = {
@@ -41,7 +42,7 @@ export function LoanRow({
           <ul className="mt-1 text-xs text-stone-500" aria-label="Recent automation activity">
             {loan.activity.map((event) => (
               <li key={`${event.label}-${event.at}`}>
-                {event.label} {timeAgo(event.at)}
+                {event.label} <RelativeTime at={event.at} />
               </li>
             ))}
           </ul>

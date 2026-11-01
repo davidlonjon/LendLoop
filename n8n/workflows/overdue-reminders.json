@@ -104,7 +104,7 @@
       ],
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// One item per overdue loan: its ID, the borrower's email and first name, the\n// tool name and the end date (RULE-015). Loans already reminded today are not\n// in the list (RULE-017).\nconst name = $json.borrowerFirstName || 'there';\nconst text = `Hi ${name},\\n\\nThe ${$json.toolName} you borrowed was due back on ${$json.endDate}. Please return it to its owner as soon as you can; they will mark it returned in LendLoop.\\n\\nLendLoop`;\nreturn {\n  json: {\n    loanId: $json.loanId,\n    day: new Date().toISOString().slice(0, 10),\n    to: $json.borrowerEmail,\n    subject: `Reminder: please return the ${$json.toolName}`,\n    text,\n  },\n};\n"
+        "jsCode": "// One item per overdue loan: its ID, the borrower's email and first name, the\n// tool name and the end date (RULE-015). Loans already reminded today are not\n// in the list (RULE-017).\nconst name = $json.borrowerFirstName || 'there';\n// \"Oct 31\", or \"Dec 30, 2025\" outside this year, as the app writes dates.\nconst end = new Date(`${$json.endDate}T00:00:00Z`);\nconst due = end.toLocaleDateString('en-US', {\n  month: 'short',\n  day: 'numeric',\n  ...(end.getUTCFullYear() !== new Date().getUTCFullYear() && { year: 'numeric' }),\n  timeZone: 'UTC',\n});\nconst text = `Hi ${name},\\n\\nThe ${$json.toolName} you borrowed was due back on ${due}. Please return it to its owner as soon as you can; they will mark it returned in LendLoop.\\n\\nLendLoop`;\nreturn {\n  json: {\n    loanId: $json.loanId,\n    day: new Date().toISOString().slice(0, 10),\n    to: $json.borrowerEmail,\n    subject: `Reminder: please return the ${$json.toolName}`,\n    text,\n  },\n};\n"
       }
     },
     {

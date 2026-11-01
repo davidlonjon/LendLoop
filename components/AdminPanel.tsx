@@ -5,8 +5,9 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { timeAgo } from "./format";
+import { formatRange } from "./format";
 import { LoanRow } from "./LoanRow";
+import { RelativeTime } from "./RelativeTime";
 import { PAGE_SIZE, ShowMore } from "./ShowMore";
 import { useMe } from "./SignedInGate";
 import { Badge, Button, Empty, ErrorText, Loading, PageHeader, Section } from "./ui";
@@ -118,13 +119,9 @@ function AuditLog() {
               className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-lg border border-stone-200 bg-white px-4 py-3 text-sm"
             >
               <span className="text-stone-700">{describeAuditEntry(entry)}</span>
-              <time
-                dateTime={new Date(entry.at).toISOString()}
-                title={new Date(entry.at).toUTCString()}
-                className="text-stone-500"
-              >
-                {timeAgo(entry.at)}
-              </time>
+              <span className="text-stone-500">
+                <RelativeTime at={entry.at} />
+              </span>
             </li>
           ))}
         </ul>
@@ -292,13 +289,23 @@ function FailedAutomations() {
                 <span className="font-medium">
                   {failure.source === "delivery" ? "Convex to n8n" : "n8n run"}
                 </span>
-                <span className="text-stone-500">{timeAgo(failure.at)}</span>
+                <span className="text-stone-500">
+                  <RelativeTime at={failure.at} />
+                </span>
               </div>
-              <p className="mt-1 text-stone-700">{failure.summary}</p>
+              <p className="mt-1 text-stone-700">
+                {failure.summary}
+                {failure.dates && ` (${formatRange(failure.dates)})`}
+              </p>
               {failure.error && (
                 <p className="mt-0.5 text-stone-500">
                   Last error: {failure.error} · attempt {failure.attempts}
-                  {failure.nextAttemptAt && ` · next try ${timeAgo(failure.nextAttemptAt)}`}
+                  {failure.nextAttemptAt && (
+                    <>
+                      {" · next try "}
+                      <RelativeTime at={failure.nextAttemptAt} />
+                    </>
+                  )}
                 </p>
               )}
               {failure.source === "delivery" && failure.state === "failed" && (

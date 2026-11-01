@@ -559,7 +559,9 @@ describe("RULE-018: failures are shown to admins", () => {
       expect.objectContaining({
         source: "delivery",
         state: "retrying",
-        summary: "Approval email to the borrower · Drill (2026-11-15 to 2026-11-17)",
+        summary: "Approval email to the borrower · Drill",
+        // Dates apart, for the page to write in the app's format.
+        dates: { startDate: "2026-11-15", endDate: "2026-11-17" },
         error: "fetch failed",
         attempts: "1 of 5",
       }),
@@ -656,7 +658,7 @@ describe("RULE-018: failures are shown to admins", () => {
     const listed = await world.dana.query(api.admin.listFailedAutomations, {});
     expect(listed).toHaveLength(50);
     expect(first(listed).summary).toContain("Tool 51");
-    expect(listed.some((item) => item.summary.includes("Tool 1 "))).toBe(false);
+    expect(listed.some((item) => item.summary.endsWith("· Tool 1"))).toBe(false);
   });
 });
 
