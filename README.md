@@ -83,7 +83,7 @@ npx convex env set N8N_WEBHOOK_URL http://localhost:5678/webhook/lendloop-notifi
 docker compose up -d
 ```
 
-On each start, n8n imports the three workflows from `n8n/workflows`, stores the secrets as n8n credentials, and publishes the workflows ([`n8n/start.sh`](n8n/start.sh)). The emails land in Mailpit at <http://localhost:8025>. The n8n editor is at <http://localhost:5678>; it asks you to create a local owner account the first time. Edits made in the editor are replaced at the next start, so to change a workflow, export it into `n8n/workflows`.
+On each start, n8n imports the three workflows from `n8n/workflows`, stores the secrets as n8n credentials, and publishes the workflows ([`n8n/start.sh`](n8n/start.sh)). The emails land in Mailpit at <http://localhost:8025>. The n8n editor is at <http://localhost:5678>; it asks you to create a local owner account the first time. Edits made in the editor are replaced at the next start, so to change a workflow, export it into `n8n/workflows`. Both containers restart after a crash or a reboot of Docker, unless you stopped them yourself.
 
 **5. Start the app.**
 
@@ -152,7 +152,7 @@ The three workflows in `n8n/workflows`:
 | Workflow | Runs | Does |
 |---|---|---|
 | LendLoop: Request notification | When Convex calls its webhook | Checks the signature and age, answers Convex, emails the recipient, then writes back the event ID |
-| LendLoop: Overdue reminders | Daily at 08:00 UTC | Fetches the overdue list, emails each borrower, writes back `reminder:<loanId>:<day>` |
+| LendLoop: Overdue reminders | Daily at 08:00 UTC | Fetches the overdue list, emails each borrower, writes back `reminder:<loanId>:<day>`. If overdue loans still have no reminder at 09:20 UTC, because n8n was down at 08:00 for example, Convex reports it on the Admin page. |
 | LendLoop: Error handler | When either of the others fails | Records the failure in Convex and emails `admin@lendloop.local` |
 
 Secrets live only in n8n's credential store; the workflows reference credentials by ID and name. Successful runs keep no data.

@@ -73,7 +73,7 @@ flowchart LR
 | `admin` | `listLenders`, `setTrustedLender`, `listLoans`, `listFailedAutomations`, `listAuditLog` | [RULE-003](rules.md#rule-003), [RULE-018](rules.md#rule-018), [RULE-019](rules.md#rule-019) |
 | `seed` | none; internal `run`, for demo data | |
 | `outbox` | none; internal `deliver`, `recordAttempt`, `get`, and `sweepStuckDeliveries`, run every five minutes by `crons.ts` | [RULE-016](rules.md#rule-016), [RULE-018](rules.md#rule-018) |
-| `automation` | none; internal `overdueLoans`, `recordEvent`, called by `http.ts` | [RULE-013](rules.md#rule-013), [RULE-015](rules.md#rule-015), [RULE-017](rules.md#rule-017) |
+| `automation` | none; internal `overdueLoans`, `recordEvent`, called by `http.ts`, and `checkReminders`, run daily at 09:20 UTC by `crons.ts` | [RULE-013](rules.md#rule-013), [RULE-015](rules.md#rule-015), [RULE-017](rules.md#rule-017) |
 
 Shared code lives in `convex/lib/`: `audit.ts` (the only code that writes the audit log, [RULE-019](rules.md#rule-019)), `auth.ts` (who is calling), `dates.ts` (today in UTC, overlap, lent out, overdue), `loans.ts` (allowed status changes, recording notifications, the request view), `outbox.ts` (scheduling delivery attempts and the retry policy), `model.ts` (the category, condition and status lists, which the UI also imports) and `signing.ts` (signing and checking requests).
 
@@ -115,6 +115,7 @@ No view shows another user's email, except to admins in `admin.listLenders`.
 1. As built: every day at 08:00 UTC (or when started by hand), n8n requests the overdue list from Convex with a signed call.
 2. For each loan, it emails the borrower, then writes back `{ key: "reminder:<loanId>:<YYYY-MM-DD>", kind: "reminder", loanId }`. Only sent reminders are written back. An email the mail server refuses doesn't stop the others: once the sent ones are recorded, the run fails on purpose with the unsent loans' IDs, and the error workflow reports it. An unsent reminder isn't recorded, so a rerun that day, or the next day's run, tries again.
 3. As built: loans with a reminder recorded under that day's key are left out of the list, so a rerun sends nothing new.
+4. As built: n8n doesn't make up a scheduled run it missed, for example while it was down. At 09:20 UTC, `automation.checkReminders` counts the overdue loans still without that day's reminder and, if there are any, records one failure (key `failure:reminders:<day>`), which shows in "Failed automations". With no overdue loan, a missed run harms no one and nothing is recorded.
 
 **Failures ([RULE-018](rules.md#rule-018))**
 

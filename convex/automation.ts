@@ -1,5 +1,5 @@
 import { ConvexError, v } from "convex/values";
-import { internalMutation, internalQuery } from "./_generated/server";
+import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
 import { isCalendarDate, isOverdue, todayUtc } from "./lib/dates";
 
 // What the HTTP endpoints for n8n read and write (convex/http.ts). Internal,
@@ -7,31 +7,38 @@ import { isCalendarDate, isOverdue, todayUtc } from "./lib/dates";
 
 export const reminderKey = (loanId: string, day: string) => `reminder:${loanId}:${day}`;
 
+/** Overdue loans with no reminder recorded today (RULE-013, RULE-017). */
+async function unremindedOverdueLoans(ctx: QueryCtx, today: string) {
+  const approved = await ctx.db
+    .query("loans")
+    .withIndex("by_status", (q) => q.eq("status", "approved"))
+    .collect();
+  const result = [];
+  for (const loan of approved) {
+    if (!isOverdue(loan, today)) {
+      continue;
+    }
+    const reminded = await ctx.db
+      .query("automationEvents")
+      .withIndex("by_key", (q) => q.eq("key", reminderKey(loan._id, today)))
+      .unique();
+    if (reminded === null) {
+      result.push(loan);
+    }
+  }
+  return result;
+}
+
 /**
- * Overdue loans not yet reminded today (RULE-013, RULE-017), with only what a
- * reminder needs (RULE-015). A loan of a removed listing is still included
- * while it is out (RULE-007).
+ * Overdue loans not yet reminded today, with only what a reminder needs
+ * (RULE-015). A loan of a removed listing is still included while it is out
+ * (RULE-007).
  */
 export const overdueLoans = internalQuery({
   args: {},
   handler: async (ctx) => {
-    const today = todayUtc();
-    const approved = await ctx.db
-      .query("loans")
-      .withIndex("by_status", (q) => q.eq("status", "approved"))
-      .collect();
     const result = [];
-    for (const loan of approved) {
-      if (!isOverdue(loan, today)) {
-        continue;
-      }
-      const reminded = await ctx.db
-        .query("automationEvents")
-        .withIndex("by_key", (q) => q.eq("key", reminderKey(loan._id, today)))
-        .unique();
-      if (reminded !== null) {
-        continue;
-      }
+    for (const loan of await unremindedOverdueLoans(ctx, todayUtc())) {
       const borrower = await ctx.db.get("users", loan.borrowerId);
       const tool = await ctx.db.get("tools", loan.toolId);
       if (borrower === null || tool === null) {
@@ -46,6 +53,36 @@ export const overdueLoans = internalQuery({
       });
     }
     return result;
+  },
+});
+
+/**
+ * Run daily at 09:20 UTC (crons.ts), over an hour after n8n's reminder run. n8n
+ * doesn't catch up a scheduled run it missed, while it was down for example,
+ * so overdue loans still without today's reminder are reported as a failure,
+ * once a day, where admins see them (RULE-018). With no overdue loan, a
+ * missed run harms no one and nothing is reported.
+ */
+export const checkReminders = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const today = todayUtc();
+    const key = `failure:reminders:${today}`;
+    const missed = await unremindedOverdueLoans(ctx, today);
+    const reported = await ctx.db
+      .query("automationEvents")
+      .withIndex("by_key", (q) => q.eq("key", key))
+      .unique();
+    if (missed.length === 0 || reported !== null) {
+      return null;
+    }
+    const loans = missed.length === 1 ? "1 overdue loan" : `${missed.length} overdue loans`;
+    await ctx.db.insert("automationEvents", {
+      key,
+      kind: "failure",
+      detail: `LendLoop: Overdue reminders · ${loans} had no reminder by 09:20 UTC. Check that n8n is running, then run the workflow by hand.`,
+    });
+    return null;
   },
 });
 

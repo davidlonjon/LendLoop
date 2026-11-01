@@ -486,6 +486,47 @@ describe("RULE-018: failures are retried, then made visible", () => {
     logged.mockRestore();
   });
 
+  test("an overdue loan without today's reminder at 09:20 is reported once, as a missed run", async () => {
+    const world = await neighborhood();
+    const late = await world.insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-05",
+      endDate: "2026-11-09",
+      status: "approved",
+    });
+
+    await world.t.mutation(internal.automation.checkReminders, {});
+    await world.t.mutation(internal.automation.checkReminders, {});
+    expect(await events(world.t)).toEqual([
+      expect.objectContaining({
+        key: "failure:reminders:2026-11-10",
+        kind: "failure",
+        detail:
+          "LendLoop: Overdue reminders · 1 overdue loan had no reminder by 09:20 UTC. Check that n8n is running, then run the workflow by hand.",
+      }),
+    ]);
+    expect(JSON.stringify(await events(world.t))).not.toContain(late);
+
+    // The next day, once the reminder is sent, there is nothing to report.
+    setToday("2026-11-11");
+    const reminder = { key: `reminder:${late}:2026-11-11`, kind: "reminder", loanId: late };
+    await fromN8n(world.t, "/n8n/automation-events", { body: reminder });
+    await world.t.mutation(internal.automation.checkReminders, {});
+    expect((await events(world.t)).filter((e) => e.kind === "failure")).toHaveLength(1);
+  });
+
+  test("with no overdue loan, a day without a reminder run reports nothing", async () => {
+    const world = await neighborhood();
+    await world.insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-09",
+      endDate: "2026-11-12",
+      status: "approved",
+    });
+    await world.t.mutation(internal.automation.checkReminders, {});
+    expect(await events(world.t)).toEqual([]);
+  });
+
   test("the error workflow's report of a failed run is recorded", async () => {
     const { t } = await neighborhood();
     const failure = {

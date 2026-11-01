@@ -89,7 +89,7 @@ The engineering review of 2026-11-01 (the Convex code, the frontend, and n8n wit
    - ~~n8n: a multipart POST makes "Raw body as text" fail before the signature check, which starts the error workflow: a failure row and an admin email per request, with no secret needed. From reading n8n's source, not reproduced.~~ Done 2026-11-01.
    - ~~n8n: one rejected reminder address makes "Send the reminder" retry the whole batch, so some borrowers get duplicates, the rest none, and nothing is recorded. From reading n8n's source, not reproduced.~~ Done 2026-11-01.
    - ~~`convex/http.ts` answers any error that isn't a `ConvexError` with 400 and doesn't log it.~~ Done 2026-11-01.
-   - A missed 08:00 run leaves no trace, and neither container restarts after a reboot (no `restart:` policy).
+   - ~~A missed 08:00 run leaves no trace, and neither container restarts after a reboot (no `restart:` policy).~~ Done 2026-11-01.
    - ~~The README overstates two things: the signing secrets also stay in the n8n container's environment, and n8n doesn't log the requests it rejects.~~ Done 2026-11-01: the n8n process doesn't have the secrets, but `docker inspect`, PID 1 and `docker compose exec` shells do.
    - ~~n8n keeps the data of failed runs (emails, first names) for its default 14 days, and a failure's detail can carry an email address from an SMTP error.~~ Done 2026-11-01.
    - Frontend: keyboard focus is lost when forms open and close; error pages exist only under `(signed-in)`; `EnsureCurrentUser` keeps an old error after sign-out; Cancel stays enabled while saving; Clerk's `createRouteMatcher` is deprecated.
@@ -115,6 +115,8 @@ The build plan, completed:
 8. ~~Check every flow end to end in a browser, and record the evidence here.~~ Done 2026-10-30.
 
 ## Verification evidence
+
+Missed reminder runs and restarts, on 2026-11-01: tests cover an overdue loan without a reminder at 09:20 (one failure recorded, however often the check runs), the next day once reminded (nothing new), and no overdue loan (nothing). On the local backend, `automation:checkReminders` ran and recorded nothing, since both overdue loans had that day's reminder; the daily cron itself wasn't observed firing. With `restart: unless-stopped`, killing the n8n process inside its container made Docker restart it (restart count 1), and the webhook answered again.
 
 n8n retention, on 2026-11-01: after recreating the container, `printenv` shows `EXECUTIONS_DATA_MAX_AGE=72` and `EXECUTIONS_DATA_PRUNE=true` (names and defaults read from n8n 2.45.7's config code), and `n8n export:workflow` shows the address masking in the imported error workflow. The masking itself is tested by running the workflow's code on a mail server's refusal; it wasn't triggered live, since Mailpit accepts every address.
 

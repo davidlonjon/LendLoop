@@ -7,6 +7,9 @@ services:
     image: docker.n8n.io/n8nio/n8n:2.45.7
     # Imports the credentials and workflows on every start, then starts n8n.
     entrypoint: ["/sbin/tini", "--", "/bin/sh", "/lendloop/start.sh"]
+    # Back after a crash or a reboot, unless stopped on purpose. n8n doesn't
+    # catch up a scheduled run it missed; Convex reports one (RULE-018).
+    restart: unless-stopped
     ports:
       - "127.0.0.1:5678:5678"
     environment:
@@ -44,6 +47,7 @@ services:
 
   mailpit:
     image: axllent/mailpit:v1.32.0
+    restart: unless-stopped
     ports:
       # The inbox, at http://localhost:8025. n8n sends to mailpit:1025 inside Docker.
       - "127.0.0.1:8025:8025"
