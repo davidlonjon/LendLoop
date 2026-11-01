@@ -331,6 +331,12 @@ describe("RULE-017: retries create no duplicates", () => {
       { key: "not-an-event-id", kind: "notification" },
       { key: "failure:1", kind: "failure" },
       { key: "x", kind: "shout" },
+      "failure:1",
+      [{ key: "failure:2", kind: "failure", detail: "x" }],
+      { kind: "failure", detail: "x" },
+      { key: 3, kind: "failure", detail: "x" },
+      { key: "failure:4", kind: "failure", detail: "x", loanId: null },
+      { key: "failure:5", kind: "failure", detail: "x", extra: true },
     ];
     for (const body of bad) {
       expect(
@@ -453,6 +459,31 @@ describe("RULE-018: failures are retried, then made visible", () => {
       status: "failed",
       lastError: "N8N_WEBHOOK_URL or CONVEX_TO_N8N_SECRET is not set in Convex.",
     });
+  });
+
+  test("a write-back Convex fails to record is answered 500 and logged", async () => {
+    const { t } = await neighborhood();
+    // Two rows with one key make the duplicate check throw, as any fault
+    // inside Convex would.
+    await t.run(async (ctx) => {
+      for (const n of [1, 2]) {
+        await ctx.db.insert("automationEvents", {
+          key: "failure:9",
+          kind: "failure",
+          detail: `${n}`,
+        });
+      }
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const body = { key: "failure:9", kind: "failure", detail: "Overdue reminders · timeout" };
+
+    const response = await fromN8n(t, "/n8n/automation-events", { body });
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({
+      error: "Convex couldn't record the event. Try again.",
+    });
+    expect(logged).toHaveBeenCalledWith("Recording an automation event failed:", expect.any(Error));
+    logged.mockRestore();
   });
 
   test("the error workflow's report of a failed run is recorded", async () => {

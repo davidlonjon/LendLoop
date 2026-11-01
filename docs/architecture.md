@@ -166,7 +166,7 @@ Defined in `convex/http.ts` and served at Convex's HTTP address, which differs f
 | `GET /n8n/overdue-loans` | Overdue loans not yet reminded today: `[{ loanId, borrowerEmail, borrowerFirstName, toolName, endDate }]` ([RULE-015](rules.md#rule-015)) |
 | `POST /n8n/automation-events` | A write-back `{ key, kind, loanId?, detail? }`. Answers `{ result: "recorded" }`, or `{ result: "duplicate" }` when the key is already stored ([RULE-017](rules.md#rule-017)) |
 
-A missing, wrong or stale signature gets `401` with no detail; the reason goes to the Convex logs. A malformed write-back gets `400`, and a deployment without `N8N_TO_CONVEX_SECRET` answers `503`. Signatures are lowercase hex, so any standard HMAC tool can produce them: `openssl dgst -sha256 -hmac` did in the live check.
+A missing, wrong or stale signature gets `401` with no detail; the reason goes to the Convex logs. A malformed write-back, or one that breaks a rule (an unknown event ID, a reminder key that doesn't match its loan), gets `400` with the reason. A fault inside Convex while recording gets `500` and is logged, and a deployment without `N8N_TO_CONVEX_SECRET` answers `503`. `http.ts` checks the write-back's shape itself before calling `recordEvent`, because Convex reports a validator error as an ordinary error, which would look like a fault. Signatures are lowercase hex, so any standard HMAC tool can produce them: `openssl dgst -sha256 -hmac` did in the live check.
 
 ## Secrets
 

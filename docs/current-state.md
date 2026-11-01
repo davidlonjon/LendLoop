@@ -88,7 +88,7 @@ The engineering review of 2026-11-01 (the Convex code, the frontend, and n8n wit
    - ~~An outbox row stays pending forever if `deliver` dies before `recordAttempt` (Convex runs a scheduled action at most once). With no attempt yet, it never shows on the Admin page, and the list of retrying rows keeps the oldest 50, not the newest.~~ Done 2026-11-01.
    - n8n: a multipart POST makes "Raw body as text" fail before the signature check, which starts the error workflow: a failure row and an admin email per request, with no secret needed. From reading n8n's source, not reproduced.
    - n8n: one rejected reminder address makes "Send the reminder" retry the whole batch, so some borrowers get duplicates, the rest none, and nothing is recorded. From reading n8n's source, not reproduced.
-   - `convex/http.ts` answers any error that isn't a `ConvexError` with 400 and doesn't log it.
+   - ~~`convex/http.ts` answers any error that isn't a `ConvexError` with 400 and doesn't log it.~~ Done 2026-11-01.
    - A missed 08:00 run leaves no trace, and neither container restarts after a reboot (no `restart:` policy).
    - The README overstates two things: the signing secrets also stay in the n8n container's environment, and n8n doesn't log the requests it rejects.
    - n8n keeps the data of failed runs (emails, first names) for its default 14 days, and a failure's detail can carry an email address from an SMTP error.
@@ -115,6 +115,8 @@ The build plan, completed:
 8. ~~Check every flow end to end in a browser, and record the evidence here.~~ Done 2026-10-30.
 
 ## Verification evidence
+
+Write-back errors, on 2026-11-01: a test stores two events with one key, so that recording a third throws inside Convex; the endpoint answers 500 and logs the error, where it answered 400 before. Against the local backend, signed write-backs that were malformed (no key, `loanId: null`, a bare string) got 400 "The event doesn't have the expected fields.", and ones that broke a rule got 400 with the rule's message, which shows a `ConvexError` still reaches `http.ts` intact.
 
 Stuck deliveries, on 2026-11-01, against the local Convex backend: with `N8N_WEBHOOK_URL` pointed at a stand-in that accepts the request and never answers, a new request's delivery attempt was under way when the backend was killed (`kill -9`). After the restart, the attempt's job was `failed` ("Transient error while executing action") and its row `pending` with no attempt, which is where it stayed before this fix. With the address restored, the five-minute sweep counted the attempt as failed, the retry 10 seconds later went through n8n, the row became `delivered` after 2 attempts, and the email reached Mailpit. The tests cover a stopped attempt, a stopped last attempt, attempts still waiting or done, and the newest 50 of more than 50 retrying deliveries.
 
