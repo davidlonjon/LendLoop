@@ -2,7 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { mutation, query } from "./_generated/server";
 import { requireUser } from "./lib/auth";
-import { isCalendarDate, rangesOverlap, todayUtc } from "./lib/dates";
+import { isCalendarDate, isOverdue, rangesOverlap, todayUtc } from "./lib/dates";
 import { MAX_PENDING_REQUESTS, requestGroupValidator } from "./lib/model";
 import { views } from "./lib/views";
 import {
@@ -232,6 +232,38 @@ export const listIncoming = query({
           toolOverdue: loan.status === "pending" && (await hasOverdueLoan(ctx, loan.toolId, today)),
         })),
       ),
+    };
+  },
+});
+
+// Pending requests counted for the navigation, at most; it shows "99+" above.
+const MAX_COUNTED = 100;
+
+/**
+ * For the navigation, numbers only: how many requests for the caller's tools
+ * wait for their answer, and how many of the caller's loans are overdue
+ * (RULE-013).
+ */
+export const counts = query({
+  args: {},
+  returns: views.navCounts,
+  handler: async (ctx) => {
+    const me = await requireUser(ctx);
+    const today = todayUtc();
+    const incomingPending = await ctx.db
+      .query("loans")
+      .withIndex("by_lender_and_status", (q) => q.eq("lenderId", me._id).eq("status", "pending"))
+      .take(MAX_COUNTED);
+    // The caller's current and upcoming loans.
+    const myApproved = await ctx.db
+      .query("loans")
+      .withIndex("by_borrower_and_status", (q) =>
+        q.eq("borrowerId", me._id).eq("status", "approved"),
+      )
+      .collect();
+    return {
+      incomingPending: incomingPending.length,
+      myOverdue: myApproved.filter((loan) => isOverdue(loan, today)).length,
     };
   },
 });

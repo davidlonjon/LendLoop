@@ -48,6 +48,7 @@ async function sampleArgs(
     "admin:summary": {},
     "loans:approve": { loanId },
     "loans:cancel": { loanId },
+    "loans:counts": {},
     "loans:decline": { loanId },
     "loans:listIncoming": { ...page },
     "loans:listMine": { ...page },

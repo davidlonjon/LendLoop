@@ -63,6 +63,43 @@ describe("request lists", () => {
   });
 });
 
+describe("navigation counts", () => {
+  test("the lender's requests waiting for an answer, and the borrower's overdue loans, as numbers only", async () => {
+    const { alice, bob, carol, insertLoan } = await neighborhood();
+    for (const [borrower, day, status] of [
+      ["bob", 20, "pending"],
+      ["carol", 21, "pending"],
+      ["carol", 22, "approved"],
+      ["bob", 23, "declined"],
+    ] as const) {
+      await insertLoan({
+        borrower,
+        startDate: `2026-11-${day}`,
+        endDate: `2026-11-${day}`,
+        status,
+      });
+    }
+    expect(await alice.query(api.loans.counts, {})).toEqual({ incomingPending: 2, myOverdue: 0 });
+    expect(await bob.query(api.loans.counts, {})).toEqual({ incomingPending: 0, myOverdue: 0 });
+
+    // Overdue: approved, and ended before TODAY (RULE-013).
+    await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-01",
+      endDate: "2026-11-09",
+      status: "approved",
+    });
+    await insertLoan({
+      borrower: "bob",
+      startDate: "2026-11-01",
+      endDate: "2026-11-02",
+      status: "returned",
+    });
+    expect(await bob.query(api.loans.counts, {})).toEqual({ incomingPending: 0, myOverdue: 1 });
+    expect(await carol.query(api.loans.counts, {})).toEqual({ incomingPending: 0, myOverdue: 0 });
+  });
+});
+
 describe("RULE-008: request statuses", () => {
   test("a declined request can't be approved", async () => {
     const { alice, insertLoan, loan } = await neighborhood();

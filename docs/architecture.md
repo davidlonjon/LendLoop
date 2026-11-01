@@ -60,6 +60,7 @@ flowchart LR
 | `/admin` | How many loans are overdue, failed automations, lenders with the Trusted Lender mark, all loans, and the audit log | `admin.summary`, `admin.listFailedAutomations`, `admin.listLenders`, `admin.setTrustedLender`, `admin.listLoans`, `admin.listAuditLog` |
 
 - The signed-in pages live in the `app/(signed-in)` route group. They render no data on the server, so no route is protected in `proxy.ts`: `SignedInGate` shows a signed-out visitor a sign-in button, which opens the same Clerk modal as the home page, and renders the page only once Convex has the Clerk token and the user's record exists, so its queries don't fail while a first visit is being set up. Clerk deprecated `createRouteMatcher`, which this replaces, and a hand-kept list of protected paths could miss a new page.
+- The navigation, once signed in, shows how many requests wait for the lender's answer beside Incoming requests ("99+" above 99) and a red dot beside My requests while one of the person's loans is overdue, with the same words for screen readers (`components/AppNav.tsx`, `loans.counts`). Both update without a reload.
 - Pages show a button only when the rule allows it (no Approve after the start date, no Mark returned before it), but Convex checks again and the page shows its refusal message. The Admin link appears only for admins, and the admin page shows nothing to users.
 - `app/error.tsx` shows, under the header, a page whose rendering or query failed, with Try again; `app/global-error.tsx` replaces the whole document when the root layout fails; `app/not-found.tsx` is the 404 page.
 - A button that opens a form or a panel in its place (List a tool, Edit, Remove, Request to borrow) moves the keyboard focus into what opened, and back to the button when it closes (`components/useDisclosure.ts`). Cancel is disabled while a save is under way, since the save would still go through.
@@ -70,7 +71,7 @@ flowchart LR
 |---|---|---|
 | `users` | `ensureCurrent`, `current`; internal `setRole` | [RULE-001](rules.md#rule-001), [RULE-002](rules.md#rule-002) |
 | `tools` | `create`, `update`, `remove`, `listPublic`, `listAll`, `listMine` | [RULE-004](rules.md#rule-004) to [RULE-007](rules.md#rule-007) |
-| `loans` | `request`, `approve`, `decline`, `cancel`, `markReturned`, `listMine`, `listIncoming` | [RULE-008](rules.md#rule-008) to [RULE-014](rules.md#rule-014) |
+| `loans` | `request`, `approve`, `decline`, `cancel`, `markReturned`, `listMine`, `listIncoming`, `counts` | [RULE-008](rules.md#rule-008) to [RULE-014](rules.md#rule-014) |
 | `admin` | `summary`, `listLenders`, `setTrustedLender`, `listLoans`, `listFailedAutomations`, `listAuditLog` | [RULE-003](rules.md#rule-003), [RULE-018](rules.md#rule-018), [RULE-019](rules.md#rule-019) |
 | `seed` | none; internal `run`, for demo data | |
 | `outbox` | none; internal `deliver`, `recordAttempt`, `get`, and `sweepStuckDeliveries`, run every five minutes by `crons.ts` | [RULE-016](rules.md#rule-016), [RULE-018](rules.md#rule-018) |
@@ -90,6 +91,7 @@ Every public function except `tools.listPublic` starts with `requireUser` or `re
 | `loans.listMine` | The caller's requests: tool name, lender's first name, dates, status, overdue, and recent automation activity. |
 | `loans.listIncoming` | Requests for the caller's tools: tool name, borrower's first name, dates, status, overdue, recent automation activity, and, for a pending request, whether its tool is overdue (so it can't be approved yet). |
 | `admin.listLoans` | Approved (current, overdue included) or returned requests, one kind per call, with both first names. |
+| `loans.counts` | Numbers only: how many requests for the caller's tools wait for their answer (counted up to 100), and how many of the caller's loans are overdue. |
 | `admin.summary` | Numbers only: how many loans are overdue. |
 | `admin.listFailedAutomations` | Deliveries to n8n that failed or are being retried (the email's purpose and recipient role, the tool, the dates, the last error, the attempt count), and failed n8n runs (workflow, node, message). No emails. |
 | `admin.listLenders` | Everyone who has listed a tool: first name, email, Trusted Lender mark, active listings. The email lets an admin tell apart two people with the same first name. |
@@ -103,7 +105,7 @@ No view shows another user's email, except to admins in `admin.listLenders`.
 
 - Some pages hold fewer items than asked for, because items are left out after reading: lent-out tools on the public list, users who never listed a tool in `admin.listLenders`, and, in three groups, requests skipped with a filter on the person's index by status: the overdue group skips their current and upcoming loans, the approved group their overdue ones (an overdue loan is an approved one whose end date has passed, [RULE-013](rules.md#rule-013)), and the past group, three statuses that aren't next to each other in the index, their pending requests and approved loans. The filters are in `inGroup`, in `convex/lib/loans.ts`.
 - The past group comes newest first within each status, so returned, then declined, then cancelled. The other lists are newest first, except the tool lists, which follow the category index.
-- Each item on a page reads a few more documents, and each of those reads stays small: a tool's approved loans are its current and future bookings only (returned loans aren't read), a loan's activity is its 3 latest automation events, a lender's active listings are 10 at most ([RULE-020](rules.md#rule-020)), and the rest are single documents by ID. `admin.summary` reads every approved loan, current and upcoming, as the overdue reminders already do.
+- Each item on a page reads a few more documents, and each of those reads stays small: a tool's approved loans are its current and future bookings only (returned loans aren't read), a loan's activity is its 3 latest automation events, a lender's active listings are 10 at most ([RULE-020](rules.md#rule-020)), and the rest are single documents by ID. `admin.summary` reads every approved loan, current and upcoming, as the overdue reminders already do; `loans.counts` reads at most 100 pending requests and the caller's current and upcoming loans.
 
 **Today in queries.** Queries read the clock to decide what is lent out or overdue. Convex re-runs a query when its data changes, not when the date does, so a page left open across midnight UTC can show yesterday's availability until something changes or the page reloads.
 
