@@ -1,5 +1,5 @@
+import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
-import type { Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import { recordAudit } from "./lib/audit";
 import { requireAdmin } from "./lib/auth";
@@ -12,32 +12,42 @@ import { MAX_ATTEMPTS } from "./lib/outbox";
 // on someone else is recorded in the audit log, which admins read here
 // (RULE-019).
 
-/** Everyone who has listed a tool, so an admin can pick a lender to mark. */
+/**
+ * Everyone who has listed a tool, so an admin can pick a lender to mark, one
+ * page of users at a time. Users who never listed a tool are left out, so a
+ * page can hold fewer lenders than asked for.
+ */
 export const listLenders = query({
-  args: {},
-  handler: async (ctx) => {
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
     await requireAdmin(ctx);
-    const activeListings = new Map<Id<"users">, number>();
-    for (const tool of await ctx.db.query("tools").collect()) {
-      const count = activeListings.get(tool.ownerId) ?? 0;
-      activeListings.set(tool.ownerId, count + (tool.removedAt === undefined ? 1 : 0));
+    const result = await ctx.db.query("users").paginate(paginationOpts);
+    const page = [];
+    for (const user of result.page) {
+      const listed = await ctx.db
+        .query("tools")
+        .withIndex("by_owner_and_removed", (q) => q.eq("ownerId", user._id))
+        .first();
+      if (listed === null) {
+        continue;
+      }
+      // At most 10 active listings per user (RULE-020).
+      const active = await ctx.db
+        .query("tools")
+        .withIndex("by_owner_and_removed", (q) =>
+          q.eq("ownerId", user._id).eq("removedAt", undefined),
+        )
+        .collect();
+      page.push({
+        _id: user._id,
+        firstName: user.firstName ?? null,
+        // Admins need the email to tell two neighbors with the same first name apart.
+        email: user.email,
+        trustedLender: user.trustedLender,
+        activeListings: active.length,
+      });
     }
-    const lenders = await Promise.all(
-      [...activeListings].map(async ([userId, count]) => {
-        const user = await ctx.db.get("users", userId);
-        return user === null
-          ? null
-          : {
-              _id: user._id,
-              firstName: user.firstName ?? null,
-              // Admins need the email to tell two neighbors with the same first name apart.
-              email: user.email,
-              trustedLender: user.trustedLender,
-              activeListings: count,
-            };
-      }),
-    );
-    return lenders.filter((lender) => lender !== null);
+    return { ...result, page };
   },
 });
 
@@ -62,16 +72,16 @@ export const setTrustedLender = mutation({
 });
 
 /**
- * The 50 latest audit log entries, newest first (RULE-019). People appear by
- * first name only, and the listing by its name.
+ * The audit log, newest first, one page at a time (RULE-019). People appear
+ * by first name only, and the listing by its name.
  */
 export const listAuditLog = query({
-  args: {},
-  handler: async (ctx) => {
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
     await requireAdmin(ctx);
-    const entries = await ctx.db.query("auditLog").order("desc").take(50);
-    return await Promise.all(
-      entries.map(async (entry) => ({
+    const result = await ctx.db.query("auditLog").order("desc").paginate(paginationOpts);
+    const page = await Promise.all(
+      result.page.map(async (entry) => ({
         _id: entry._id,
         at: entry._creationTime,
         action: entry.action,
@@ -84,32 +94,37 @@ export const listAuditLog = query({
             : ((await ctx.db.get("tools", entry.toolId))?.name ?? null),
       })),
     );
+    return { ...result, page };
   },
 });
 
-/** Every loan, current or past: approved and returned requests. */
+/**
+ * Every loan: current ones (approved, overdue included) or returned ones,
+ * newest first, one page at a time.
+ */
 export const listLoans = query({
-  args: {},
-  handler: async (ctx) => {
+  args: {
+    status: v.union(v.literal("approved"), v.literal("returned")),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, { status, paginationOpts }) => {
     await requireAdmin(ctx);
     const today = todayUtc();
-    const loans = [
-      ...(await ctx.db
-        .query("loans")
-        .withIndex("by_status", (q) => q.eq("status", "approved"))
-        .collect()),
-      ...(await ctx.db
-        .query("loans")
-        .withIndex("by_status", (q) => q.eq("status", "returned"))
-        .collect()),
-    ].sort((a, b) => b.startDate.localeCompare(a.startDate));
-    return await Promise.all(
-      loans.map(async (loan) => ({
-        ...(await describeLoan(ctx, loan, today)),
-        lenderFirstName: await firstNameOf(ctx, loan.lenderId),
-        borrowerFirstName: await firstNameOf(ctx, loan.borrowerId),
-      })),
-    );
+    const result = await ctx.db
+      .query("loans")
+      .withIndex("by_status", (q) => q.eq("status", status))
+      .order("desc")
+      .paginate(paginationOpts);
+    return {
+      ...result,
+      page: await Promise.all(
+        result.page.map(async (loan) => ({
+          ...(await describeLoan(ctx, loan, today)),
+          lenderFirstName: await firstNameOf(ctx, loan.lenderId),
+          borrowerFirstName: await firstNameOf(ctx, loan.borrowerId),
+        })),
+      ),
+    };
   },
 });
 

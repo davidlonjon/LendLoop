@@ -15,6 +15,15 @@ export const CONDITIONS = ["New", "Good", "Fair", "Worn"] as const;
 export const NAME_MAX_LENGTH = 80;
 export const DESCRIPTION_MAX_LENGTH = 280;
 
+// The groups My requests and Incoming requests show, each paginated on its
+// own: waiting for an answer, approved (current and upcoming loans), and past
+// (declined, cancelled or returned).
+export const requestGroupValidator = v.union(
+  v.literal("pending"),
+  v.literal("approved"),
+  v.literal("past"),
+);
+
 // Limits per user, admins included, against abuse (RULE-020).
 export const MAX_ACTIVE_LISTINGS = 10;
 export const MAX_PENDING_REQUESTS = 10;

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { api, internal } from "./_generated/api";
-import { freezeToday, neighborhood } from "./test.fixtures";
+import { allItems, freezeToday, neighborhood, pageOf } from "./test.fixtures";
 
 freezeToday();
 
@@ -18,7 +18,7 @@ describe("seed", () => {
       }),
     ]);
     expect(await t.run((ctx) => ctx.db.query("outbox").collect())).toEqual([]);
-    expect((await bob.query(api.tools.listAll, {})).length).toBe(9);
+    expect((await pageOf(bob.query(api.tools.listAll, { ...allItems }))).length).toBe(9);
     await expect(t.mutation(internal.seed.run, {})).rejects.toThrow("already there");
   });
 
@@ -26,14 +26,14 @@ describe("seed", () => {
     const { t, bob } = await neighborhood();
     await t.mutation(internal.seed.run, { you: "Bob@example.com" });
 
-    const mine = await bob.query(api.loans.listMine, {});
+    const mine = await pageOf(bob.query(api.loans.listMine, { ...allItems }));
     expect(mine.map((l) => [l.toolName, l.status, l.overdue])).toEqual(
       expect.arrayContaining([
         ["Wheelbarrow", "approved", true],
         ["Circular saw", "pending", false],
       ]),
     );
-    const incoming = await bob.query(api.loans.listIncoming, {});
+    const incoming = await pageOf(bob.query(api.loans.listIncoming, { ...allItems }));
     expect(incoming).toEqual([
       expect.objectContaining({ toolName: "Garden hose", borrowerFirstName: "Dev" }),
     ]);

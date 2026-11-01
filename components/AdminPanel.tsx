@@ -1,17 +1,17 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
-import type { FunctionReturnType } from "convex/server";
+import { useMutation, usePaginatedQuery, useQuery, type PaginatedQueryItem } from "convex/react";
 import Link from "next/link";
 import { api } from "@/convex/_generated/api";
 import { timeAgo } from "./format";
 import { LoanRow } from "./LoanRow";
+import { PAGE_SIZE, ShowMore } from "./ShowMore";
 import { useMe } from "./SignedInGate";
 import { Badge, Button, Empty, ErrorText, Loading, PageHeader, Section } from "./ui";
 import { useRunner } from "./useRunner";
 
-type Lender = FunctionReturnType<typeof api.admin.listLenders>[number];
-type AuditEntry = FunctionReturnType<typeof api.admin.listAuditLog>[number];
+type Lender = PaginatedQueryItem<typeof api.admin.listLenders>;
+type AuditEntry = PaginatedQueryItem<typeof api.admin.listAuditLog>;
 
 export function AdminPanel() {
   const me = useMe();
@@ -31,7 +31,8 @@ export function AdminPanel() {
       </p>
       <FailedAutomations />
       <Lenders />
-      <AllLoans />
+      <Loans status="approved" title="Current loans" empty="No current loans." />
+      <Loans status="returned" title="Returned loans" empty="No returned loans yet." />
       <AuditLog />
     </>
   );
@@ -39,12 +40,16 @@ export function AdminPanel() {
 
 /** Admin powers used on someone else, and role changes, newest first (RULE-019). */
 function AuditLog() {
-  const entries = useQuery(api.admin.listAuditLog, {});
+  const {
+    results: entries,
+    status,
+    loadMore,
+  } = usePaginatedQuery(api.admin.listAuditLog, {}, { initialNumItems: PAGE_SIZE });
   return (
     <Section title="Audit log">
-      {entries === undefined ? (
+      {status === "LoadingFirstPage" ? (
         <Loading />
-      ) : entries.length === 0 ? (
+      ) : entries.length === 0 && status === "Exhausted" ? (
         <Empty>No admin actions yet.</Empty>
       ) : (
         <ul className="grid gap-2">
@@ -65,6 +70,7 @@ function AuditLog() {
           ))}
         </ul>
       )}
+      <ShowMore status={status} loadMore={loadMore} />
     </Section>
   );
 }
@@ -87,12 +93,16 @@ function describeAuditEntry(entry: AuditEntry) {
 }
 
 function Lenders() {
-  const lenders = useQuery(api.admin.listLenders, {});
+  const {
+    results: lenders,
+    status,
+    loadMore,
+  } = usePaginatedQuery(api.admin.listLenders, {}, { initialNumItems: PAGE_SIZE });
   return (
     <Section title="Lenders">
-      {lenders === undefined ? (
+      {status === "LoadingFirstPage" ? (
         <Loading />
-      ) : lenders.length === 0 ? (
+      ) : lenders.length === 0 && status === "Exhausted" ? (
         <Empty>Nobody has listed a tool yet.</Empty>
       ) : (
         <ul className="grid gap-2">
@@ -101,6 +111,7 @@ function Lenders() {
           ))}
         </ul>
       )}
+      <ShowMore status={status} loadMore={loadMore} />
     </Section>
   );
 }
@@ -136,14 +147,31 @@ function LenderRow({ lender }: { lender: Lender }) {
   );
 }
 
-function AllLoans() {
-  const loans = useQuery(api.admin.listLoans, {});
+/** One kind of loan, current or returned, newest first. */
+function Loans({
+  status: loanStatus,
+  title,
+  empty,
+}: {
+  status: "approved" | "returned";
+  title: string;
+  empty: string;
+}) {
+  const {
+    results: loans,
+    status,
+    loadMore,
+  } = usePaginatedQuery(
+    api.admin.listLoans,
+    { status: loanStatus },
+    { initialNumItems: PAGE_SIZE },
+  );
   return (
-    <Section title="All loans">
-      {loans === undefined ? (
+    <Section title={title}>
+      {status === "LoadingFirstPage" ? (
         <Loading />
-      ) : loans.length === 0 ? (
-        <Empty>No loans yet.</Empty>
+      ) : loans.length === 0 && status === "Exhausted" ? (
+        <Empty>{empty}</Empty>
       ) : (
         <ul className="grid gap-2">
           {loans.map((loan) => (
@@ -155,6 +183,7 @@ function AllLoans() {
           ))}
         </ul>
       )}
+      <ShowMore status={status} loadMore={loadMore} />
     </Section>
   );
 }

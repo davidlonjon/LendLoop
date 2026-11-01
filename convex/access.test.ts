@@ -11,6 +11,9 @@ const listing = {
   description: "Cordless.",
 } as const;
 
+// Pagination options for the lists, which read one page at a time.
+const page = { paginationOpts: { numItems: 10, cursor: null } };
+
 // Checks that cover every function the browser can call, so a new function
 // cannot skip them. Each new public function must be added to sampleArgs, with
 // arguments that are valid apart from the missing session.
@@ -37,22 +40,22 @@ async function sampleArgs(
     return { userId, toolId, loanId };
   });
   return {
-    "admin:listAuditLog": {},
+    "admin:listAuditLog": { ...page },
     "admin:listFailedAutomations": {},
-    "admin:listLenders": {},
-    "admin:listLoans": {},
+    "admin:listLenders": { ...page },
+    "admin:listLoans": { ...page, status: "approved" },
     "admin:setTrustedLender": { userId, trusted: true },
     "loans:approve": { loanId },
     "loans:cancel": { loanId },
     "loans:decline": { loanId },
-    "loans:listIncoming": {},
-    "loans:listMine": {},
+    "loans:listIncoming": { ...page },
+    "loans:listMine": { ...page },
     "loans:markReturned": { loanId },
     "loans:request": { toolId, startDate: "2099-02-01", endDate: "2099-02-02" },
     "tools:create": listing,
-    "tools:listAll": {},
-    "tools:listMine": {},
-    "tools:listPublic": {},
+    "tools:listAll": { ...page },
+    "tools:listMine": { ...page },
+    "tools:listPublic": { ...page },
     "tools:remove": { toolId },
     "tools:update": { toolId, ...listing },
     "users:current": {},

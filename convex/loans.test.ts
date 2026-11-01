@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { api } from "./_generated/api";
 import { isOverdue } from "./lib/dates";
-import { first, freezeToday, neighborhood, setToday } from "./test.fixtures";
+import { allItems, first, freezeToday, neighborhood, pageOf, setToday } from "./test.fixtures";
 
 freezeToday();
 
@@ -22,6 +22,39 @@ describe("RULE-001: identity comes from the session", () => {
       "Only the lender can approve this request.",
     );
     expect((await loan(request)).status).toBe("pending");
+  });
+});
+
+describe("request lists", () => {
+  test("My requests and Incoming requests read each group on its own", async () => {
+    const { alice, bob, insertLoan } = await neighborhood();
+    for (const [status, day] of [
+      ["pending", 20],
+      ["approved", 21],
+      ["declined", 22],
+      ["cancelled", 23],
+      ["returned", 24],
+    ] as const) {
+      await insertLoan({
+        borrower: "bob",
+        startDate: `2026-11-${day}`,
+        endDate: `2026-11-${day}`,
+        status,
+      });
+    }
+    type Group = "pending" | "approved" | "past";
+    const statuses = async (result: Promise<{ page: { status: string }[] }>) =>
+      (await result).page.map((request) => request.status);
+    const mine = (group: Group) => statuses(bob.query(api.loans.listMine, { ...allItems, group }));
+    const incoming = (group: Group) =>
+      statuses(alice.query(api.loans.listIncoming, { ...allItems, group }));
+
+    for (const list of [mine, incoming]) {
+      expect(await list("pending")).toEqual(["pending"]);
+      expect(await list("approved")).toEqual(["approved"]);
+      // Past: newest first within each status, by status from the end of the alphabet.
+      expect(await list("past")).toEqual(["returned", "declined", "cancelled"]);
+    }
   });
 });
 
@@ -110,7 +143,7 @@ describe("RULE-009: a request must be possible", () => {
       startDate: "2026-11-15",
       endDate: "2026-11-16",
     });
-    expect(await bob.query(api.loans.listMine, {})).toEqual([
+    expect(await pageOf(bob.query(api.loans.listMine, { ...allItems }))).toEqual([
       expect.objectContaining({
         toolName: "Drill",
         lenderFirstName: "Alice",
@@ -253,7 +286,7 @@ describe("RULE-010: approving declines the overlapping requests", () => {
       "This tool hasn't been returned from its last loan yet.",
     );
     // Incoming requests says why, so the page offers no Approve.
-    const incoming = await alice.query(api.loans.listIncoming, {});
+    const incoming = await pageOf(alice.query(api.loans.listIncoming, { ...allItems }));
     expect(incoming.find((r) => r._id === request)?.toolOverdue).toBe(true);
     expect(incoming.find((r) => r._id === late)?.toolOverdue).toBe(false);
     // The request stays pending, and nobody is told anything yet.
@@ -371,9 +404,11 @@ describe("RULE-012: only the lender marks a loan returned", () => {
       endDate: "2026-11-05",
       status: "approved",
     });
-    expect(first(await alice.query(api.loans.listIncoming, {})).overdue).toBe(true);
+    expect(first(await pageOf(alice.query(api.loans.listIncoming, { ...allItems }))).overdue).toBe(
+      true,
+    );
     await alice.mutation(api.loans.markReturned, { loanId: late });
-    expect((await alice.query(api.loans.listIncoming, {}))[0]).toMatchObject({
+    expect((await pageOf(alice.query(api.loans.listIncoming, { ...allItems })))[0]).toMatchObject({
       status: "returned",
       overdue: false,
     });
@@ -397,7 +432,12 @@ describe("RULE-013: when a loan is overdue", () => {
     });
 
     const overdue = async () =>
-      Object.fromEntries((await bob.query(api.loans.listMine, {})).map((l) => [l._id, l.overdue]));
+      Object.fromEntries(
+        (await pageOf(bob.query(api.loans.listMine, { ...allItems }))).map((l) => [
+          l._id,
+          l.overdue,
+        ]),
+      );
     expect(await overdue()).toEqual({ [late]: true, [endsToday]: false });
     setToday("2026-11-11");
     expect(await overdue()).toEqual({ [late]: true, [endsToday]: true });
@@ -472,8 +512,8 @@ describe("RULE-015: messages carry only what the receiver needs", () => {
       startDate: "2026-11-15",
       endDate: "2026-11-17",
     });
-    const incoming = first(await alice.query(api.loans.listIncoming, {}));
-    const mine = first(await bob.query(api.loans.listMine, {}));
+    const incoming = first(await pageOf(alice.query(api.loans.listIncoming, { ...allItems })));
+    const mine = first(await pageOf(bob.query(api.loans.listMine, { ...allItems })));
     expect(incoming.borrowerFirstName).toBe("Bob");
     expect(mine.lenderFirstName).toBe("Alice");
     expect(JSON.stringify([incoming, mine])).not.toContain("@");

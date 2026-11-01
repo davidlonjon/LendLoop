@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import { MAX_AGE_SECONDS, signatureHeaders, verifySignature } from "./lib/signing";
 import type { Id } from "./_generated/dataModel";
-import { first, freezeToday, neighborhood, setToday } from "./test.fixtures";
+import { allItems, first, freezeToday, neighborhood, pageOf, setToday } from "./test.fixtures";
 
 freezeToday();
 
@@ -632,11 +632,13 @@ describe("automation activity on each loan", () => {
       body: { key: `reminder:${late}:2026-11-10`, kind: "reminder", loanId: late },
     });
 
-    const mine = await world.bob.query(api.loans.listMine, {});
+    const mine = await pageOf(world.bob.query(api.loans.listMine, { ...allItems }));
     const activity = (id: string) => mine.find((l) => l._id === id)?.activity.map((a) => a.label);
     expect(activity(request)).toEqual(["Approval email sent to the borrower"]);
     expect(activity(late)).toEqual(["Overdue reminder sent"]);
-    const incoming = first(await world.alice.query(api.loans.listIncoming, {}));
+    const incoming = first(
+      await pageOf(world.alice.query(api.loans.listIncoming, { ...allItems })),
+    );
     expect(first(incoming.activity).label).toBe("Overdue reminder sent");
     expect(Math.abs(first(incoming.activity).at - Date.now())).toBeLessThan(1000);
   });

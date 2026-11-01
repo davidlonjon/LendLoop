@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
-import { drillFields, first, freezeToday, neighborhood } from "./test.fixtures";
+import { allItems, drillFields, first, freezeToday, neighborhood, pageOf } from "./test.fixtures";
 
 freezeToday();
 
@@ -26,20 +26,26 @@ describe("RULE-003: admins have exactly three extra powers", () => {
       status: "approved",
     });
 
-    // All loans: approved and returned requests, newest first, with first names only.
-    expect(await dana.query(api.admin.listLoans, {})).toEqual([
+    // All loans, current and returned, with first names only.
+    expect(
+      await pageOf(dana.query(api.admin.listLoans, { ...allItems, status: "approved" })),
+    ).toEqual([
       expect.objectContaining({
         status: "approved",
         overdue: true,
         lenderFirstName: "Alice",
         borrowerFirstName: "Carol",
       }),
-      expect.objectContaining({ status: "returned", overdue: false }),
     ]);
+    expect(
+      await pageOf(dana.query(api.admin.listLoans, { ...allItems, status: "returned" })),
+    ).toEqual([expect.objectContaining({ status: "returned", overdue: false })]);
 
     await dana.mutation(api.admin.setTrustedLender, { userId: ids.alice, trusted: true });
-    expect(first(await bob.query(api.tools.listAll, {})).ownerTrustedLender).toBe(true);
-    expect(await dana.query(api.admin.listLenders, {})).toEqual([
+    expect(
+      first(await pageOf(bob.query(api.tools.listAll, { ...allItems }))).ownerTrustedLender,
+    ).toBe(true);
+    expect(await pageOf(dana.query(api.admin.listLenders, { ...allItems }))).toEqual([
       {
         _id: ids.alice,
         firstName: "Alice",
@@ -67,7 +73,7 @@ describe("RULE-003: admins have exactly three extra powers", () => {
       status: "pending",
     });
     await dana.mutation(api.tools.remove, { toolId: drill });
-    expect(await t.query(api.tools.listPublic, {})).toEqual([]);
+    expect(await pageOf(t.query(api.tools.listPublic, { ...allItems }))).toEqual([]);
     expect((await loan(pending)).status).toBe("cancelled");
     expect(await notifications()).toEqual([
       ["request_cancelled_listing_removed", "bob@example.com"],
@@ -92,8 +98,10 @@ describe("RULE-003: admins have exactly three extra powers", () => {
 
   test("users get none of the three powers", async () => {
     const { carol, drill, ids } = await neighborhood();
-    await expect(carol.query(api.admin.listLoans, {})).rejects.toThrow("Only admins can do this.");
-    await expect(carol.query(api.admin.listLenders, {})).rejects.toThrow(
+    await expect(
+      carol.query(api.admin.listLoans, { ...allItems, status: "approved" }),
+    ).rejects.toThrow("Only admins can do this.");
+    await expect(carol.query(api.admin.listLenders, { ...allItems })).rejects.toThrow(
       "Only admins can do this.",
     );
     await expect(
@@ -120,7 +128,7 @@ describe("RULE-019: admin actions are recorded", () => {
     aMinuteLater();
     await t.mutation(internal.users.setRole, { email: "carol@example.com", role: "admin" });
 
-    expect(await dana.query(api.admin.listAuditLog, {})).toEqual([
+    expect(await pageOf(dana.query(api.admin.listAuditLog, { ...allItems }))).toEqual([
       expect.objectContaining({
         action: "made_admin",
         byOperator: true,
@@ -157,14 +165,16 @@ describe("RULE-019: admin actions are recorded", () => {
     aMinuteLater();
     await t.mutation(internal.users.setRole, { email: "carol@example.com", role: "user" });
 
-    const actions = (await dana.query(api.admin.listAuditLog, {})).map((entry) => entry.action);
+    const actions = (await pageOf(dana.query(api.admin.listAuditLog, { ...allItems }))).map(
+      (entry) => entry.action,
+    );
     expect(actions.slice(0, 2)).toEqual(["made_user", "made_admin"]);
     expect(actions.slice(2, 4)).toEqual(["trusted_lender_unmarked", "trusted_lender_marked"]);
   });
 
   test("ordinary actions, and admin calls that change nothing, are not recorded", async () => {
     const { t, alice, dana, ids } = await neighborhood();
-    const before = await dana.query(api.admin.listAuditLog, {});
+    const before = await pageOf(dana.query(api.admin.listAuditLog, { ...allItems }));
 
     // Owners removing their own listings, an admin included, use no admin power.
     const saw = await alice.mutation(api.tools.create, { ...drillFields, name: "Saw" });
@@ -175,15 +185,15 @@ describe("RULE-019: admin actions are recorded", () => {
     await dana.mutation(api.admin.setTrustedLender, { userId: ids.alice, trusted: false });
     await t.mutation(internal.users.setRole, { email: "dana@example.com", role: "admin" });
 
-    expect(await dana.query(api.admin.listAuditLog, {})).toEqual(before);
+    expect(await pageOf(dana.query(api.admin.listAuditLog, { ...allItems }))).toEqual(before);
   });
 
   test("only admins can read the log, and it names people by first name only", async () => {
     const { carol, dana } = await neighborhood();
-    await expect(carol.query(api.admin.listAuditLog, {})).rejects.toThrow(
+    await expect(carol.query(api.admin.listAuditLog, { ...allItems })).rejects.toThrow(
       "Only admins can do this.",
     );
-    const entry = first(await dana.query(api.admin.listAuditLog, {}));
+    const entry = first(await pageOf(dana.query(api.admin.listAuditLog, { ...allItems })));
     expect(Object.keys(entry).sort()).toEqual(
       ["_id", "action", "actorFirstName", "at", "byOperator", "targetFirstName", "toolName"].sort(),
     );

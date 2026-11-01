@@ -1,6 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { api } from "./_generated/api";
-import { drillFields, first, freezeToday, neighborhood, setToday } from "./test.fixtures";
+import {
+  allItems,
+  drillFields,
+  first,
+  freezeToday,
+  neighborhood,
+  pageOf,
+  setToday,
+} from "./test.fixtures";
 
 freezeToday();
 
@@ -21,10 +29,12 @@ describe("RULE-004: users act only on their own listings", () => {
   test("Alice edits and removes her own listing", async () => {
     const { alice, drill } = await neighborhood();
     await alice.mutation(api.tools.update, { toolId: drill, ...drillFields, condition: "Worn" });
-    expect((await alice.query(api.tools.listMine, {}))[0]).toMatchObject({ condition: "Worn" });
+    expect((await pageOf(alice.query(api.tools.listMine, { ...allItems })))[0]).toMatchObject({
+      condition: "Worn",
+    });
 
     await alice.mutation(api.tools.remove, { toolId: drill });
-    expect(await alice.query(api.tools.listMine, {})).toEqual([]);
+    expect(await pageOf(alice.query(api.tools.listMine, { ...allItems }))).toEqual([]);
   });
 
   test("a new listing belongs to the caller, and no owner can be passed in", async () => {
@@ -64,14 +74,14 @@ describe("RULE-005: the public tool list shows only name and category", () => {
     });
 
     // Called signed out. toEqual fails on any extra field, such as an ID.
-    expect(await t.query(api.tools.listPublic, {})).toEqual([
+    expect(await pageOf(t.query(api.tools.listPublic, { ...allItems }))).toEqual([
       { name: "Drill", category: "Power tools" },
     ]);
   });
 
   test("signed-out visitors can call it", async () => {
     const { t } = await neighborhood();
-    expect(await t.query(api.tools.listPublic, {})).toEqual([
+    expect(await pageOf(t.query(api.tools.listPublic, { ...allItems }))).toEqual([
       { name: "Drill", category: "Power tools" },
     ]);
   });
@@ -96,7 +106,7 @@ describe("RULE-005: the public tool list shows only name and category", () => {
       endDate: "2026-11-05",
       status: "returned",
     });
-    expect(await t.query(api.tools.listPublic, {})).toHaveLength(1);
+    expect(await pageOf(t.query(api.tools.listPublic, { ...allItems }))).toHaveLength(1);
   });
 
   test("signed in, an overdue drill shows as overdue, with only its future bookings", async () => {
@@ -114,7 +124,7 @@ describe("RULE-005: the public tool list shows only name and category", () => {
       status: "approved",
     });
 
-    const [drill] = await bob.query(api.tools.listAll, {});
+    const [drill] = await pageOf(bob.query(api.tools.listAll, { ...allItems }));
     expect(drill).toMatchObject({
       name: "Drill",
       isMine: false,
@@ -127,12 +137,35 @@ describe("RULE-005: the public tool list shows only name and category", () => {
     expect(drill).not.toHaveProperty("ownerEmail");
   });
 
+  test("the lists come one page at a time", async () => {
+    const { t, alice, bob } = await neighborhood();
+    await alice.mutation(api.tools.create, { ...drillFields, name: "Saw" });
+    await alice.mutation(api.tools.create, { ...drillFields, name: "Rake", category: "Garden" });
+    const one = { paginationOpts: { numItems: 2, cursor: null } };
+
+    const first = await bob.query(api.tools.listAll, one);
+    expect(first.page).toHaveLength(2);
+    expect(first.isDone).toBe(false);
+    const rest = await bob.query(api.tools.listAll, {
+      paginationOpts: { numItems: 2, cursor: first.continueCursor },
+    });
+    expect([...first.page, ...rest.page].map((tool) => tool.name).sort()).toEqual([
+      "Drill",
+      "Rake",
+      "Saw",
+    ]);
+    expect(rest.isDone).toBe(true);
+
+    expect((await t.query(api.tools.listPublic, one)).page).toHaveLength(2);
+    expect((await alice.query(api.tools.listMine, one)).page).toHaveLength(2);
+  });
+
   test("the signed-in list filters by category", async () => {
     const { alice, bob } = await neighborhood();
     await alice.mutation(api.tools.create, { ...drillFields, name: "Rake", category: "Garden" });
-    const garden = await bob.query(api.tools.listAll, { category: "Garden" });
+    const garden = await pageOf(bob.query(api.tools.listAll, { ...allItems, category: "Garden" }));
     expect(garden.map((tool) => tool.name)).toEqual(["Rake"]);
-    expect(await bob.query(api.tools.listAll, {})).toHaveLength(2);
+    expect(await pageOf(bob.query(api.tools.listAll, { ...allItems }))).toHaveLength(2);
   });
 });
 
@@ -175,7 +208,9 @@ describe("RULE-006: listing fields are checked in Convex", () => {
       alice.mutation(api.tools.update, { toolId: drill, ...drillFields, name: "n".repeat(81) }),
     ).rejects.toThrow("Keep the name to 80 characters or fewer.");
     await alice.mutation(api.tools.update, { toolId: drill, ...drillFields, name: "  Drill  " });
-    expect(first(await alice.query(api.tools.listMine, {})).name).toBe("Drill");
+    expect(first(await pageOf(alice.query(api.tools.listMine, { ...allItems }))).name).toBe(
+      "Drill",
+    );
   });
 });
 
@@ -203,9 +238,9 @@ describe("RULE-007: removing a listing hides it and keeps its history", () => {
 
     await alice.mutation(api.tools.remove, { toolId: drill });
 
-    expect(await t.query(api.tools.listPublic, {})).toEqual([]);
-    expect(await carol.query(api.tools.listAll, {})).toEqual([]);
-    expect(await alice.query(api.tools.listMine, {})).toEqual([]);
+    expect(await pageOf(t.query(api.tools.listPublic, { ...allItems }))).toEqual([]);
+    expect(await pageOf(carol.query(api.tools.listAll, { ...allItems }))).toEqual([]);
+    expect(await pageOf(alice.query(api.tools.listMine, { ...allItems }))).toEqual([]);
 
     expect((await loan(current)).status).toBe("approved");
     expect((await loan(later)).status).toBe("cancelled");
@@ -218,7 +253,7 @@ describe("RULE-007: removing a listing hides it and keeps its history", () => {
     // Nothing is deleted, and the loan in progress is still tracked.
     expect(await t.run((ctx) => ctx.db.get("tools", drill))).toMatchObject({ name: "Drill" });
     setToday("2026-11-13");
-    const bobsLoans = await bob.query(api.loans.listMine, {});
+    const bobsLoans = await pageOf(bob.query(api.loans.listMine, { ...allItems }));
     expect(bobsLoans.find((l) => l._id === current)).toMatchObject({
       toolName: "Drill",
       overdue: true,

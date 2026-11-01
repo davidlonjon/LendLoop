@@ -1,43 +1,57 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
-import type { FunctionReturnType } from "convex/server";
+import { useMutation, usePaginatedQuery, type PaginatedQueryItem } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { todayUtc } from "@/convex/lib/dates";
 import { LoanRow } from "./LoanRow";
+import { PAGE_SIZE, ShowMore } from "./ShowMore";
 import { Button, Empty, ErrorText, Loading, PageHeader, Section } from "./ui";
 import { useRunner } from "./useRunner";
 
-type Request = FunctionReturnType<typeof api.loans.listIncoming>[number];
+type Request = PaginatedQueryItem<typeof api.loans.listIncoming>;
 
 export function IncomingRequests() {
-  const requests = useQuery(api.loans.listIncoming, {});
-  if (requests === undefined) {
+  // One paginated list per group, each with its own Show more.
+  const pending = usePaginatedQuery(
+    api.loans.listIncoming,
+    { group: "pending" },
+    { initialNumItems: PAGE_SIZE },
+  );
+  const approved = usePaginatedQuery(
+    api.loans.listIncoming,
+    { group: "approved" },
+    { initialNumItems: PAGE_SIZE },
+  );
+  const past = usePaginatedQuery(
+    api.loans.listIncoming,
+    { group: "past" },
+    { initialNumItems: PAGE_SIZE },
+  );
+  const groups = [
+    { title: "Waiting for you", list: pending },
+    { title: "Loans", list: approved },
+    { title: "Past", list: past },
+  ];
+  if (groups.some(({ list }) => list.status === "LoadingFirstPage")) {
     return <Loading />;
   }
-  const groups = [
-    { title: "Waiting for you", items: requests.filter((r) => r.status === "pending") },
-    { title: "Loans", items: requests.filter((r) => r.status === "approved") },
-    {
-      title: "Past",
-      items: requests.filter((r) => ["declined", "cancelled", "returned"].includes(r.status)),
-    },
-  ];
+  const none = groups.every(({ list }) => list.results.length === 0 && list.status === "Exhausted");
   return (
     <>
       <PageHeader title="Incoming requests" />
-      {requests.length === 0 ? (
+      {none ? (
         <Empty>Nobody has asked to borrow your tools yet.</Empty>
       ) : (
         groups.map(
-          ({ title, items }) =>
-            items.length > 0 && (
+          ({ title, list }) =>
+            (list.results.length > 0 || list.status === "CanLoadMore") && (
               <Section key={title} title={title}>
                 <ul className="grid gap-2">
-                  {items.map((request) => (
+                  {list.results.map((request) => (
                     <IncomingRow key={request._id} request={request} />
                   ))}
                 </ul>
+                <ShowMore status={list.status} loadMore={list.loadMore} />
               </Section>
             ),
         )

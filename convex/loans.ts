@@ -1,8 +1,9 @@
 import { ConvexError, v } from "convex/values";
+import { paginationOptsValidator } from "convex/server";
 import { mutation, query } from "./_generated/server";
 import { requireUser } from "./lib/auth";
 import { isCalendarDate, rangesOverlap, todayUtc } from "./lib/dates";
-import { MAX_PENDING_REQUESTS } from "./lib/model";
+import { MAX_PENDING_REQUESTS, requestGroupValidator } from "./lib/model";
 import {
   describeLoan,
   firstNameOf,
@@ -168,44 +169,75 @@ export const markReturned = mutation({
   },
 });
 
-/** "My requests": the caller's requests as a borrower, by status, newest first in each. */
+/**
+ * "My requests": the caller's requests as a borrower, one page at a time,
+ * in one group if given (pending, approved or past). Newest first within each
+ * status, so past requests come returned, then declined, then cancelled.
+ */
 export const listMine = query({
-  args: {},
-  handler: async (ctx) => {
+  args: { group: v.optional(requestGroupValidator), paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { group, paginationOpts }) => {
     const me = await requireUser(ctx);
     const today = todayUtc();
-    const loans = await ctx.db
-      .query("loans")
-      .withIndex("by_borrower_and_status", (q) => q.eq("borrowerId", me._id))
-      .order("desc")
-      .collect();
-    return await Promise.all(
-      loans.map(async (loan) => ({
-        ...(await describeLoan(ctx, loan, today)),
-        lenderFirstName: await firstNameOf(ctx, loan.lenderId),
-      })),
-    );
+    let requests = ctx.db.query("loans").withIndex("by_borrower_and_status", (q) => {
+      const mine = q.eq("borrowerId", me._id);
+      return group === "pending" || group === "approved" ? mine.eq("status", group) : mine;
+    });
+    if (group === "past") {
+      // Past is three statuses that aren't next to each other in the index, so
+      // a filter skips this person's pending and approved requests, which stay
+      // few: 10 pending at most (RULE-020), and their current loans.
+      // eslint-disable-next-line @convex-dev/no-filter-in-query
+      requests = requests.filter((q) =>
+        q.and(q.neq(q.field("status"), "pending"), q.neq(q.field("status"), "approved")),
+      );
+    }
+    const result = await requests.order("desc").paginate(paginationOpts);
+    return {
+      ...result,
+      page: await Promise.all(
+        result.page.map(async (loan) => ({
+          ...(await describeLoan(ctx, loan, today)),
+          lenderFirstName: await firstNameOf(ctx, loan.lenderId),
+        })),
+      ),
+    };
   },
 });
 
-/** "Incoming requests": requests for the caller's tools, newest first. */
+/**
+ * "Incoming requests": requests for the caller's tools, one page at a time,
+ * grouped and ordered as in listMine.
+ */
 export const listIncoming = query({
-  args: {},
-  handler: async (ctx) => {
+  args: { group: v.optional(requestGroupValidator), paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { group, paginationOpts }) => {
     const me = await requireUser(ctx);
     const today = todayUtc();
-    const loans = await ctx.db
-      .query("loans")
-      .withIndex("by_lender", (q) => q.eq("lenderId", me._id))
-      .order("desc")
-      .collect();
-    return await Promise.all(
-      loans.map(async (loan) => ({
-        ...(await describeLoan(ctx, loan, today)),
-        borrowerFirstName: await firstNameOf(ctx, loan.borrowerId),
-        // A pending request can't be approved while the tool is overdue (RULE-010).
-        toolOverdue: loan.status === "pending" && (await hasOverdueLoan(ctx, loan.toolId, today)),
-      })),
-    );
+    let requests = ctx.db.query("loans").withIndex("by_lender_and_status", (q) => {
+      const mine = q.eq("lenderId", me._id);
+      return group === "pending" || group === "approved" ? mine.eq("status", group) : mine;
+    });
+    if (group === "past") {
+      // Past is three statuses that aren't next to each other in the index, so
+      // a filter skips this person's pending and approved requests, which stay
+      // few: 10 pending at most (RULE-020), and their current loans.
+      // eslint-disable-next-line @convex-dev/no-filter-in-query
+      requests = requests.filter((q) =>
+        q.and(q.neq(q.field("status"), "pending"), q.neq(q.field("status"), "approved")),
+      );
+    }
+    const result = await requests.order("desc").paginate(paginationOpts);
+    return {
+      ...result,
+      page: await Promise.all(
+        result.page.map(async (loan) => ({
+          ...(await describeLoan(ctx, loan, today)),
+          borrowerFirstName: await firstNameOf(ctx, loan.borrowerId),
+          // A pending request can't be approved while the tool is overdue (RULE-010).
+          toolOverdue: loan.status === "pending" && (await hasOverdueLoan(ctx, loan.toolId, today)),
+        })),
+      ),
+    };
   },
 });

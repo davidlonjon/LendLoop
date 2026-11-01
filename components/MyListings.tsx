@@ -1,19 +1,23 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
-import type { FunctionReturnType } from "convex/server";
+import { useMutation, usePaginatedQuery, type PaginatedQueryItem } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { AvailabilityBadge } from "./AvailabilityBadge";
 import { formatRange } from "./format";
 import { RemoveListingButton } from "./RemoveListingButton";
+import { PAGE_SIZE, ShowMore } from "./ShowMore";
 import { ToolForm } from "./ToolForm";
 import { useDisclosure } from "./useDisclosure";
 import { Button, Card, Empty, Loading, PageHeader } from "./ui";
 
-type Listing = FunctionReturnType<typeof api.tools.listMine>[number];
+type Listing = PaginatedQueryItem<typeof api.tools.listMine>;
 
 export function MyListings() {
-  const listings = useQuery(api.tools.listMine, {});
+  const {
+    results: listings,
+    status,
+    loadMore,
+  } = usePaginatedQuery(api.tools.listMine, {}, { initialNumItems: PAGE_SIZE });
   const create = useMutation(api.tools.create);
   const { open: adding, triggerRef, show, hide } = useDisclosure();
 
@@ -32,9 +36,9 @@ export function MyListings() {
           <ToolForm submitLabel="List it" onSubmit={create} onCancel={hide} />
         </Card>
       )}
-      {listings === undefined ? (
+      {status === "LoadingFirstPage" ? (
         <Loading />
-      ) : listings.length === 0 ? (
+      ) : listings.length === 0 && status === "Exhausted" ? (
         <Empty>You haven&apos;t listed any tools yet.</Empty>
       ) : (
         <ul className="grid gap-3">
@@ -45,6 +49,7 @@ export function MyListings() {
           ))}
         </ul>
       )}
+      <ShowMore status={status} loadMore={loadMore} />
     </>
   );
 }

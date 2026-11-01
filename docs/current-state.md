@@ -75,6 +75,13 @@ Choices made while the owner was away, each reversible:
 - SPEC's "Nice, minimal layout" is left unchecked for the owner to judge; screenshots of every page were taken in steps 3 and 8.
 - Delivery summaries on the admin page, and the reminder email ("due back on 2026-10-31"), show dates as `2026-11-10`, while the rest of the app shows `Nov 10`. Cosmetic, left as is.
 
+Choices made in the overnight session of 2026-11-02, also reversible:
+
+- Overnight item 3, pagination: the past group of My requests and Incoming requests comes newest first within each status (returned, then declined, then cancelled), not strictly newest first, because the index sorts by status. Strict order would need a second index per side sorted by time, which Convex's lint discourages.
+- Overnight item 3: the Admin page's "All loans" became two lists, "Current loans" and "Returned loans", one per status index, so each can be paginated.
+- Overnight item 3: the request lists take an optional group; without one they return every request, which only the tests use.
+- Overnight item 3: the public list's tools now come by category, then oldest first, instead of by category, then name, since pages follow the index.
+
 ## Next concrete action
 
 The owner's hand test passed, the audit log included (evidence below). Before submitting:
@@ -151,6 +158,7 @@ The build plan, completed:
 Overnight session, on 2026-11-02, in a Claude Code cloud container (Node 22.22), with the app set up from the README: the environment's Clerk keys, new signing secrets, a new local Convex deployment (`CONVEX_AGENT_MODE=anonymous`), n8n and Mailpit in docker-compose, `npm run dev`, four Clerk test users signed in through the browser, Dana made admin, and the seed with Alice in it. Every check under [workflow](workflow.md#verification) passed before the first change, except `gitleaks`, which isn't installed in the container; the staged files were checked by hand before each push instead.
 
 - Item 1, an overdue loan blocks its tool: two new tests failed before the change (a request refused, an approval refused, both accepted after Mark returned), and pass after. An admin test whose setup requested an overdue tool was reordered. In Chromium, at 1280 and 390 px: the seeded overdue Ladder and Wheelbarrow show "Overdue", say why, and offer no Request to borrow; on Alice's Incoming requests, Dev's request for her overdue Garden hose (an overdue loan added with `npx convex import`) showed the reason instead of Approve, kept Decline, and could be approved once Alice marked the hose returned. 18 of 18 checks, no console errors.
+- Item 3, pagination: the eight lists read one page at a time. Two new tests (pages split as asked; each request group holds only its statuses); the 34 test calls to the lists read one whole page through a fixture helper; the access test's sample arguments carry pagination options. The past group needs a filter, which Convex's lint flags; it is kept, with the reason beside it. In Chromium, with 12 temporary tools added (21 active): All tools showed 20, then 21 after Show more, and no button after that; the category filter started a new list; the public list's first page held 17 (lent-out tools left out after reading) and Show more added the rest; My requests, Incoming requests and the Admin page (lenders, current loans, returned loans, audit log) showed their groups; All tools and the Admin page fit 390 px. 20 of 20 checks, no console errors. The temporary tools were then removed.
 - Item 2, limits per user ([RULE-020](rules.md#rule-020)): four new tests (`convex/limits.test.ts`); three failed before the change, and the fourth, that approved requests don't count, guards the count. Convex's lint rule against duplicate indexes flagged the old `by_borrower` index once `by_borrower_and_status` existed, so My requests now reads the new one; it still groups by status, newest first in each. In Chromium, Bob, with 10 pending requests, saw the refusal on the card of an 11th, and Alice, with 10 listings, saw it in the List a tool form.
 
 The frontend fixes, on 2026-11-01, in Chrome against `npm run dev`, signed in as David (admin):

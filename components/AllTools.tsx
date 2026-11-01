@@ -1,7 +1,6 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
-import type { FunctionReturnType } from "convex/server";
+import { useMutation, usePaginatedQuery, type PaginatedQueryItem } from "convex/react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { api } from "@/convex/_generated/api";
@@ -11,6 +10,7 @@ import { CATEGORIES, type Category } from "@/convex/lib/model";
 import { AvailabilityBadge } from "./AvailabilityBadge";
 import { formatRange } from "./format";
 import { RemoveListingButton } from "./RemoveListingButton";
+import { PAGE_SIZE, ShowMore } from "./ShowMore";
 import { useMe } from "./SignedInGate";
 import {
   Badge,
@@ -27,12 +27,18 @@ import {
 import { useDisclosure } from "./useDisclosure";
 import { useRunner } from "./useRunner";
 
-type Tool = FunctionReturnType<typeof api.tools.listAll>[number];
+type Tool = PaginatedQueryItem<typeof api.tools.listAll>;
 
 export function AllTools() {
   const me = useMe();
   const [category, setCategory] = useState<Category | "">("");
-  const tools = useQuery(api.tools.listAll, category ? { category } : {});
+  const {
+    results: tools,
+    status,
+    loadMore,
+  } = usePaginatedQuery(api.tools.listAll, category ? { category } : {}, {
+    initialNumItems: PAGE_SIZE,
+  });
 
   return (
     <>
@@ -52,9 +58,9 @@ export function AllTools() {
           </select>
         </label>
       </PageHeader>
-      {tools === undefined ? (
+      {status === "LoadingFirstPage" ? (
         <Loading />
-      ) : tools.length === 0 ? (
+      ) : tools.length === 0 && status === "Exhausted" ? (
         <Empty>{category ? `No tools in ${category} yet.` : "No tools are listed yet."}</Empty>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
@@ -65,6 +71,7 @@ export function AllTools() {
           ))}
         </ul>
       )}
+      <ShowMore status={status} loadMore={loadMore} />
     </>
   );
 }

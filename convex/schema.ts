@@ -51,7 +51,8 @@ export default defineSchema({
     // A borrower's requests, by status: My requests, and the count of
     // pending ones (RULE-020).
     .index("by_borrower_and_status", ["borrowerId", "status"])
-    .index("by_lender", ["lenderId"])
+    // A lender's requests, by status: Incoming requests.
+    .index("by_lender_and_status", ["lenderId", "status"])
     .index("by_status", ["status"]),
 
   // Notifications for n8n, written in the same transaction as the change they

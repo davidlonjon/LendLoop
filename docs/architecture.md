@@ -55,7 +55,7 @@ flowchart LR
 | `/` | Name, tagline, sign-in button, and the tools available today | `tools.listPublic` |
 | `/tools` | All tools with availability and a category filter; request form; Remove for admins | `tools.listAll`, `loans.request`, `tools.remove` |
 | `/listings` | My listings: list, edit and remove tools | `tools.listMine`, `tools.create`, `tools.update`, `tools.remove` |
-| `/requests` | My requests, grouped by status, with Cancel when allowed | `loans.listMine`, `loans.cancel` |
+| `/requests` | My requests, in three groups (waiting, approved, past), each with Show more, and Cancel when allowed | `loans.listMine`, `loans.cancel` |
 | `/incoming` | Incoming requests: Approve, Decline, Mark returned | `loans.listIncoming`, `loans.approve`, `loans.decline`, `loans.markReturned` |
 | `/admin` | Failed automations, lenders with the Trusted Lender mark, all loans, and the audit log | `admin.listFailedAutomations`, `admin.listLenders`, `admin.setTrustedLender`, `admin.listLoans`, `admin.listAuditLog` |
 
@@ -89,12 +89,18 @@ Every public function except `tools.listPublic` starts with `requireUser` or `re
 | `tools.listMine` | The caller's active tools, with the same availability. |
 | `loans.listMine` | The caller's requests: tool name, lender's first name, dates, status, overdue, and recent automation activity. |
 | `loans.listIncoming` | Requests for the caller's tools: tool name, borrower's first name, dates, status, overdue, recent automation activity, and, for a pending request, whether its tool is overdue (so it can't be approved yet). |
-| `admin.listLoans` | Approved and returned requests, with both first names. |
+| `admin.listLoans` | Approved (current, overdue included) or returned requests, one kind per call, with both first names. |
 | `admin.listFailedAutomations` | Deliveries to n8n that failed or are being retried (the email's purpose and recipient role, the tool, the dates, the last error, the attempt count), and failed n8n runs (workflow, node, message). No emails. |
 | `admin.listLenders` | Everyone who has listed a tool: first name, email, Trusted Lender mark, active listings. The email lets an admin tell apart two people with the same first name. |
-| `admin.listAuditLog` | The 50 latest audit entries: the action, when, whether an operator or an admin acted, the admin's and the target's first names, and the listing's name for a removal. No emails. |
+| `admin.listAuditLog` | Audit entries, newest first: the action, when, whether an operator or an admin acted, the admin's and the target's first names, and the listing's name for a removal. No emails. |
 
 No view shows another user's email, except to admins in `admin.listLenders`.
+
+**Pagination.** The eight lists above that grow without bound (all but `admin.listFailedAutomations`, which keeps the latest 50) return one page at a time, with Convex's `paginate`, and each page shows a "Show more" button ([`components/ShowMore.tsx`](../components/ShowMore.tsx)) while more remains; 20 items a page. My requests and Incoming requests take a group (pending, approved or past) and the page asks for each group separately; the admin's loans are two lists, current and returned. Without a group, a request list returns everything, which the tests use. Three things to know:
+
+- Some pages hold fewer items than asked for, because items are left out after reading: lent-out tools on the public list, users who never listed a tool in `admin.listLenders`, and, in the past group, the person's pending and approved requests, skipped with a filter since past is three statuses that aren't next to each other in the index.
+- The past group comes newest first within each status, so returned, then declined, then cancelled. The other lists are newest first, except the tool lists, which follow the category index.
+- Each item on a page reads a few more documents, and each of those reads stays small: a tool's approved loans are its current and future bookings only (returned loans aren't read), a loan's activity is its 3 latest automation events, a lender's active listings are 10 at most ([RULE-020](rules.md#rule-020)), and the rest are single documents by ID.
 
 **Today in queries.** Queries read the clock to decide what is lent out or overdue. Convex re-runs a query when its data changes, not when the date does, so a page left open across midnight UTC can show yesterday's availability until something changes or the page reloads.
 
