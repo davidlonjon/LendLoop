@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireUser } from "./lib/auth";
 import { isCalendarDate, rangesOverlap, todayUtc } from "./lib/dates";
+import { MAX_PENDING_REQUESTS } from "./lib/model";
 import {
   describeLoan,
   firstNameOf,
@@ -13,7 +14,10 @@ import {
   setStatus,
 } from "./lib/loans";
 
-/** A borrow request (RULE-009). The lender is notified (RULE-014). */
+/**
+ * A borrow request (RULE-009), within the limit of pending requests per
+ * borrower (RULE-020). The lender is notified (RULE-014).
+ */
 export const request = mutation({
   args: { toolId: v.id("tools"), startDate: v.string(), endDate: v.string() },
   handler: async (ctx, { toolId, startDate, endDate }) => {
@@ -33,6 +37,17 @@ export const request = mutation({
     }
     if (endDate < startDate) {
       throw new ConvexError("The end date can't be before the start date.");
+    }
+    const pending = await ctx.db
+      .query("loans")
+      .withIndex("by_borrower_and_status", (q) =>
+        q.eq("borrowerId", me._id).eq("status", "pending"),
+      )
+      .take(MAX_PENDING_REQUESTS);
+    if (pending.length >= MAX_PENDING_REQUESTS) {
+      throw new ConvexError(
+        `You have ${MAX_PENDING_REQUESTS} pending requests, the most allowed. Cancel a request or wait for answers.`,
+      );
     }
     const clash = await clashWithApprovedLoans(ctx, toolId, { startDate, endDate });
     if (clash === "overdue") {
@@ -153,7 +168,7 @@ export const markReturned = mutation({
   },
 });
 
-/** "My requests": the caller's requests as a borrower, newest first. */
+/** "My requests": the caller's requests as a borrower, by status, newest first in each. */
 export const listMine = query({
   args: {},
   handler: async (ctx) => {
@@ -161,7 +176,7 @@ export const listMine = query({
     const today = todayUtc();
     const loans = await ctx.db
       .query("loans")
-      .withIndex("by_borrower", (q) => q.eq("borrowerId", me._id))
+      .withIndex("by_borrower_and_status", (q) => q.eq("borrowerId", me._id))
       .order("desc")
       .collect();
     return await Promise.all(

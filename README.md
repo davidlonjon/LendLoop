@@ -172,6 +172,8 @@ Delivery is at least once. If n8n sends an email but every retry of its write-ba
 
 **Who can do what.** Every Convex function identifies the caller from the Clerk session, never from an argument, and checks the rule before touching data ([RULE-001](docs/rules.md#rule-001)). Roles live in Convex, not in Clerk metadata a user might edit, and only an operator grants admin, from the command line ([decision 0003](docs/decisions/0003-roles-live-in-convex.md)). A test lists every function the browser can call, checks each refuses a caller without a session, and checks none accepts a role ([`convex/access.test.ts`](convex/access.test.ts)). Admins get exactly three extra powers, and still can't act on other people's requests ([RULE-003](docs/rules.md#rule-003)).
 
+**Limits against abuse.** Each user, admins included, has at most 10 active listings and at most 10 pending requests; Convex refuses the 11th and says what to do ([RULE-020](docs/rules.md#rule-020)). The limits are constants in [`convex/lib/model.ts`](convex/lib/model.ts).
+
 **Accountability.** Every use of an admin power on someone else (removing their listing, marking or unmarking a Trusted Lender) and every role change adds an entry to an audit log, which admins read on the Admin page: what was done, by whom, to whom and when. Entries hold IDs rather than copies of names or emails, and are only ever added: one helper writes them, and no function the browser can call takes one ([RULE-019](docs/rules.md#rule-019)).
 
 **What each party sees.**

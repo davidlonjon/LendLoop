@@ -150,7 +150,7 @@ The JSON in `n8n/workflows` is the source of truth. Each node and credential has
 |---|---|
 | `users` (as built) | `clerkUserId`, `email` (lowercase), `firstName` (optional), `role` (`user` or `admin`), `trustedLender`. Indexed by Clerk user ID and by email. |
 | `tools` (as built) | `ownerId`, `name`, `category`, `condition`, `description`, and `removedAt` once removed. Indexed by owner, and by removal and category. |
-| `loans` (as built) | `toolId`, `borrowerId`, `lenderId`, `startDate` and `endDate` (`YYYY-MM-DD`, both included), `status`, `statusChangedAt`. Indexed by tool and status, borrower, lender, and status. |
+| `loans` (as built) | `toolId`, `borrowerId`, `lenderId`, `startDate` and `endDate` (`YYYY-MM-DD`, both included), `status`, `statusChangedAt`. Indexed by tool and status, borrower and status, lender, and status. |
 | `outbox` (as built) | `loanId`, event `type`, `payload`, `status` (`pending`, `delivered`, `failed`), `attempts`, `nextAttemptAt`, `lastError`, `deliveryJobId` (the latest attempt's scheduled job). The row's ID is the event ID. |
 | `automationEvents` (as built) | `key` (the idempotency key), `kind` (`notification`, `reminder`, `failure`), `loanId` for notifications and reminders, `detail` for failures. Indexed by key, loan and kind. |
 | `auditLog` (as built) | `actorId` (absent when an operator acted), `action` (`listing_removed`, `trusted_lender_marked`, `trusted_lender_unmarked`, `made_admin`, `made_user`), `targetUserId`, and `toolId` for a removal. IDs only: names are looked up when the log is read, so the log copies no personal data. |

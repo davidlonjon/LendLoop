@@ -164,3 +164,11 @@ Convex retries a failed delivery to n8n with growing delays. An attempt that sto
 ### RULE-019 — Admin actions are recorded
 
 Each time an admin uses a power on someone else, and each time an operator changes a role, an entry is added to the audit log: what was done, by which admin (or by an operator), to whom, the listing if there is one, and when. These are an admin removing another user's listing, marking or unmarking a Trusted Lender, and granting or removing admin. Removing your own listing is an ordinary action and is not recorded, and neither is a call that changes nothing. Entries are only ever added: no function edits or deletes one, and no function the browser can call takes one as an argument. Only admins can read the log, which names people by first name.
+
+## Limits
+
+<a id="rule-020"></a>
+
+### RULE-020 — Limits per user
+
+A user has at most 10 active listings, not counting removed ones, and at most 10 pending requests as a borrower. Admins have the same limits. Convex refuses the 11th listing with "Remove a listing to add another." and the 11th pending request with "Cancel a request or wait for answers." A removed listing, and a request that is cancelled, declined or approved, frees a place.

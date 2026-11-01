@@ -6,12 +6,13 @@ import { requireUser } from "./lib/auth";
 import { isLentOut, isOverdue, todayUtc } from "./lib/dates";
 import { approvedLoans, notify, setStatus } from "./lib/loans";
 import {
+  type Category,
   categoryValidator,
+  type Condition,
   conditionValidator,
   DESCRIPTION_MAX_LENGTH,
+  MAX_ACTIVE_LISTINGS,
   NAME_MAX_LENGTH,
-  type Category,
-  type Condition,
 } from "./lib/model";
 
 const listingFields = {
@@ -83,10 +84,20 @@ async function availability(ctx: QueryCtx, toolId: Id<"tools">, today: string) {
   };
 }
 
+/** A new listing, within the limit per user (RULE-006, RULE-020). */
 export const create = mutation({
   args: listingFields,
   handler: async (ctx, fields) => {
     const me = await requireUser(ctx);
+    const active = await ctx.db
+      .query("tools")
+      .withIndex("by_owner_and_removed", (q) => q.eq("ownerId", me._id).eq("removedAt", undefined))
+      .take(MAX_ACTIVE_LISTINGS);
+    if (active.length >= MAX_ACTIVE_LISTINGS) {
+      throw new ConvexError(
+        `You have ${MAX_ACTIVE_LISTINGS} listings, the most allowed. Remove a listing to add another.`,
+      );
+    }
     return await ctx.db.insert("tools", { ownerId: me._id, ...checkListing(fields) });
   },
 });

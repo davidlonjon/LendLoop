@@ -50,3 +50,9 @@ Routes from each rule ID to its exact wording in [rules](rules.md), its example 
 | ID | Status | Rule | Scenario | Tests |
 |---|---|---|---|---|
 | RULE-019 | active | [Admin actions are recorded](rules.md#rule-019) | [Example](scenarios.md#scenario-rule-019) | [admin](../convex/admin.test.ts), [access](../convex/access.test.ts) |
+
+## Limits
+
+| ID | Status | Rule | Scenario | Tests |
+|---|---|---|---|---|
+| RULE-020 | active | [Limits per user](rules.md#rule-020) | [Example](scenarios.md#scenario-rule-020) | [limits](../convex/limits.test.ts) |

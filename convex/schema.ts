@@ -48,7 +48,9 @@ export default defineSchema({
     statusChangedAt: v.number(),
   })
     .index("by_tool_and_status", ["toolId", "status"])
-    .index("by_borrower", ["borrowerId"])
+    // A borrower's requests, by status: My requests, and the count of
+    // pending ones (RULE-020).
+    .index("by_borrower_and_status", ["borrowerId", "status"])
     .index("by_lender", ["lenderId"])
     .index("by_status", ["status"]),
 

@@ -155,3 +155,11 @@ Then: Convex retries the delivery with growing delays. After the last attempt, i
 Given: Dana is an admin.
 When: she removes Alice's drill and marks Alice as Trusted Lender, then an operator makes Carol an admin from the command line.
 Then: the audit log shows, newest first, "An operator made Carol an admin", "Dana marked Alice as Trusted Lender" and "Dana removed Alice's listing “Drill”", each with its time. When Alice removes a listing of her own, nothing is added. Carol, while still a user, can't read the log.
+
+<a id="scenario-rule-020"></a>
+
+## Example for RULE-020
+
+Given: Alice has 10 active listings, and Bob has 10 pending requests.
+When: Alice lists an 11th tool, and Bob asks for an 11th one.
+Then: both are refused, Alice told to remove a listing, Bob to cancel a request or wait for answers. Once Alice removes a listing she can add another, and once she declines one of Bob's requests he can send another.

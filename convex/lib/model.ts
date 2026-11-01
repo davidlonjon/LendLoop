@@ -15,6 +15,10 @@ export const CONDITIONS = ["New", "Good", "Fair", "Worn"] as const;
 export const NAME_MAX_LENGTH = 80;
 export const DESCRIPTION_MAX_LENGTH = 280;
 
+// Limits per user, admins included, against abuse (RULE-020).
+export const MAX_ACTIVE_LISTINGS = 10;
+export const MAX_PENDING_REQUESTS = 10;
+
 export type Category = (typeof CATEGORIES)[number];
 export type Condition = (typeof CONDITIONS)[number];
 
