@@ -8,7 +8,7 @@ import { RemoveListingButton } from "./RemoveListingButton";
 import { PAGE_SIZE, ShowMore } from "./ShowMore";
 import { ToolForm } from "./ToolForm";
 import { useDisclosure } from "./useDisclosure";
-import { Button, Card, Empty, Loading, PageHeader } from "./ui";
+import { Button, Card, Empty, PageHeader, Skeleton } from "./ui";
 
 type Listing = PaginatedQueryItem<typeof api.tools.listMine>;
 
@@ -37,9 +37,11 @@ export function MyListings() {
         </Card>
       )}
       {status === "LoadingFirstPage" ? (
-        <Loading />
+        <Skeleton count={2} layout="grid gap-3" itemHeight="h-[140px]" />
       ) : listings.length === 0 && status === "Exhausted" ? (
-        <Empty>You haven&apos;t listed any tools yet.</Empty>
+        <Empty action={!adding && <Button onClick={show}>List your first tool</Button>}>
+          You haven&apos;t listed any tools yet. Neighbors can ask to borrow what you list.
+        </Empty>
       ) : (
         <ul className="grid gap-3">
           {listings.map((listing) => (

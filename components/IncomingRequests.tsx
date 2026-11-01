@@ -5,7 +5,7 @@ import { api } from "@/convex/_generated/api";
 import { todayUtc } from "@/convex/lib/dates";
 import { LoanRow } from "./LoanRow";
 import { PAGE_SIZE, ShowMore } from "./ShowMore";
-import { Button, Empty, ErrorText, Loading, PageHeader, Section } from "./ui";
+import { Button, ButtonLink, Empty, ErrorText, PageHeader, Section, Skeleton } from "./ui";
 import { useRunner } from "./useRunner";
 
 type Request = PaginatedQueryItem<typeof api.loans.listIncoming>;
@@ -39,15 +39,17 @@ export function IncomingRequests() {
     { title: "Loans", list: approved },
     { title: "Past", list: past },
   ];
-  if (groups.some(({ list }) => list.status === "LoadingFirstPage")) {
-    return <Loading />;
-  }
+  const loading = groups.some(({ list }) => list.status === "LoadingFirstPage");
   const none = groups.every(({ list }) => list.results.length === 0 && list.status === "Exhausted");
   return (
     <>
       <PageHeader title="Incoming requests" />
-      {none ? (
-        <Empty>Nobody has asked to borrow your tools yet.</Empty>
+      {loading ? (
+        <Skeleton heading itemHeight="h-[74px]" />
+      ) : none ? (
+        <Empty action={<ButtonLink href="/listings">List a tool</ButtonLink>}>
+          Nobody has asked to borrow your tools yet. Requests for the tools you list show here.
+        </Empty>
       ) : (
         groups.map(
           ({ title, list }) =>

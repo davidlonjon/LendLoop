@@ -10,7 +10,7 @@ import { LoanRow } from "./LoanRow";
 import { RelativeTime } from "./RelativeTime";
 import { PAGE_SIZE, ShowMore } from "./ShowMore";
 import { useMe } from "./SignedInGate";
-import { Badge, Button, Empty, ErrorText, Loading, PageHeader, Section } from "./ui";
+import { Badge, Button, Empty, ErrorText, PageHeader, Section, Skeleton } from "./ui";
 import { useRunner } from "./useRunner";
 
 type Lender = PaginatedQueryItem<typeof api.admin.listLenders>;
@@ -108,7 +108,7 @@ function AuditLog() {
   return (
     <Section title="Audit log">
       {status === "LoadingFirstPage" ? (
-        <Loading />
+        <Skeleton count={2} itemHeight="h-[46px]" lines={1} />
       ) : entries.length === 0 && status === "Exhausted" ? (
         <Empty>No admin actions yet.</Empty>
       ) : (
@@ -159,7 +159,7 @@ function Lenders() {
   return (
     <Section title="Lenders">
       {status === "LoadingFirstPage" ? (
-        <Loading />
+        <Skeleton itemHeight="h-[72px]" />
       ) : lenders.length === 0 && status === "Exhausted" ? (
         <Empty>Nobody has listed a tool yet.</Empty>
       ) : (
@@ -227,7 +227,7 @@ function Loans({
   return (
     <Section title={title}>
       {status === "LoadingFirstPage" ? (
-        <Loading />
+        <Skeleton count={2} itemHeight="h-[74px]" />
       ) : loans.length === 0 && status === "Exhausted" ? (
         <Empty>{empty}</Empty>
       ) : (
@@ -270,7 +270,7 @@ function FailedAutomations() {
   return (
     <Section title="Failed automations">
       {failures === undefined ? (
-        <Loading />
+        <Skeleton count={1} itemHeight="h-[74px]" />
       ) : failures.length === 0 ? (
         <Empty>Nothing has failed.</Empty>
       ) : (

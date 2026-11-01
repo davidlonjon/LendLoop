@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
 // A few small building blocks, styled with Tailwind, shared by every page.
@@ -30,6 +31,26 @@ export function Button({
   );
 }
 
+/** A link that looks like a button, for a next step such as "List a tool". */
+export function ButtonLink({
+  href,
+  variant = "primary",
+  children,
+}: {
+  href: string;
+  variant?: keyof typeof buttonStyles;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`inline-block rounded-md px-3 py-1.5 text-sm font-medium ${buttonStyles[variant]}`}
+    >
+      {children}
+    </Link>
+  );
+}
+
 const badgeTones = {
   neutral: "bg-stone-100 text-stone-700",
   green: "bg-emerald-100 text-emerald-800",
@@ -58,7 +79,7 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 
 export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       {children}
     </div>
@@ -74,16 +95,53 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
+/** Nothing to show, and the next step when there is one. */
+export function Empty({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <p className="rounded-lg border border-dashed border-stone-300 px-4 py-6 text-center text-sm text-stone-500">
-      {children}
-    </p>
+    <div className="rounded-lg border border-dashed border-stone-300 px-4 py-6 text-center text-sm text-stone-500">
+      <p>{children}</p>
+      {action && <div className="mt-3">{action}</div>}
+    </div>
   );
 }
 
-export function Loading() {
-  return <p className="text-sm text-stone-500">Loading…</p>;
+/**
+ * Grey placeholders shaped and sized like the items being loaded, so the page
+ * keeps its layout when they arrive. Screen readers hear "Loading…".
+ */
+export function Skeleton({
+  count = 3,
+  layout = "grid gap-2",
+  itemHeight,
+  lines = 2,
+  heading = false,
+}: {
+  count?: number;
+  /** The list's own grid classes. */
+  layout?: string;
+  /** A Tailwind height close to the real item's. */
+  itemHeight: string;
+  lines?: 1 | 2;
+  /** A bar in place of a section's title. */
+  heading?: boolean;
+}) {
+  return (
+    <div role="status">
+      <span className="sr-only">Loading…</span>
+      {heading && <div aria-hidden className="mb-3 h-5 w-32 animate-pulse rounded bg-stone-200" />}
+      <div aria-hidden className={layout}>
+        {Array.from({ length: count }, (_, index) => (
+          <div
+            key={index}
+            className={`${itemHeight} animate-pulse overflow-hidden rounded-lg border border-stone-200 bg-white px-4 py-4`}
+          >
+            <div className="h-4 w-1/3 rounded bg-stone-200" />
+            {lines === 2 && <div className="mt-2 h-3 w-1/2 rounded bg-stone-100" />}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function ErrorText({ children }: { children: ReactNode }) {

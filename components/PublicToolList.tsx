@@ -3,7 +3,7 @@
 import { usePaginatedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { PAGE_SIZE, ShowMore } from "./ShowMore";
-import { Empty, Loading } from "./ui";
+import { Empty, Skeleton } from "./ui";
 
 /** Name and category only: the query returns nothing else (RULE-005). */
 export function PublicToolList() {
@@ -13,7 +13,14 @@ export function PublicToolList() {
     loadMore,
   } = usePaginatedQuery(api.tools.listPublic, {}, { initialNumItems: PAGE_SIZE });
   if (status === "LoadingFirstPage") {
-    return <Loading />;
+    return (
+      <Skeleton
+        count={6}
+        layout="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
+        itemHeight="h-[50px]"
+        lines={1}
+      />
+    );
   }
   if (tools.length === 0 && status === "Exhausted") {
     return <Empty>No tools are available right now.</Empty>;

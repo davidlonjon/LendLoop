@@ -18,11 +18,12 @@ import {
   Card,
   Empty,
   ErrorText,
+  ButtonLink,
   Field,
   focusOnMount,
   inputStyles,
-  Loading,
   PageHeader,
+  Skeleton,
 } from "./ui";
 import { useDisclosure } from "./useDisclosure";
 import { useRunner } from "./useRunner";
@@ -59,6 +60,12 @@ export function AllTools() {
     },
     { initialNumItems: PAGE_SIZE },
   );
+  const filtered = searchText.trim() !== "" || availableToday || category !== "";
+  const clearFilters = () => {
+    setSearchText("");
+    setAvailableToday(false);
+    setCategory("");
+  };
   const empty =
     search || availableToday
       ? "No tools match. Try other words, or clear the filters."
@@ -109,9 +116,21 @@ export function AllTools() {
         </div>
       </PageHeader>
       {status === "LoadingFirstPage" ? (
-        <Loading />
+        <Skeleton count={4} layout="grid gap-3 md:grid-cols-2" itemHeight="h-[200px]" />
       ) : tools.length === 0 && status === "Exhausted" ? (
-        <Empty>{empty}</Empty>
+        <Empty
+          action={
+            filtered ? (
+              <Button variant="secondary" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            ) : (
+              <ButtonLink href="/listings">List a tool</ButtonLink>
+            )
+          }
+        >
+          {empty}
+        </Empty>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {tools.map((tool) => (

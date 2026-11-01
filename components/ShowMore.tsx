@@ -1,7 +1,7 @@
 "use client";
 
 import type { PaginationStatus } from "convex/react";
-import { Button, Loading } from "./ui";
+import { Button } from "./ui";
 
 // How many items a list asks Convex for at a time.
 export const PAGE_SIZE = 20;
@@ -14,16 +14,18 @@ export function ShowMore({
   status: PaginationStatus;
   loadMore: (numItems: number) => void;
 }) {
-  if (status === "LoadingMore") {
-    return <Loading />;
-  }
-  if (status !== "CanLoadMore") {
+  if (status !== "CanLoadMore" && status !== "LoadingMore") {
     return null;
   }
+  // The button stays in place while the next page loads.
   return (
     <div className="mt-3 flex justify-center">
-      <Button variant="secondary" onClick={() => loadMore(PAGE_SIZE)}>
-        Show more
+      <Button
+        variant="secondary"
+        disabled={status === "LoadingMore"}
+        onClick={() => loadMore(PAGE_SIZE)}
+      >
+        {status === "LoadingMore" ? "Loading…" : "Show more"}
       </Button>
     </div>
   );
