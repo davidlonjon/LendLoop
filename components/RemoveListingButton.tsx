@@ -57,7 +57,7 @@ export function RemoveListingButton({
           <AlertDialogCancel disabled={pending}>Keep it</AlertDialogCancel>
           <AlertDialogAction
             disabled={pending}
-            className="bg-destructive text-white hover:bg-destructive/90"
+            variant="destructive"
             onClick={(event) => {
               // Stay open until Convex answers, to show a refusal.
               event.preventDefault();

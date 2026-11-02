@@ -22,14 +22,14 @@ const options: { value: Theme; label: string; icon: typeof Sun }[] = [
 export function ThemeMenu() {
   const theme = useTheme();
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" aria-label="Theme">
           <Sun className="size-5 dark:hidden" aria-hidden />
           <Moon className="hidden size-5 dark:block" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="end" className="w-56" inline>
         <DropdownMenuLabel>Theme</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={theme} onValueChange={(value) => setTheme(value as Theme)}>
           {options.map(({ value, label, icon: Icon }) => (

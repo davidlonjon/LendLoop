@@ -93,9 +93,12 @@ export function ToolDetails({ toolId }: { toolId: string }) {
             </div>
           )}
         </div>
-        <aside className="rounded-3xl border bg-card p-5 shadow-sm lg:sticky lg:top-24">
+        <section
+          aria-label="Borrow it"
+          className="rounded-3xl border bg-card p-5 shadow-sm lg:sticky lg:top-24"
+        >
           <BookingCard tool={tool} lender={lender} />
-        </aside>
+        </section>
       </div>
     </>
   );
@@ -207,6 +210,24 @@ function RequestForm({ tool, lender }: { tool: Tool; lender: string }) {
         defaultMonth={range?.from ?? todayDate}
         modifiers={{ booked }}
         modifiersClassNames={{ booked: "[&>button]:line-through" }}
+        // "Monday 26 October 2026, booked": the spoken name holds the day's
+        // number as it is shown (WCAG 2.5.3).
+        labels={{
+          labelDayButton: (date, modifiers) =>
+            [
+              date.toLocaleDateString("en-GB", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              }),
+              modifiers.today && "today",
+              modifiers.booked && "booked",
+              modifiers.selected && "selected",
+            ]
+              .filter(Boolean)
+              .join(", "),
+        }}
         className="w-full bg-transparent p-0"
         classNames={{ root: "w-full" }}
       />

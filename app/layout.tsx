@@ -32,11 +32,6 @@ const clerkAppearance = {
     fontFamily: "inherit",
     borderRadius: "0.75rem",
   },
-  elements: {
-    // The account button in the sidebar: the avatar, then the name.
-    userButtonBox: "flex-row-reverse gap-3",
-    userButtonOuterIdentifier: "text-sm font-semibold text-foreground",
-  },
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {

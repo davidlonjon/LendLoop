@@ -26,6 +26,8 @@
   --accent: #f1efea;
   --accent-foreground: #1c1b19;
   --destructive: #b42318;
+  /* Behind white text, as in Remove listing: the same red in both themes. */
+  --destructive-solid: #b42318;
   --border: #e7e5e0;
   --input: #d9d6cf;
   --ring: #0b7a55;
@@ -58,6 +60,7 @@
   --accent: #262724;
   --accent-foreground: #f2f1ee;
   --destructive: #e5675a;
+  --destructive-solid: #b42318;
   --border: #2c2d2a;
   --input: #3a3b37;
   --ring: #2fb07f;
@@ -94,6 +97,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-solid: var(--destructive-solid);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

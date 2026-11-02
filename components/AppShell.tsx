@@ -61,7 +61,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r bg-sidebar px-4 py-5 lg:flex">
+      <aside
+        aria-label="Sidebar"
+        className="sticky top-0 hidden h-dvh flex-col gap-6 border-r bg-sidebar px-4 py-5 lg:flex"
+      >
         <Logo href={isAuthenticated ? "/tools" : "/"} className="px-2" />
         {isAuthenticated && (
           <nav aria-label="Main" className="flex flex-col gap-1">
@@ -77,7 +80,17 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
         <div className="mt-auto flex items-center gap-2 px-1">
           {isAuthenticated ? (
-            <UserButton showName />
+            <>
+              <UserButton />
+              {/* The name and email from Convex, beside Clerk's account
+                  button, whose spoken name doesn't include them. */}
+              {me && (
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-sm font-semibold">{me.firstName ?? "You"}</span>
+                  <span className="truncate text-xs text-muted-foreground">{me.email}</span>
+                </span>
+              )}
+            </>
           ) : (
             <SignInButton mode="modal">
               <Button variant="outline" className="w-full">
