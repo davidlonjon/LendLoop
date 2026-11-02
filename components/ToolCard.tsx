@@ -26,10 +26,11 @@ export function ToolCard({ tool }: { tool: Tool }) {
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div>
           <h2 className="text-[17px] font-bold">
-            {/* Stretched over the card, so a click anywhere opens the page. */}
+            {/* Stretched over the card, so a click anywhere opens the page, and
+                its focus ring is drawn inside the card's edge, which clips. */}
             <Link
               href={href}
-              className="outline-none after:absolute after:inset-0 focus-visible:underline"
+              className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
             >
               {tool.name}
             </Link>

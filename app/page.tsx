@@ -1,6 +1,7 @@
-import { Show, SignInButton } from "@clerk/nextjs";
+import { SignInButton } from "@clerk/nextjs";
 import { CalendarRange, Handshake, PackagePlus, ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import { ClientShow } from "@/components/ClientShow";
 import { Logo } from "@/components/Logo";
 import { PublicHeader } from "@/components/PublicHeader";
 import { PublicToolList } from "@/components/PublicToolList";
@@ -66,16 +67,16 @@ export default function Home() {
               reminder when something is due back.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Show when="signed-out">
+              <ClientShow when="signed-out">
                 <SignInButton mode="modal">
                   <Button size="lg">Get started</Button>
                 </SignInButton>
-              </Show>
-              <Show when="signed-in">
+              </ClientShow>
+              <ClientShow when="signed-in">
                 <Button size="lg" asChild>
                   <Link href="/tools">Browse all tools</Link>
                 </Button>
-              </Show>
+              </ClientShow>
               <Button size="lg" variant="outline" asChild>
                 <Link href="#available">See what&apos;s available</Link>
               </Button>
@@ -142,13 +143,13 @@ export default function Home() {
                 Sign in to see who&apos;s lending, and to ask for dates.
               </p>
             </div>
-            <Show when="signed-out">
+            <ClientShow when="signed-out">
               <SignInButton mode="modal">
                 <Button variant="outline" size="lg">
                   Sign in to borrow
                 </Button>
               </SignInButton>
-            </Show>
+            </ClientShow>
           </div>
           <PublicToolList />
         </section>

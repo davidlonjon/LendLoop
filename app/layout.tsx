@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import "@fontsource-variable/plus-jakarta-sans";
 import { ConvexClientProvider } from "@/components/ConvexClientProvider";
 import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { requestNonce } from "@/lib/nonce";
 import { themeScript } from "@/lib/theme-script";
 import "./globals.css";
@@ -48,10 +47,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             Content-Security-Policy lets them load. */}
         <ClerkProvider dynamic appearance={clerkAppearance}>
           <ConvexClientProvider>
-            <TooltipProvider>
-              {children}
-              <Toaster />
-            </TooltipProvider>
+            {children}
+            <Toaster />
           </ConvexClientProvider>
         </ClerkProvider>
       </body>

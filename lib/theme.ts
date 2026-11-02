@@ -29,14 +29,20 @@ const listeners = new Set<() => void>();
 function subscribe(listener: () => void) {
   listeners.add(listener);
   const media = matchMedia(DARK);
-  const onSystemChange = () => {
+  const onChange = () => {
     applyTheme();
     listener();
   };
-  media.addEventListener("change", onSystemChange);
+  // The device's setting changed, or another tab picked a theme.
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === KEY || event.key === null) onChange();
+  };
+  media.addEventListener("change", onChange);
+  window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(listener);
-    media.removeEventListener("change", onSystemChange);
+    media.removeEventListener("change", onChange);
+    window.removeEventListener("storage", onStorage);
   };
 }
 

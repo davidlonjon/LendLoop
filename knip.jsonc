@@ -1,13 +1,10 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   // The checkers' own tests, run with node --test.
-  "entry": [
-    "scripts/*.test.ts",
-    // shadcn/ui components, copied in whole as a small library: each is an
-    // entry, so knip counts what they import as used and doesn't report the
-    // parts of them the app doesn't use yet.
-    "components/ui/*.tsx",
-  ],
+  "entry": ["scripts/*.test.ts"],
+  // shadcn/ui components are copied in whole: knip reports a component the
+  // app doesn't use, but not the parts of a used one that it doesn't use.
+  "ignoreIssues": { "components/ui/*.tsx": ["exports", "types"] },
   // convex/test.setup.ts uses the types of Vite's import.meta.glob, which
   // comes with Vitest. That glob loads every Convex module for convex-test, so
   // knip counts all their exports as used: it can't find unused helpers in convex/.

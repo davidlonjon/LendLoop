@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { ArrowLeft, CalendarDays, CircleCheck, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
@@ -26,6 +26,11 @@ type Tool = NonNullable<FunctionReturnType<typeof api.tools.get>>;
 export function ToolDetails({ toolId }: { toolId: string }) {
   const me = useMe();
   const tool = useQuery(api.tools.get, { toolId });
+  // The tab's title names the tool, once it has loaded.
+  const name = tool?.name;
+  useEffect(() => {
+    if (name) document.title = `${name} · LendLoop`;
+  }, [name]);
 
   if (tool === undefined) {
     return (
@@ -206,6 +211,9 @@ function RequestForm({ tool, lender }: { tool: Tool; lender: string }) {
         onSelect={setRange}
         disabled={[{ before: todayDate }, ...booked]}
         excludeDisabled
+        // Today as Convex counts it, in UTC, so the day marked "today" is
+        // the first that can be picked, wherever the browser is.
+        today={todayDate}
         weekStartsOn={1}
         defaultMonth={range?.from ?? todayDate}
         modifiers={{ booked }}
