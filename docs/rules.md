@@ -58,7 +58,7 @@ The brief asks for name and category only. The owner chose to show photos too, k
 - Category: one of Power tools, Hand tools, Garden, Kitchen, Camping, Cleaning, Other.
 - Condition: one of New, Good, Fair, Worn.
 - Description: required, at most 280 characters.
-- Photo: optional, a JPEG, PNG or WebP image of at most 5 MB, uploaded to Convex's storage. A photo belongs to one listing. Replacing or removing it deletes the old file, and so does removing the listing.
+- Photo: optional, a JPEG, PNG or WebP image of at most 5 MB. Convex checks the file's size and its first bytes before storing it, whatever its name or the type the browser gives, and stores it with the type its bytes show. Only the user who uploaded a photo can save it with a listing, and only with one. A photo picked and then replaced, removed or left unsaved is deleted; a daily job deletes any upload not saved with a listing a day after it came, and a user has at most 10 photos waiting to be saved. Replacing or removing a listing's photo deletes the old file, and so does removing the listing.
 
 Convex rejects anything else, whatever the form allows.
 

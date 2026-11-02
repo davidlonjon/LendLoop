@@ -305,7 +305,7 @@ npx playwright install chromium
 E2E_LENDER_EMAIL=lender+clerk_test@example.com E2E_BORROWER_EMAIL=borrower+clerk_test@example.com npm run test:e2e
 ```
 
-One test checks the signed-out home page; the other has a lender list a tool, a borrower request it from today, the lender approve it and mark it returned while the borrower sees each status, and the lender remove the listing at the end. CI doesn't run them.
+One test checks the signed-out home page; another has a lender list a tool, a borrower request it from today, the lender approve it and mark it returned while the borrower sees each status, and the lender remove the listing at the end; the third has the lender add a photo, which Convex refuses when its bytes aren't an image, see it on the listing and the tool's page, then remove it. CI doesn't run them.
 
 The tests run the Convex functions in memory with `convex-test`. `check-docs` checks that links between the documents work and that the archived brief is unchanged. `check-workflows` checks that the exported workflows hold no secrets (including any value from your `.env`) and no pinned data, and that they keep no data from successful runs. CI runs them all on every pull request, with test coverage, unused-code and dependency checks and a secret scan, and Git hooks format and lint what you commit. See [workflow](docs/workflow.md#verification).
 

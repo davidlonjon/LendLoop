@@ -20,7 +20,7 @@ const page = { paginationOpts: { numItems: 10, cursor: null } };
 async function sampleArgs(
   t: TestConvex<typeof schema>,
 ): Promise<Record<string, Record<string, unknown>>> {
-  const { userId, toolId, loanId, outboxId } = await t.run(async (ctx) => {
+  const { userId, toolId, loanId, outboxId, photoId } = await t.run(async (ctx) => {
     const userId = await ctx.db.insert("users", {
       clerkUserId: "user_alice",
       email: "alice@example.com",
@@ -50,7 +50,8 @@ async function sampleArgs(
       status: "failed",
       attempts: 5,
     });
-    return { userId, toolId, loanId, outboxId };
+    const photoId = await ctx.storage.store(new Blob(["photo"], { type: "image/png" }));
+    return { userId, toolId, loanId, outboxId, photoId };
   });
   return {
     "admin:listAuditLog": { ...page },
@@ -68,8 +69,9 @@ async function sampleArgs(
     "loans:listMine": { ...page },
     "loans:markReturned": { loanId },
     "loans:request": { toolId, startDate: "2099-02-01", endDate: "2099-02-02" },
+    "photos:discardUpload": { photoId },
+    "photos:upload": { bytes: new ArrayBuffer(8) },
     "tools:create": listing,
-    "tools:generateUploadUrl": {},
     "tools:get": { toolId },
     "tools:listAll": { ...page },
     "tools:listMine": { ...page },

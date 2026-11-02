@@ -1,19 +1,9 @@
-import { clerk } from "@clerk/testing/playwright";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { signedIn } from "./session";
 import { borrowerEmail, hasClerkKeys, lenderEmail, NO_CLERK_KEYS, NO_TEST_USERS } from "./settings";
 
 test.skip(!hasClerkKeys, NO_CLERK_KEYS);
 test.skip(!lenderEmail || !borrowerEmail, NO_TEST_USERS);
-
-/** A page signed in as this user, in a browser context of its own. */
-async function signedIn(browser: Browser, emailAddress: string): Promise<Page> {
-  const page = await (await browser.newContext()).newPage();
-  await page.goto("/");
-  await clerk.signIn({ page, emailAddress });
-  await page.goto("/tools");
-  await expect(page.getByRole("heading", { name: "All tools" })).toBeVisible();
-  return page;
-}
 
 /** The row of a request or loan in a list, by tool name. */
 const row = (page: Page, toolName: string) =>

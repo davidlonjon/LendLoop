@@ -1,66 +1,105 @@
-import { describe, expect, test } from "vitest";
-import { api } from "./_generated/api";
+import { describe, expect, test, vi } from "vitest";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { allItems, drillFields, first, freezeToday, neighborhood, pageOf } from "./test.fixtures";
 
 freezeToday();
 
 type World = Awaited<ReturnType<typeof neighborhood>>;
+type Caller = World["alice"];
 
-/** A file in Convex's storage, as an upload from the browser leaves it. */
-async function upload(world: World, type: string, bytes = 1000): Promise<Id<"_storage">> {
-  return await world.t.run((ctx) => ctx.storage.store(new Blob([new Uint8Array(bytes)], { type })));
+// The first bytes of each kind of file, as the upload checks them.
+const JPEG = [0xff, 0xd8, 0xff, 0xe0];
+const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const WEBP = [...bytesOf("RIFF"), 0, 0, 0, 0, ...bytesOf("WEBPVP8 ")];
+
+function bytesOf(text: string) {
+  return [...new TextEncoder().encode(text)];
+}
+
+/** A file of `size` bytes that starts with `head`. */
+function file(head: number[], size = 1000): ArrayBuffer {
+  const bytes = new Uint8Array(size);
+  bytes.set(head);
+  return bytes.buffer;
+}
+
+async function upload(caller: Caller, head = PNG, size?: number): Promise<Id<"_storage">> {
+  const { photoId } = await caller.action(api.photos.upload, { bytes: file(head, size) });
+  return photoId;
 }
 
 const stored = (world: World, id: Id<"_storage">) =>
   world.t.run(async (ctx) => (await ctx.db.system.get("_storage", id)) !== null);
 
-describe("RULE-006: a listing's photo is checked in Convex", () => {
-  test("a JPEG, PNG or WebP of 5 MB at most is accepted, and shows on the listing", async () => {
-    const world = await neighborhood();
-    for (const type of ["image/jpeg", "image/png", "image/webp"]) {
-      const photoId = await upload(world, type);
-      await world.alice.mutation(api.tools.create, { ...drillFields, name: type, photoId });
-    }
-    const big = await upload(world, "image/jpeg", 5 * 1024 * 1024);
-    await world.alice.mutation(api.tools.create, { ...drillFields, name: "Five MB", photoId: big });
+const storedCount = (world: World) =>
+  world.t.run(async (ctx) => (await ctx.db.system.query("_storage").collect()).length);
 
-    const mine = await pageOf(world.alice.query(api.tools.listMine, { ...allItems }));
+describe("RULE-006: a listing's photo is checked in Convex", () => {
+  test("a JPEG, PNG or WebP of 5 MB at most is stored with the type its bytes show, and shows on the listing", async () => {
+    const world = await neighborhood();
+    const { alice } = world;
+    for (const [head, type] of [
+      [JPEG, "image/jpeg"],
+      [PNG, "image/png"],
+      [WEBP, "image/webp"],
+    ] as const) {
+      const { photoId, url } = await alice.action(api.photos.upload, { bytes: file(head) });
+      expect(url).toMatch(/^https:\/\//);
+      const kept = await world.t.run((ctx) => ctx.db.system.get("_storage", photoId));
+      expect(kept?.contentType).toBe(type);
+      await alice.mutation(api.tools.create, { ...drillFields, name: type, photoId });
+    }
+    const big = await upload(alice, JPEG, 5 * 1024 * 1024);
+    await alice.mutation(api.tools.create, { ...drillFields, name: "Five MB", photoId: big });
+
+    const mine = await pageOf(alice.query(api.tools.listMine, { ...allItems }));
     expect(mine.find((tool) => tool.name === "image/png")?.photoUrl).toMatch(/^https:\/\//);
     // The fixture's drill has none.
     expect(mine.find((tool) => tool.name === "Drill")?.photoUrl).toBeNull();
   });
 
-  test("another kind of file, or a bigger one, is refused, and nothing is saved", async () => {
+  test("any other file, whatever it claims to be, or a bigger one, is refused before it is stored", async () => {
     const world = await neighborhood();
-    const text = await upload(world, "text/plain");
-    const svg = await upload(world, "image/svg+xml");
-    const huge = await upload(world, "image/png", 5 * 1024 * 1024 + 1);
-    for (const photoId of [text, svg]) {
-      await expect(
-        world.alice.mutation(api.tools.create, { ...drillFields, photoId }),
-      ).rejects.toThrow("A photo must be a JPEG, PNG or WebP image.");
+    const notPhotos = [
+      file(bytesOf("just some text")),
+      file(bytesOf('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')),
+      file(bytesOf("<!doctype html><title>Not a photo</title>")),
+      file([]),
+    ];
+    for (const bytes of notPhotos) {
+      await expect(world.alice.action(api.photos.upload, { bytes })).rejects.toThrow(
+        "A photo must be a JPEG, PNG or WebP image.",
+      );
     }
-    await expect(
-      world.alice.mutation(api.tools.create, { ...drillFields, photoId: huge }),
-    ).rejects.toThrow("Keep the photo to 5 MB or less.");
-    expect(await pageOf(world.alice.query(api.tools.listMine, { ...allItems }))).toHaveLength(1);
+    await expect(upload(world.alice, PNG, 5 * 1024 * 1024 + 1)).rejects.toThrow(
+      "Keep the photo to 5 MB or less.",
+    );
+    expect(await storedCount(world)).toBe(0);
   });
 
-  test("a photo belongs to one listing: another can't take it", async () => {
+  test("only the user who uploaded a photo can save it, and only with one listing", async () => {
     const world = await neighborhood();
-    const photoId = await upload(world, "image/png");
-    await world.alice.mutation(api.tools.update, { toolId: world.drill, ...drillFields, photoId });
+    const { alice, bob, drill } = world;
+    const photoId = await upload(alice);
     await expect(
-      world.bob.mutation(api.tools.create, { ...drillFields, name: "Copy", photoId }),
-    ).rejects.toThrow("That photo belongs to another listing.");
+      bob.mutation(api.tools.create, { ...drillFields, name: "Copy", photoId }),
+    ).rejects.toThrow("That photo isn't one you uploaded. Add it again.");
+
+    await alice.mutation(api.tools.update, { toolId: drill, ...drillFields, photoId });
+    // Saving it again with the same listing keeps it.
+    await alice.mutation(api.tools.update, { toolId: drill, ...drillFields, photoId });
+    expect(await stored(world, photoId)).toBe(true);
+    await expect(
+      alice.mutation(api.tools.create, { ...drillFields, name: "Second", photoId }),
+    ).rejects.toThrow("That photo isn't one you uploaded. Add it again.");
   });
 
   test("replacing or removing a photo deletes the old file, and so does removing the listing", async () => {
     const world = await neighborhood();
     const { alice, drill } = world;
-    const firstPhoto = await upload(world, "image/png");
-    const secondPhoto = await upload(world, "image/jpeg");
+    const firstPhoto = await upload(alice, PNG);
+    const secondPhoto = await upload(alice, JPEG);
     await alice.mutation(api.tools.update, { toolId: drill, ...drillFields, photoId: firstPhoto });
 
     await alice.mutation(api.tools.update, { toolId: drill, ...drillFields, photoId: secondPhoto });
@@ -75,25 +114,66 @@ describe("RULE-006: a listing's photo is checked in Convex", () => {
       first(await pageOf(alice.query(api.tools.listMine, { ...allItems }))).photoUrl,
     ).toBeNull();
 
-    const thirdPhoto = await upload(world, "image/webp");
+    const thirdPhoto = await upload(alice, WEBP);
     await alice.mutation(api.tools.update, { toolId: drill, ...drillFields, photoId: thirdPhoto });
     await alice.mutation(api.tools.remove, { toolId: drill });
     expect(await stored(world, thirdPhoto)).toBe(false);
   });
 
-  test("only signed-in users get an upload address (RULE-001)", async () => {
-    const { t, bob } = await neighborhood();
-    expect(await bob.mutation(api.tools.generateUploadUrl, {})).toMatch(/^https:\/\//);
-    await expect(t.mutation(api.tools.generateUploadUrl, {})).rejects.toThrow(
+  test("a photo dropped before saving is deleted at once, by its uploader only, and never once saved", async () => {
+    const world = await neighborhood();
+    const { alice, bob, drill } = world;
+    const dropped = await upload(alice);
+    await bob.mutation(api.photos.discardUpload, { photoId: dropped });
+    expect(await stored(world, dropped)).toBe(true);
+    await alice.mutation(api.photos.discardUpload, { photoId: dropped });
+    expect(await stored(world, dropped)).toBe(false);
+
+    const saved = await upload(alice);
+    await alice.mutation(api.tools.update, { toolId: drill, ...drillFields, photoId: saved });
+    await alice.mutation(api.photos.discardUpload, { photoId: saved });
+    expect(await stored(world, saved)).toBe(true);
+  });
+
+  test("at most 10 photos wait to be saved per user, and the daily job deletes those a day old", async () => {
+    const world = await neighborhood();
+    const { alice, bob, drill } = world;
+    const saved = await upload(alice);
+    await alice.mutation(api.tools.update, { toolId: drill, ...drillFields, photoId: saved });
+    for (let i = 0; i < 10; i++) {
+      await upload(alice);
+    }
+    await expect(upload(alice)).rejects.toThrow(
+      "You have 10 photos waiting to be saved with a listing. Save one, or try again tomorrow.",
+    );
+    // Others aren't held back.
+    await upload(bob);
+
+    // They came at noon. A minute short of a day later, they are kept.
+    vi.setSystemTime(new Date("2026-11-11T11:59:00Z"));
+    await world.t.mutation(internal.photos.deleteUnsavedUploads, {});
+    expect(await storedCount(world)).toBe(12);
+
+    vi.setSystemTime(new Date("2026-11-11T12:01:00Z"));
+    await world.t.mutation(internal.photos.deleteUnsavedUploads, {});
+    expect(await storedCount(world)).toBe(1);
+    expect(await stored(world, saved)).toBe(true);
+    await upload(alice);
+  });
+
+  test("only signed-in users can upload a photo (RULE-001)", async () => {
+    const world = await neighborhood();
+    await expect(world.t.action(api.photos.upload, { bytes: file(PNG) })).rejects.toThrow(
       "Sign in to continue.",
     );
+    expect(await storedCount(world)).toBe(0);
   });
 });
 
 describe("RULE-005: the public list shows a tool's photo too", () => {
   test("name, category and the photo's address, nothing else", async () => {
     const world = await neighborhood();
-    const photoId = await upload(world, "image/png");
+    const photoId = await upload(world.alice);
     await world.alice.mutation(api.tools.update, {
       toolId: world.drill,
       ...drillFields,
@@ -107,7 +187,7 @@ describe("RULE-005: the public list shows a tool's photo too", () => {
 
   test("request lists show the tool's photo for its thumbnail", async () => {
     const world = await neighborhood();
-    const photoId = await upload(world, "image/png");
+    const photoId = await upload(world.alice);
     await world.alice.mutation(api.tools.update, { toolId: world.drill, ...drillFields, photoId });
     await world.bob.mutation(api.loans.request, {
       toolId: world.drill,

@@ -18,10 +18,9 @@ export default clerkMiddleware({
     strict: true,
     directives: {
       "connect-src": convexOrigins,
-      // Clerk draws some decorations as inline SVG images; tool photos come
-      // from the Convex deployment's storage, and a picked photo is previewed
-      // from the browser's memory before it is saved.
-      "img-src": ["data:", "blob:", ...(convexUrl ? [convexUrl] : [])],
+      // Clerk draws some decorations as inline SVG images; tool photos,
+      // previews included, come from the Convex deployment's storage.
+      "img-src": ["data:", ...(convexUrl ? [convexUrl] : [])],
       "frame-ancestors": ["none"],
       "object-src": ["none"],
       "base-uri": ["self"],

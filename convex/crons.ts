@@ -22,4 +22,11 @@ crons.daily(
   internal.outbox.clearOldRecipients,
 );
 
+// RULE-006: photos uploaded but never saved with a listing are deleted a day later.
+crons.daily(
+  "delete unsaved photo uploads",
+  { hourUTC: 3, minuteUTC: 40 },
+  internal.photos.deleteUnsavedUploads,
+);
+
 export default crons;

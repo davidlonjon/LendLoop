@@ -1,5 +1,6 @@
 import { ConvexError } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
+import type { Auth } from "convex/server";
 import type { QueryCtx } from "../_generated/server";
 
 // The caller is always identified from the Clerk session in ctx.auth, never
@@ -16,7 +17,8 @@ export async function findUserByClerkId(
     .unique();
 }
 
-export async function requireIdentity(ctx: QueryCtx) {
+/** In queries, mutations and actions alike. */
+export async function requireIdentity(ctx: { auth: Auth }) {
   const identity = await ctx.auth.getUserIdentity();
   if (identity === null) {
     throw new ConvexError("Sign in to continue.");

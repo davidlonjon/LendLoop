@@ -6,7 +6,7 @@ import { recordAudit } from "./lib/audit";
 import { requireUser } from "./lib/auth";
 import { isLentOut, isOverdue, todayUtc } from "./lib/dates";
 import { approvedLoans, notify, setStatus } from "./lib/loans";
-import { checkPhoto, deletePhoto, photoUrl } from "./lib/photos";
+import { claimPhoto, deletePhoto, photoUrl } from "./lib/photos";
 import { views } from "./lib/views";
 import {
   type Category,
@@ -96,19 +96,6 @@ async function availability(ctx: QueryCtx, toolId: Id<"tools">, today: string) {
   };
 }
 
-/**
- * An address the browser can upload one photo to, for an hour (RULE-006).
- * The upload goes straight to Convex's storage; the listing then attaches it.
- */
-export const generateUploadUrl = mutation({
-  args: {},
-  returns: v.string(),
-  handler: async (ctx) => {
-    await requireUser(ctx);
-    return await ctx.storage.generateUploadUrl();
-  },
-});
-
 /** A new listing, within the limit per user (RULE-006, RULE-020). */
 export const create = mutation({
   args: { ...listingFields, photoId: v.optional(v.id("_storage")) },
@@ -125,7 +112,7 @@ export const create = mutation({
       );
     }
     if (photoId !== undefined) {
-      await checkPhoto(ctx, photoId);
+      await claimPhoto(ctx, me._id, photoId);
     }
     return await ctx.db.insert("tools", { ownerId: me._id, ...checkListing(fields), photoId });
   },
@@ -149,8 +136,8 @@ export const update = mutation({
     if (tool.ownerId !== me._id) {
       throw new ConvexError("You can only edit your own listings.");
     }
-    if (photoId) {
-      await checkPhoto(ctx, photoId, toolId);
+    if (photoId && photoId !== tool.photoId) {
+      await claimPhoto(ctx, me._id, photoId);
     }
     if (photoId !== undefined && photoId !== tool.photoId) {
       await deletePhoto(ctx, tool.photoId);

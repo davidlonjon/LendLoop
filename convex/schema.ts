@@ -36,13 +36,21 @@ export default defineSchema({
     removedAt: v.optional(v.number()),
   })
     .index("by_owner_and_removed", ["ownerId", "removedAt"])
-    .index("by_photo", ["photoId"])
     .index("by_removed_and_category", ["removedAt", "category"])
     // Search on All tools: words of the name, the last one possibly unfinished.
     .searchIndex("search_name", { searchField: "name", filterFields: ["removedAt", "category"] }),
 
   // A borrow request, and the loan it becomes once approved. Dates are
   // calendar days, YYYY-MM-DD, both included.
+  // Photos uploaded and not yet saved with a listing (RULE-006): whose they
+  // are, so that only the uploader can save one, and when they came, so that
+  // a daily job deletes those left over.
+  uploads: defineTable({
+    ownerId: v.id("users"),
+    storageId: v.id("_storage"),
+  })
+    .index("by_owner", ["ownerId"])
+    .index("by_storage", ["storageId"]),
   loans: defineTable({
     toolId: v.id("tools"),
     borrowerId: v.id("users"),

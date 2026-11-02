@@ -1,38 +1,44 @@
 import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { PHOTO_MAX_BYTES, PHOTO_TYPES } from "./model";
 
-// A listing's photo (RULE-006): uploaded by the browser straight to Convex's
-// storage, then attached to the listing, which checks it here.
+// A listing's photo (RULE-006). convex/photos.ts receives the file, checks it
+// and records who uploaded it; saving a listing then claims it here.
 
 /**
- * A photo must be a JPEG, PNG or WebP image (PHOTO_TYPES) of 5 MB at most, and belong
- * to no other listing: its address shows its ID, so without this check one
- * listing could take another's photo.
+ * The photo's type, from its first bytes rather than from what the browser
+ * says it is: JPEG, PNG or WebP, or null for anything else.
  */
-export async function checkPhoto(
-  ctx: QueryCtx,
-  photoId: Id<"_storage">,
-  toolId?: Id<"tools">,
-): Promise<void> {
-  const file = await ctx.db.system.get("_storage", photoId);
-  if (file === null) {
-    throw new ConvexError("That photo didn't upload. Try again.");
+export function photoType(bytes: Uint8Array): "image/jpeg" | "image/png" | "image/webp" | null {
+  const startsWith = (signature: number[], at = 0) =>
+    signature.every((byte, index) => bytes[at + index] === byte);
+  if (startsWith([0xff, 0xd8, 0xff])) {
+    return "image/jpeg";
   }
-  if (!file.contentType || !PHOTO_TYPES.includes(file.contentType)) {
-    throw new ConvexError("A photo must be a JPEG, PNG or WebP image.");
+  if (startsWith([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) {
+    return "image/png";
   }
-  if (file.size > PHOTO_MAX_BYTES) {
-    throw new ConvexError("Keep the photo to 5 MB or less.");
+  // "RIFF", the file's size, then "WEBP".
+  if (startsWith([0x52, 0x49, 0x46, 0x46]) && startsWith([0x57, 0x45, 0x42, 0x50], 8)) {
+    return "image/webp";
   }
-  const owner = await ctx.db
-    .query("tools")
-    .withIndex("by_photo", (q) => q.eq("photoId", photoId))
-    .first();
-  if (owner !== null && owner._id !== toolId) {
-    throw new ConvexError("That photo belongs to another listing.");
+  return null;
+}
+
+/**
+ * Saving a listing with a photo claims it: only the user who uploaded it can,
+ * and only once, so a photo belongs to one listing. Its address shows its ID,
+ * so without this anyone could put another listing's photo on theirs.
+ */
+export async function claimPhoto(ctx: MutationCtx, me: Id<"users">, photoId: Id<"_storage">) {
+  const upload = await ctx.db
+    .query("uploads")
+    .withIndex("by_storage", (q) => q.eq("storageId", photoId))
+    .unique();
+  if (upload === null || upload.ownerId !== me) {
+    throw new ConvexError("That photo isn't one you uploaded. Add it again.");
   }
+  await ctx.db.delete("uploads", upload._id);
 }
 
 /** The address the browser loads a tool's photo from, or null without one. */

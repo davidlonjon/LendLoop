@@ -1,7 +1,7 @@
 "use client";
 
-import { useMutation } from "convex/react";
-import { useRef, useState, type FormEvent } from "react";
+import { useAction, useMutation } from "convex/react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
@@ -15,6 +15,7 @@ import {
   type Condition,
 } from "@/convex/lib/model";
 import { Button, ErrorText, Field, focusOnMount, inputStyles } from "./common";
+import { errorMessage } from "./format";
 import { ToolPhoto } from "./ToolPhoto";
 import { useRunner } from "./useRunner";
 
@@ -55,9 +56,33 @@ export function ToolForm({
   const { run, pending, error } = useRunner();
   const set = (patch: Partial<ToolFields>) => setFields((current) => ({ ...current, ...patch }));
 
+  // A photo picked here and not yet saved with the listing. Convex deletes it
+  // when it is replaced, removed, or left when the form closes; a daily job
+  // deletes any it misses (RULE-006).
+  const discardUpload = useMutation(api.photos.discardUpload);
+  const unsaved = useRef<Id<"_storage"> | null>(null);
+  const discard = (photoId: Id<"_storage"> | null) => {
+    if (photoId) void discardUpload({ photoId }).catch(() => {});
+  };
+  useEffect(
+    () => () => {
+      // The pick at the moment the form closes, hence the ref read here.
+      const photoId = unsaved.current;
+      if (photoId) void discardUpload({ photoId }).catch(() => {});
+    },
+    [discardUpload],
+  );
+
+  function pickPhoto(photoId: Id<"_storage"> | null) {
+    discard(unsaved.current);
+    unsaved.current = photoId;
+    set({ photoId });
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (await run(() => onSubmit(fields))) {
+      unsaved.current = null;
       (onSaved ?? onCancel)();
     }
   }
@@ -67,7 +92,7 @@ export function ToolForm({
       <PhotoField
         category={fields.category}
         initialUrl={initialPhotoUrl}
-        onChange={(photoId) => set({ photoId })}
+        onChange={pickPhoto}
         onUploading={setUploading}
       />
       <Field label="Name">
@@ -138,9 +163,9 @@ export function ToolForm({
 }
 
 /**
- * Picks a photo and uploads it straight to Convex's storage, after checking
- * its type and size here, as Convex checks them again when the listing is
- * saved (RULE-006).
+ * Picks a photo and sends it to Convex, after checking its type and size
+ * here; Convex checks its size and its first bytes again before storing it
+ * (RULE-006). The preview loads from Convex once it is stored.
  */
 function PhotoField({
   category,
@@ -153,7 +178,7 @@ function PhotoField({
   onChange: (photoId: Id<"_storage"> | null) => void;
   onUploading: (uploading: boolean) => void;
 }) {
-  const generateUploadUrl = useMutation(api.tools.generateUploadUrl);
+  const upload = useAction(api.photos.upload);
   const [preview, setPreview] = useState(initialUrl);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -172,19 +197,11 @@ function PhotoField({
     setUploading(true);
     onUploading(true);
     try {
-      const response = await fetch(await generateUploadUrl(), {
-        method: "POST",
-        headers: { "Content-Type": file.type },
-        body: file,
-      });
-      if (!response.ok) {
-        throw new Error(`Upload answered ${response.status}`);
-      }
-      const { storageId } = (await response.json()) as { storageId: Id<"_storage"> };
-      setPreview(URL.createObjectURL(file));
-      onChange(storageId);
-    } catch {
-      setError("The photo didn't upload. Try again.");
+      const { photoId, url } = await upload({ bytes: await file.arrayBuffer() });
+      setPreview(url);
+      onChange(photoId);
+    } catch (problem) {
+      setError(errorMessage(problem, "The photo didn't upload. Try again."));
     } finally {
       setUploading(false);
       onUploading(false);

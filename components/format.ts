@@ -45,11 +45,11 @@ export function timeAgo(at: number, now = Date.now()) {
 }
 
 /** The message Convex refused with, or a generic one for anything unexpected. */
-export function errorMessage(error: unknown) {
+export function errorMessage(error: unknown, fallback = "Something went wrong. Please try again.") {
   if (error instanceof ConvexError && typeof error.data === "string") {
     return error.data;
   }
-  return "Something went wrong. Please try again.";
+  return fallback;
 }
 
 export const statusLabels = {
