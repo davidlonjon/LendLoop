@@ -4,7 +4,7 @@ import { allItems, drillFields, first, freezeToday, neighborhood, pageOf } from 
 
 freezeToday();
 
-describe("RULE-003: admins have exactly three extra powers", () => {
+describe("RULE-003: admins have three extra powers over other people's data", () => {
   test("the scenario: Dana views all loans and marks Alice, but can't approve Bob's request", async () => {
     const { alice, bob, dana, drill, ids, insertLoan, loan } = await neighborhood();
     // Requested before the drill's earlier loan became overdue, which would block it.

@@ -20,7 +20,7 @@ Every account is a `user` by default. Only an operator can make someone an `admi
 
 <a id="rule-003"></a>
 
-### RULE-003 — Admins have exactly three extra powers
+### RULE-003 — Admins have three extra powers over other people's data
 
 On top of what every user can do, an admin can:
 
@@ -28,7 +28,9 @@ On top of what every user can do, an admin can:
 - view all loans;
 - mark or unmark a lender as Trusted Lender.
 
-Admins cannot edit other people's listings, approve or decline other people's requests, or mark other people's loans as returned.
+These are the only ways an admin acts on other people's listings, loans or accounts. Admins cannot edit other people's listings, approve or decline other people's requests, or mark other people's loans as returned.
+
+Admins also have tools for running the app, which change no one's listings, loans or accounts: they see failed automations and can retry a failed delivery ([RULE-018](#rule-018)), and they read the audit log ([RULE-019](#rule-019)).
 
 <a id="rule-004"></a>
 

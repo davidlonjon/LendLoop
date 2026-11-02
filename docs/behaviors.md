@@ -8,7 +8,7 @@ Routes from each rule ID to its exact wording in [rules](rules.md), its example 
 |---|---|---|---|---|
 | RULE-001 | active | [Identity comes from the session](rules.md#rule-001) | [Example](scenarios.md#scenario-rule-001) | [access](../convex/access.test.ts), [users](../convex/users.test.ts), [loans](../convex/loans.test.ts) |
 | RULE-002 | active | [Two roles, granted outside the app](rules.md#rule-002) | [Example](scenarios.md#scenario-rule-002) | [access](../convex/access.test.ts), [users](../convex/users.test.ts) |
-| RULE-003 | active | [Admins have exactly three extra powers](rules.md#rule-003) | [Example](scenarios.md#scenario-rule-003) | [admin](../convex/admin.test.ts) |
+| RULE-003 | active | [Admins have three extra powers over other people's data](rules.md#rule-003) | [Example](scenarios.md#scenario-rule-003) | [admin](../convex/admin.test.ts) |
 | RULE-004 | active | [Users act only on their own listings and requests](rules.md#rule-004) | [Example](scenarios.md#scenario-rule-004) | [tools](../convex/tools.test.ts) |
 
 ## What people see

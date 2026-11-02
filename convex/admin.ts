@@ -8,10 +8,12 @@ import { describeLoan, emailName, firstNameOf, getLoan, recipientId } from "./li
 import { MAX_ATTEMPTS, scheduleDelivery } from "./lib/outbox";
 import { views } from "./lib/views";
 
-// An admin's three extra powers (RULE-003): remove any listing (tools.remove),
-// view all loans, and mark or unmark a lender as Trusted Lender. Using a power
-// on someone else is recorded in the audit log, which admins read here
-// (RULE-019).
+// An admin's three extra powers over other people's data (RULE-003): remove
+// any listing (tools.remove), view all loans, and mark or unmark a lender as
+// Trusted Lender. Using a power on someone else is recorded in the audit log,
+// which admins read here (RULE-019). The admin's tools for running the app are
+// here too: the summary, failed automations and retrying a failed delivery
+// (RULE-018).
 
 /**
  * Everyone who has listed a tool, so an admin can pick a lender to mark, one
