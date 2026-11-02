@@ -22,22 +22,30 @@ For a reviewer who won't run the app: each part of the brief, where to see it, a
 | Part of the brief | Where to see it | Rules |
 |---|---|---|
 | Create, edit and delete only your own listings | My listings | [RULE-004](docs/rules.md#rule-004), [RULE-006](docs/rules.md#rule-006), [RULE-007](docs/rules.md#rule-007) |
-| All tools with availability, filterable by category | All tools: Available today, Lent out, Overdue, and the booked dates | [RULE-005](docs/rules.md#rule-005), [RULE-009](docs/rules.md#rule-009), [RULE-013](docs/rules.md#rule-013) |
-| Request a tool for a date range | All tools, Request to borrow: the form checks the dates as they are typed, and Convex again | [RULE-009](docs/rules.md#rule-009), [RULE-020](docs/rules.md#rule-020) |
+| All tools with availability, filterable by category | All tools: search, the category chips and Available today; each card says Available today, Lent out or Overdue | [RULE-005](docs/rules.md#rule-005), [RULE-009](docs/rules.md#rule-009), [RULE-013](docs/rules.md#rule-013) |
+| Request a tool for a date range | The tool's page: a calendar where booked days can't be picked, and Convex checks the dates again | [RULE-009](docs/rules.md#rule-009), [RULE-020](docs/rules.md#rule-020) |
 | Approve or decline requests on your own tools, mark a loan returned | Incoming requests | [RULE-008](docs/rules.md#rule-008), [RULE-010](docs/rules.md#rule-010), [RULE-012](docs/rules.md#rule-012) |
-| My listings, My requests and Incoming requests | The navigation, with the number of requests waiting and a dot for an overdue loan | [RULE-004](docs/rules.md#rule-004), [RULE-011](docs/rules.md#rule-011) |
-| Admins: remove any listing, view all loans, mark a Trusted Lender | The Admin page, and "Remove (admin)" on All tools; each use is in the audit log | [RULE-003](docs/rules.md#rule-003), [RULE-019](docs/rules.md#rule-019) |
+| My listings, My requests and Incoming requests | The sidebar (the tab bar on a phone), with the number of requests waiting and a dot for an overdue loan | [RULE-004](docs/rules.md#rule-004), [RULE-011](docs/rules.md#rule-011) |
+| Admins: remove any listing, view all loans, mark a Trusted Lender | The Admin page's tabs, and "Remove listing (admin)" on a tool's page; each use is in the audit log | [RULE-003](docs/rules.md#rule-003), [RULE-019](docs/rules.md#rule-019) |
 | Access control enforced in Convex, not only in the UI | [`convex/access.test.ts`](convex/access.test.ts) calls every public function without a session and checks it is refused | [RULE-001](docs/rules.md#rule-001), [RULE-002](docs/rules.md#rule-002) |
 | Request notification through an n8n webhook, with only the fields it needs | The email in Mailpit; the workflow in [`n8n/workflows`](n8n/workflows) | [RULE-014](docs/rules.md#rule-014), [RULE-015](docs/rules.md#rule-015) |
 | Daily overdue reminders, written back to Convex | The n8n canvas below, and "Overdue reminder sent" on the loan | [RULE-013](docs/rules.md#rule-013), [RULE-017](docs/rules.md#rule-017) |
 | Signed payloads both ways, secrets out of the code and the exported workflows | [Security and data minimization](#security-and-data-minimization) | [RULE-016](docs/rules.md#rule-016) |
 | Idempotent write-backs | A second write-back with the same key changes nothing | [RULE-017](docs/rules.md#rule-017) |
-| Retries and an error workflow, no silent failure | The Admin page's summary line and Failed automations, with Retry | [RULE-018](docs/rules.md#rule-018) |
+| Retries and an error workflow, no silent failure | The Admin page's counts, and its Automations tab with Retry | [RULE-018](docs/rules.md#rule-018) |
 | Bonus: recent automation activity on each loan | "Overdue reminder sent 1 minute ago" on My requests and the Admin page | [RULE-021](docs/rules.md#rule-021) keeps it after 30 days |
+
+**The home page**, signed out, with the tools anyone can see: their name, their category and, once the lender adds one, their photo. The seed tools have no photos, so each shows its category's icon.
+
+![The home page, with the free tools](docs/images/landing.png)
 
 **All tools**, as Alice: the ladder and the wheelbarrow are overdue, so they can't be requested; Alice's own hose has no Request button.
 
-![All tools, with availability badges and the search and filters](docs/images/all-tools.png)
+![All tools, with availability badges, the search and the category chips](docs/images/all-tools.png)
+
+**A tool's page**, as Alice: the dates already booked can't be picked, and the request is summed up before it is sent.
+
+![The drill's page, with the calendar and the lender](docs/images/tool-page.png)
 
 **Incoming requests**, as Alice: Dev asks for her garden hose.
 
@@ -47,9 +55,13 @@ For a reviewer who won't run the app: each part of the brief, where to see it, a
 
 ![My requests, with the overdue wheelbarrow and its reminder](docs/images/my-requests.png)
 
-**The Admin page**, as Dana: the summary line, failed automations (none), lenders with the Trusted Lender mark, every loan, and the audit log.
+**The Admin page**, as Dana: the counts, then tabs for every loan, the lenders with the Trusted Lender mark, the automations with Retry, and the audit log.
 
 ![The Admin page](docs/images/admin.png)
+
+**On a phone, in dark mode**: the tab bar replaces the sidebar.
+
+![All tools on a phone, in dark mode](docs/images/phone-dark.png)
 
 **The reminder email**, in Mailpit, the local inbox that catches every email.
 
