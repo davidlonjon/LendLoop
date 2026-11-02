@@ -16,6 +16,11 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
+        // A destructive action that shouldn't shout, such as Remove before its confirmation.
+        "destructive-outline":
+          "border border-destructive/40 bg-card text-destructive hover:bg-danger-soft",
+        // A rarely needed action, such as an admin's Remove on someone's tool.
+        quiet: "text-muted-foreground hover:bg-danger-soft hover:text-danger-soft-foreground",
       },
       size: {
         default: "h-10 px-5 has-[>svg]:px-4",

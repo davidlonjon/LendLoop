@@ -69,6 +69,7 @@ async function sampleArgs(
     "loans:markReturned": { loanId },
     "loans:request": { toolId, startDate: "2099-02-01", endDate: "2099-02-02" },
     "tools:create": listing,
+    "tools:get": { toolId },
     "tools:listAll": { ...page },
     "tools:listMine": { ...page },
     "tools:listPublic": { ...page },

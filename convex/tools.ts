@@ -218,24 +218,46 @@ export const listAll = query({
     const today = todayUtc();
     const result = await activeTools(ctx, category, search).paginate(paginationOpts);
     const page = await Promise.all(
-      result.page.map(async (tool) => {
-        const owner = await ctx.db.get("users", tool.ownerId);
-        return {
-          _id: tool._id,
-          name: tool.name,
-          category: tool.category,
-          condition: tool.condition,
-          description: tool.description,
-          isMine: tool.ownerId === me._id,
-          ownerFirstName: owner?.firstName ?? null,
-          ownerTrustedLender: owner?.trustedLender ?? false,
-          ...(await availability(ctx, tool._id, today)),
-        };
-      }),
+      result.page.map((tool) => describeTool(ctx, tool, me._id, today)),
     );
     return { ...result, page: availableToday ? page.filter((tool) => tool.availableToday) : page };
   },
 });
+
+/**
+ * One active tool, for its own page, as All tools shows it. The ID comes from
+ * the page's address, so it is checked here: one that names no tool, or a
+ * removed tool, gives null.
+ */
+export const get = query({
+  args: { toolId: v.string() },
+  returns: v.union(views.tool, v.null()),
+  handler: async (ctx, { toolId }) => {
+    const me = await requireUser(ctx);
+    const id = ctx.db.normalizeId("tools", toolId);
+    const tool = id === null ? null : await ctx.db.get("tools", id);
+    if (tool === null || tool.removedAt !== undefined) {
+      return null;
+    }
+    return await describeTool(ctx, tool, me._id, todayUtc());
+  },
+});
+
+/** A tool as signed-in users see it: no borrower and no email (RULE-015). */
+async function describeTool(ctx: QueryCtx, tool: Doc<"tools">, me: Id<"users">, today: string) {
+  const owner = await ctx.db.get("users", tool.ownerId);
+  return {
+    _id: tool._id,
+    name: tool.name,
+    category: tool.category,
+    condition: tool.condition,
+    description: tool.description,
+    isMine: tool.ownerId === me,
+    ownerFirstName: owner?.firstName ?? null,
+    ownerTrustedLender: owner?.trustedLender ?? false,
+    ...(await availability(ctx, tool._id, today)),
+  };
+}
 
 /** The caller's own active listings, with their availability, one page at a time. */
 export const listMine = query({

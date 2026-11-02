@@ -227,6 +227,40 @@ describe("RULE-005: the public tool list shows only name and category", () => {
   });
 });
 
+describe("the tool page", () => {
+  test("a signed-in user sees one tool as All tools shows it, with its bookings", async () => {
+    const { bob, drill, insertLoan } = await neighborhood();
+    await insertLoan({
+      borrower: "carol",
+      startDate: "2026-11-15",
+      endDate: "2026-11-17",
+      status: "approved",
+    });
+    const tool = await bob.query(api.tools.get, { toolId: drill });
+    const listed = first(await pageOf(bob.query(api.tools.listAll, { ...allItems })));
+    expect(tool).toEqual(listed);
+    expect(tool).toMatchObject({
+      name: "Drill",
+      ownerFirstName: "Alice",
+      isMine: false,
+      availableToday: true,
+      booked: [{ startDate: "2026-11-15", endDate: "2026-11-17" }],
+    });
+  });
+
+  test("a removed tool, or an address that names no tool, shows nothing", async () => {
+    const { alice, bob, drill } = await neighborhood();
+    await alice.mutation(api.tools.remove, { toolId: drill });
+    expect(await bob.query(api.tools.get, { toolId: drill })).toBeNull();
+    expect(await bob.query(api.tools.get, { toolId: "not-a-tool" })).toBeNull();
+  });
+
+  test("signed out, a tool's page is refused (RULE-001)", async () => {
+    const { t, drill } = await neighborhood();
+    await expect(t.query(api.tools.get, { toolId: drill })).rejects.toThrow("Sign in to continue.");
+  });
+});
+
 describe("RULE-006: listing fields are checked in Convex", () => {
   test("a made-up category or a 1,000-character description is rejected, and nothing is saved", async () => {
     const { t, alice } = await neighborhood();

@@ -1,14 +1,30 @@
 "use client";
 
 import { useMutation } from "convex/react";
-import { useId } from "react";
+import { useState } from "react";
+import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button, ErrorText, focusOnMount } from "./common";
-import { useDisclosure } from "./useDisclosure";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { ErrorText } from "./common";
 import { useRunner } from "./useRunner";
 
-/** Removes a listing after a confirmation that spells out the effects (RULE-007). */
+/**
+ * Removes a listing after a confirmation that spells out the effects
+ * (RULE-007). The dialog opens on "Keep it", the safe choice, and gives the
+ * focus back to the button when it closes.
+ */
 export function RemoveListingButton({
   toolId,
   label = "Remove",
@@ -16,46 +32,47 @@ export function RemoveListingButton({
 }: {
   toolId: Id<"tools">;
   label?: string;
-  /** A button that doesn't draw the eye, for an admin's Remove on every tool. */
+  /** A button that doesn't draw the eye, for an admin's Remove. */
   quiet?: boolean;
 }) {
   const remove = useMutation(api.tools.remove);
   const { run, pending, error } = useRunner();
-  const { open: confirming, triggerRef, show, hide } = useDisclosure();
-  const questionId = useId();
+  const [open, setOpen] = useState(false);
 
-  if (!confirming) {
-    return (
-      <Button ref={triggerRef} variant={quiet ? "quiet" : "danger"} onClick={show}>
-        {label}
-      </Button>
-    );
-  }
-  // Focus goes to "Keep it", the safe choice; the group's name reads the
-  // question out to screen readers.
   return (
-    <div
-      role="group"
-      aria-labelledby={questionId}
-      className="w-full rounded-md bg-red-50 p-3 text-sm"
-    >
-      <p id={questionId} className="mb-2 text-red-900">
-        Remove this listing? Its pending requests and loans that haven&apos;t started are cancelled,
-        and their borrowers are told. A loan in progress continues.
-      </p>
-      <div className="flex gap-2">
-        <Button
-          variant="danger"
-          disabled={pending}
-          onClick={() => void run(() => remove({ toolId }))}
-        >
-          Remove listing
-        </Button>
-        <Button ref={focusOnMount} variant="secondary" disabled={pending} onClick={hide}>
-          Keep it
-        </Button>
-      </div>
-      <ErrorText>{error}</ErrorText>
-    </div>
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger asChild>
+        <Button variant={quiet ? "quiet" : "destructive-outline"}>{label}</Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Remove this listing?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Its pending requests and loans that haven&apos;t started are cancelled, and their
+            borrowers are told. A loan in progress continues.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <ErrorText>{error}</ErrorText>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={pending}>Keep it</AlertDialogCancel>
+          <AlertDialogAction
+            disabled={pending}
+            className="bg-destructive text-white hover:bg-destructive/90"
+            onClick={(event) => {
+              // Stay open until Convex answers, to show a refusal.
+              event.preventDefault();
+              void run(() => remove({ toolId })).then((ok) => {
+                if (ok) {
+                  setOpen(false);
+                  toast.success("Listing removed");
+                }
+              });
+            }}
+          >
+            Remove listing
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

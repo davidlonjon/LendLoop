@@ -53,7 +53,8 @@ flowchart LR
 | Path | Page | Calls |
 |---|---|---|
 | `/` | Name, tagline, sign-in button, and the tools available today | `tools.listPublic` |
-| `/tools` | All tools with availability, a search on the name, a category filter and an "Available today" toggle; request form, which checks the dates as they are typed and shows the number of days; Remove for admins | `tools.listAll`, `loans.request`, `tools.remove` |
+| `/tools` | All tools as photo cards, with availability, a search on the name, category chips and an "Available today" switch; each card opens the tool's page | `tools.listAll` |
+| `/tools/[toolId]` | A tool's page: its photo, details and lender, and a booking card with a range calendar where booked days can't be picked, which checks the dates as they are picked and shows the number of days; Remove for admins | `tools.get`, `loans.request`, `tools.remove` |
 | `/listings` | My listings: list, edit and remove tools | `tools.listMine`, `tools.create`, `tools.update`, `tools.remove` |
 | `/requests` | My requests, in four groups (overdue, waiting, approved, past), each with Show more, and Cancel when allowed; an overdue loan says when it was due and who to return it to | `loans.listMine`, `loans.cancel` |
 | `/incoming` | Incoming requests, overdue loans first: Approve, Decline, Mark returned | `loans.listIncoming`, `loans.approve`, `loans.decline`, `loans.markReturned` |
@@ -74,7 +75,7 @@ flowchart LR
 | Module | Public functions | Rules |
 |---|---|---|
 | `users` | `ensureCurrent`, `current`; internal `setRole` | [RULE-001](rules.md#rule-001), [RULE-002](rules.md#rule-002) |
-| `tools` | `create`, `update`, `remove`, `listPublic`, `listAll`, `listMine` | [RULE-004](rules.md#rule-004) to [RULE-007](rules.md#rule-007) |
+| `tools` | `create`, `update`, `remove`, `listPublic`, `listAll`, `listMine`, `get` | [RULE-004](rules.md#rule-004) to [RULE-007](rules.md#rule-007) |
 | `loans` | `request`, `approve`, `decline`, `cancel`, `markReturned`, `listMine`, `listIncoming`, `counts` | [RULE-008](rules.md#rule-008) to [RULE-014](rules.md#rule-014) |
 | `admin` | `summary`, `listLenders`, `setTrustedLender`, `listLoans`, `listFailedAutomations`, `retryDelivery`, `listAuditLog` | [RULE-003](rules.md#rule-003), [RULE-018](rules.md#rule-018), [RULE-019](rules.md#rule-019) |
 | `seed` | none; internal `run`, for demo data | |
@@ -91,6 +92,7 @@ Every public function except `tools.listPublic` starts with `requireUser` or `re
 |---|---|
 | `tools.listPublic` | Name and category of each tool that is not lent out. No ID. |
 | `tools.listAll` | Each active tool's fields, the owner's first name and Trusted Lender mark, whether it is the caller's, whether it is free today, whether it is overdue, and its booked date ranges from today on, without the borrowers. It takes a category, a search on the name and "available today only". |
+| `tools.get` | One active tool, as `tools.listAll` shows it, for its page. It takes the ID from the page's address as text and gives nothing for one that names no tool or a removed tool. |
 | `tools.listMine` | The caller's active tools, with the same availability. |
 | `loans.listMine` | The caller's requests: tool name, lender's first name, dates, status, overdue, and recent automation activity. |
 | `loans.listIncoming` | Requests for the caller's tools: tool name, borrower's first name, dates, status, overdue, recent automation activity, and, for a pending request, whether its tool is overdue (so it can't be approved yet). |

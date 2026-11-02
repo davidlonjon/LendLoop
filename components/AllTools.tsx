@@ -1,34 +1,16 @@
 "use client";
 
-import { useMutation, usePaginatedQuery, type PaginatedQueryItem } from "convex/react";
-import Link from "next/link";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { usePaginatedQuery } from "convex/react";
+import { Search } from "lucide-react";
+import { useEffect, useId, useState } from "react";
 import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
-import { daysIncluded, firstOverlap, requestDatesProblem, todayUtc } from "@/convex/lib/dates";
 import { CATEGORIES, type Category } from "@/convex/lib/model";
-import { AvailabilityBadge } from "./AvailabilityBadge";
-import { formatRange } from "./format";
-import { RemoveListingButton } from "./RemoveListingButton";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
+import { Button, ButtonLink, Empty, PageHeader, Skeleton, inputStyles } from "./common";
 import { PAGE_SIZE, ShowMore } from "./ShowMore";
-import { useMe } from "./SignedInGate";
-import {
-  Badge,
-  Button,
-  Card,
-  Empty,
-  ErrorText,
-  ButtonLink,
-  Field,
-  focusOnMount,
-  inputStyles,
-  PageHeader,
-  Skeleton,
-} from "./common";
-import { useDisclosure } from "./useDisclosure";
-import { useRunner } from "./useRunner";
-
-type Tool = PaginatedQueryItem<typeof api.tools.listAll>;
+import { ToolCard } from "./ToolCard";
 
 /** The value, once it has stopped changing for a moment, such as while typing. */
 function useSettled<T>(value: T, ms = 300) {
@@ -41,10 +23,10 @@ function useSettled<T>(value: T, ms = 300) {
 }
 
 export function AllTools() {
-  const me = useMe();
   const [category, setCategory] = useState<Category | "">("");
   const [searchText, setSearchText] = useState("");
   const [availableToday, setAvailableToday] = useState(false);
+  const switchId = useId();
   // Searches once typing pauses, not on every key.
   const search = useSettled(searchText.trim());
   const {
@@ -75,48 +57,66 @@ export function AllTools() {
 
   return (
     <>
-      <PageHeader title="All tools">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <label className="flex items-center gap-2 text-sm text-stone-600">
-            Search
+      <PageHeader title="All tools" description="Tools your neighbors are happy to lend." />
+
+      <div className="mb-6 flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <label className="relative min-w-0 flex-1 basis-72">
+            <span className="sr-only">Search</span>
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
             <input
               type="search"
               name="search"
-              placeholder="Tool name"
+              placeholder="Search tools by name"
               autoComplete="off"
-              className={`${inputStyles} w-40`}
+              className={cn(inputStyles, "rounded-full pl-10")}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
             />
           </label>
-          <label className="flex items-center gap-2 text-sm text-stone-600">
-            Category
-            <select
-              name="category"
-              className={`${inputStyles} w-auto`}
-              value={category}
-              onChange={(e) => setCategory(e.target.value as Category | "")}
-            >
-              <option value="">All categories</option>
-              {CATEGORIES.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-2 text-sm text-stone-600">
-            <input
-              type="checkbox"
-              name="availableToday"
-              className="size-4 accent-emerald-700"
-              checked={availableToday}
-              onChange={(e) => setAvailableToday(e.target.checked)}
-            />
-            Available today
-          </label>
+          <div className="flex items-center gap-3">
+            <Switch id={switchId} checked={availableToday} onCheckedChange={setAvailableToday} />
+            <Label htmlFor={switchId} className="text-sm font-semibold">
+              Available today
+            </Label>
+          </div>
         </div>
-      </PageHeader>
+        <div
+          role="group"
+          aria-label="Category"
+          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+        >
+          {["", ...CATEGORIES].map((value) => {
+            const pressed = category === value;
+            return (
+              <button
+                key={value || "all"}
+                type="button"
+                aria-pressed={pressed}
+                onClick={() => setCategory(value as Category | "")}
+                className={cn(
+                  "h-9 shrink-0 cursor-pointer rounded-full border px-4 text-sm font-semibold transition-colors",
+                  pressed
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-input bg-card text-foreground hover:bg-accent",
+                )}
+              >
+                {value || "All"}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {status === "LoadingFirstPage" ? (
-        <Skeleton count={4} layout="grid gap-3 md:grid-cols-2" itemHeight="h-[200px]" />
+        <Skeleton
+          count={6}
+          layout="grid gap-5 sm:grid-cols-2 xl:grid-cols-3"
+          itemHeight="h-[380px]"
+        />
       ) : tools.length === 0 && status === "Exhausted" ? (
         <Empty
           action={
@@ -125,180 +125,22 @@ export function AllTools() {
                 Clear filters
               </Button>
             ) : (
-              <ButtonLink href="/listings">List a tool</ButtonLink>
+              <ButtonLink href="/listings?new=1">List a tool</ButtonLink>
             )
           }
         >
           {empty}
         </Empty>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {tools.map((tool) => (
             <li key={tool._id}>
-              <ToolCard tool={tool} isAdmin={me.role === "admin"} />
+              <ToolCard tool={tool} />
             </li>
           ))}
         </ul>
       )}
       <ShowMore status={status} loadMore={loadMore} />
     </>
-  );
-}
-
-function ToolCard({ tool, isAdmin }: { tool: Tool; isAdmin: boolean }) {
-  const { open: requesting, triggerRef, show, hide } = useDisclosure();
-  return (
-    <Card className="flex h-full flex-col gap-3">
-      <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-semibold">{tool.name}</h2>
-          <AvailabilityBadge availableToday={tool.availableToday} overdue={tool.overdue} />
-        </div>
-        <p className="mt-0.5 text-sm text-stone-500">
-          {tool.category} · {tool.condition}
-        </p>
-        <p className="mt-2 text-sm text-stone-700">{tool.description}</p>
-      </div>
-      <p className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
-        {tool.isMine ? "Your listing" : `Lent by ${tool.ownerFirstName ?? "a neighbor"}`}
-        {tool.ownerTrustedLender && <Badge tone="blue">Trusted Lender</Badge>}
-      </p>
-      {tool.overdue && (
-        <p className="text-sm text-stone-600">
-          Not returned from its last loan yet, so it can&apos;t be requested for now.
-        </p>
-      )}
-      {tool.booked.length > 0 && (
-        <p className="text-sm text-stone-600">Booked: {tool.booked.map(formatRange).join(", ")}</p>
-      )}
-      <div className="mt-auto flex flex-wrap gap-2">
-        {!tool.isMine &&
-          !tool.overdue &&
-          (requesting ? (
-            <RequestForm toolId={tool._id} booked={tool.booked} onClose={hide} />
-          ) : (
-            <Button ref={triggerRef} onClick={show}>
-              Request to borrow
-            </Button>
-          ))}
-        {isAdmin && !tool.isMine && (
-          <RemoveListingButton toolId={tool._id} label="Remove (admin)" quiet />
-        )}
-      </div>
-    </Card>
-  );
-}
-
-type DateRange = { startDate: string; endDate: string };
-
-/**
- * What is wrong with the dates so far, checked as they are typed, against the
- * tool's bookings already on the page. Convex checks everything again
- * (RULE-009).
- */
-function datesProblem(dates: DateRange, booked: DateRange[], today: string) {
-  if (!dates.startDate || !dates.endDate) {
-    return "Choose a start date and an end date.";
-  }
-  const problem = requestDatesProblem(dates, today);
-  if (problem !== null) {
-    return problem;
-  }
-  const clash = firstOverlap(dates, booked);
-  return clash && `Those dates overlap a booking, ${formatRange(clash)}.`;
-}
-
-function RequestForm({
-  toolId,
-  booked,
-  onClose,
-}: {
-  toolId: Id<"tools">;
-  booked: DateRange[];
-  onClose: () => void;
-}) {
-  const request = useMutation(api.loans.request);
-  const today = todayUtc();
-  const [startDate, setStartDate] = useState(today);
-  const [endDate, setEndDate] = useState(today);
-  const [sent, setSent] = useState(false);
-  const { run, pending, error } = useRunner();
-  const hintId = useId();
-  const problem = datesProblem({ startDate, endDate }, booked, today);
-  const days = problem ? 0 : daysIncluded({ startDate, endDate });
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (await run(() => request({ toolId, startDate, endDate }))) {
-      setSent(true);
-    }
-  }
-
-  if (sent) {
-    // Focused, since the button that was pressed is gone, and announced.
-    return (
-      <p ref={focusOnMount} tabIndex={-1} role="status" className="text-sm text-emerald-800">
-        Request sent. Follow it in{" "}
-        <Link href="/requests" className="underline">
-          My requests
-        </Link>
-        .
-      </p>
-    );
-  }
-  return (
-    <form
-      onSubmit={(event) => void submit(event)}
-      className="flex w-full flex-wrap items-end gap-2"
-    >
-      <Field label="From">
-        <input
-          ref={focusOnMount}
-          type="date"
-          name="startDate"
-          className={inputStyles}
-          min={today}
-          value={startDate}
-          required
-          aria-describedby={hintId}
-          aria-invalid={problem !== null}
-          onChange={(e) => {
-            setStartDate(e.target.value);
-            if (endDate < e.target.value) setEndDate(e.target.value);
-          }}
-        />
-      </Field>
-      <Field label="To">
-        <input
-          type="date"
-          name="endDate"
-          className={inputStyles}
-          min={startDate}
-          value={endDate}
-          required
-          aria-describedby={hintId}
-          aria-invalid={problem !== null}
-          onChange={(e) => setEndDate(e.target.value)}
-        />
-      </Field>
-      <Button type="submit" disabled={pending || problem !== null}>
-        Send request
-      </Button>
-      {/* Closing the form while sending would hide a request that still goes
-          through, and the lender would still be emailed. */}
-      <Button variant="secondary" disabled={pending} onClick={onClose}>
-        Cancel
-      </Button>
-      <div className="w-full">
-        <p
-          id={hintId}
-          aria-live="polite"
-          className={`text-sm ${problem ? "text-red-700" : "text-stone-600"}`}
-        >
-          {problem ?? (days === 1 ? "1 day" : `${days} days`)}
-        </p>
-        <ErrorText>{error}</ErrorText>
-      </div>
-    </form>
   );
 }

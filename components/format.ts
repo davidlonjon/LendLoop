@@ -59,3 +59,15 @@ export const statusLabels = {
   cancelled: { label: "Cancelled", tone: "neutral" },
   returned: { label: "Returned", tone: "blue" },
 } as const satisfies Record<string, { label: string; tone: BadgeTone }>;
+
+/** A calendar day, YYYY-MM-DD, as a local Date at midnight, for the calendar. */
+export function dayToDate(day: string) {
+  const [year, month, date] = day.split("-").map(Number) as [number, number, number];
+  return new Date(year, month - 1, date);
+}
+
+/** A local Date from the calendar, as a calendar day, YYYY-MM-DD. */
+export function dateToDay(date: Date) {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}

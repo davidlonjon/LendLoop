@@ -113,6 +113,7 @@ export const views = {
     }),
   ),
   publicTools: paginationResultValidator(publicTool),
+  tool,
   tools: paginationResultValidator(tool),
   myTools: paginationResultValidator(myTool),
   myRequests: paginationResultValidator(myRequest),

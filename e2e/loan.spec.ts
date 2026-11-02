@@ -39,15 +39,17 @@ test("a lender lists a tool, a borrower requests it from today, the lender appro
   await lender.getByRole("button", { name: "List it" }).click();
   await expect(lender.getByRole("heading", { name: toolName })).toBeVisible();
 
-  // The borrower finds it and requests it for today, the form's default.
+  // The borrower finds it, opens its page and requests it for today, which
+  // the calendar picks when it is free.
   await borrower.getByRole("searchbox", { name: "Search" }).fill(toolName);
   const card = borrower.getByRole("listitem").filter({
     has: borrower.getByRole("heading", { name: toolName }),
   });
-  await card.getByRole("button", { name: "Request to borrow" }).click();
-  await expect(card.getByText("1 day")).toBeVisible();
-  await card.getByRole("button", { name: "Send request" }).click();
-  await expect(card.getByText("Request sent.")).toBeVisible();
+  await card.getByRole("link", { name: "Request to borrow" }).click();
+  await expect(borrower.getByRole("heading", { name: toolName, level: 1 })).toBeVisible();
+  await expect(borrower.getByText("1 day")).toBeVisible();
+  await borrower.getByRole("button", { name: "Send request" }).click();
+  await expect(borrower.getByRole("heading", { name: "Request sent" })).toBeVisible();
   await borrower.goto("/requests");
   await expect(row(borrower, toolName).getByText("Pending", { exact: true })).toBeVisible();
 
@@ -68,6 +70,6 @@ test("a lender lists a tool, a borrower requests it from today, the lender appro
     has: lender.getByRole("heading", { name: toolName }),
   });
   await listing.getByRole("button", { name: "Remove" }).click();
-  await listing.getByRole("button", { name: "Remove listing" }).click();
+  await lender.getByRole("alertdialog").getByRole("button", { name: "Remove listing" }).click();
   await expect(lender.getByRole("heading", { name: toolName })).toHaveCount(0);
 });
