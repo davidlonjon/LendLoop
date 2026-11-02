@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-11-02. Phase: built, with the overnight plan done on the branch `overnight-2026-11-02`, waiting for the owner's review. Before that, on 2026-11-01: all 8 steps of the plan were done. LendLoop runs on the owner's Mac with every Setup step done, and the owner's hand test of 11 scenarios passed on 2026-11-01. An audit log of admin actions was added the same day (RULE-019). An engineering review against current practices followed: its first two steps, the tooling and the fixes, are done. The owner decided its third step on 2026-11-01 and approved its fourth, and an overnight session without the owner takes those on, then a list of improvements for the reviewers ("Next concrete action"). The overnight session of 2026-11-02 did all 15 items of the plan, none skipped; what it changed, verified and didn't verify is at the top of "Verification evidence". Left for the owner: reviewing that branch, the items under "For the owner to review", including their own paragraph in the README's "How I used AI" and a judgment on the layout.
+Updated: 2026-11-02. Phase: built, with the overnight plan done on the branch `overnight-2026-11-02` and merged into `build` at the owner's request on 2026-11-02 (a fast-forward). Before that, on 2026-11-01: all 8 steps of the plan were done. LendLoop runs on the owner's Mac with every Setup step done, and the owner's hand test of 11 scenarios passed on 2026-11-01. An audit log of admin actions was added the same day (RULE-019). An engineering review against current practices followed: its first two steps, the tooling and the fixes, are done. The owner decided its third step on 2026-11-01 and approved its fourth, and an overnight session without the owner takes those on, then a list of improvements for the reviewers ("Next concrete action"). The overnight session of 2026-11-02 did all 15 items of the plan, none skipped; what it changed, verified and didn't verify is at the top of "Verification evidence". Left for the owner: the items under "For the owner to review", including their own paragraph in the README's "How I used AI" and a judgment on the layout.
 
 ## Delivered
 
@@ -111,7 +111,7 @@ Choices made in the overnight session of 2026-11-02, also reversible:
 
 The owner's hand test passed, the audit log included (evidence below). Before submitting:
 
-1. The owner reviews `overnight-2026-11-02` against `build` and merges what they keep. No pull request was opened for it, so CI hasn't run on it; opening one as a draft runs CI. Then the owner goes through "For the owner to review", writes their paragraph in the README's "How I used AI" and judges the layout.
+1. ~~The owner reviews `overnight-2026-11-02` against `build` and merges what they keep.~~ Merged into `build` on 2026-11-02, at the owner's request, as a fast-forward. CI hasn't run on these commits yet: it runs on the pull request into `main`. The owner goes through "For the owner to review", writes their paragraph in the README's "How I used AI" and judges the layout.
 2. `build` reaches `main` through a pull request, merged with Rebase and merge. On GitHub, `main` still holds only the first commit.
 3. Reviewers get access: the repository is private. [Workflow](workflow.md#branches-commits-and-publishing) lists the steps before making it public (re-signing the commits, a secret scan).
 
