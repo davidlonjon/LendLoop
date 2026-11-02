@@ -1,6 +1,6 @@
 # Decision 0009: A warm marketplace redesign with shadcn/ui
 
-Status: accepted (owner, 2026-11-02); built on 2026-11-02, on `claude/lucid-fermat-gwne6k`, not merged into `build` yet
+Status: accepted (owner, 2026-11-02); built on 2026-11-02, on `claude/lucid-fermat-gwne6k`, and merged into `build` the same day
 Date: 2026-11-02
 
 ## Context and evidence
