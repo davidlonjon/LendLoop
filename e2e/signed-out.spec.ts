@@ -8,15 +8,15 @@ test("signed out, the home page shows the tools available today without owner de
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "Sign in to lend or borrow" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
   const tools = page
     .locator("section", { has: page.getByRole("heading", { name: "Available today" }) })
     .getByRole("listitem");
   await expect(tools.first()).toBeVisible();
 
-  // Each tool shows its name and category, nothing else.
+  // Each tool shows its picture, its name and its category, nothing else.
   for (const tool of await tools.all()) {
-    await expect(tool.locator(":scope > span")).toHaveCount(2);
+    await expect(tool.locator("span")).toHaveCount(2);
   }
   const text = await page.locator("main").innerText();
   expect(text).not.toContain("@");

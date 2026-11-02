@@ -2,8 +2,9 @@
 
 import { usePaginatedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { PAGE_SIZE, ShowMore } from "./ShowMore";
 import { Empty, Skeleton } from "./common";
+import { PAGE_SIZE, ShowMore } from "./ShowMore";
+import { ToolPhoto } from "./ToolPhoto";
 
 /** Name and category only: the query returns nothing else (RULE-005). */
 export function PublicToolList() {
@@ -16,9 +17,8 @@ export function PublicToolList() {
     return (
       <Skeleton
         count={6}
-        layout="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
-        itemHeight="h-[50px]"
-        lines={1}
+        layout="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+        itemHeight="h-[274px]"
       />
     );
   }
@@ -27,15 +27,15 @@ export function PublicToolList() {
   }
   return (
     <>
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {tools.map((tool, index) => (
           // The public list carries no IDs, so the position is the key.
-          <li
-            key={index}
-            className="flex items-center justify-between rounded-lg border border-stone-200 bg-white px-4 py-3"
-          >
-            <span className="font-medium">{tool.name}</span>
-            <span className="text-sm text-stone-500">{tool.category}</span>
+          <li key={index} className="overflow-hidden rounded-2xl border bg-card">
+            <ToolPhoto category={tool.category} className="aspect-[16/10] w-full" />
+            <div className="flex flex-col gap-0.5 p-4">
+              <span className="text-[17px] font-bold">{tool.name}</span>
+              <span className="text-sm text-muted-foreground">{tool.category}</span>
+            </div>
           </li>
         ))}
       </ul>

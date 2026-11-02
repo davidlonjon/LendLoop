@@ -52,7 +52,7 @@ flowchart LR
 
 | Path | Page | Calls |
 |---|---|---|
-| `/` | Name, tagline, sign-in button, and the tools available today | `tools.listPublic` |
+| `/` | The landing page: the tagline and Get started, "How it works" in three steps, the tools available today as cards with their name and category, and what LendLoop keeps private | `tools.listPublic` |
 | `/tools` | All tools as photo cards, with availability, a search on the name, category chips and an "Available today" switch; each card opens the tool's page | `tools.listAll` |
 | `/tools/[toolId]` | A tool's page: its photo, details and lender, and a booking card with a range calendar where booked days can't be picked, which checks the dates as they are picked and shows the number of days; Remove for admins | `tools.get`, `loans.request`, `tools.remove` |
 | `/listings` | My listings as cards with a picture, each with View, Edit and Remove; List a tool and Edit open the form in a side panel, and `/listings?new=1` opens it from anywhere | `tools.listMine`, `tools.create`, `tools.update`, `tools.remove` |
