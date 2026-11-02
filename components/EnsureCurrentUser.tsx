@@ -38,7 +38,10 @@ export function EnsureCurrentUser() {
     return null;
   }
   return (
-    <div role="alert" className="bg-red-50 px-4 py-3 text-center text-sm text-red-800">
+    <div
+      role="alert"
+      className="bg-danger-soft px-4 py-3 text-center text-sm text-danger-soft-foreground"
+    >
       {error}
     </div>
   );

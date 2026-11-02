@@ -558,6 +558,8 @@ describe("RULE-015: messages carry only what the receiver needs", () => {
     const mine = first(await pageOf(bob.query(api.loans.listMine, { ...allItems })));
     expect(incoming.borrowerFirstName).toBe("Bob");
     expect(mine.lenderFirstName).toBe("Alice");
+    // The tool's ID and category, for its picture and a link to its page.
+    expect(mine).toMatchObject({ toolId: drill, toolCategory: "Power tools" });
     expect(JSON.stringify([incoming, mine])).not.toContain("@");
   });
 });

@@ -55,7 +55,7 @@ flowchart LR
 | `/` | Name, tagline, sign-in button, and the tools available today | `tools.listPublic` |
 | `/tools` | All tools as photo cards, with availability, a search on the name, category chips and an "Available today" switch; each card opens the tool's page | `tools.listAll` |
 | `/tools/[toolId]` | A tool's page: its photo, details and lender, and a booking card with a range calendar where booked days can't be picked, which checks the dates as they are picked and shows the number of days; Remove for admins | `tools.get`, `loans.request`, `tools.remove` |
-| `/listings` | My listings: list, edit and remove tools | `tools.listMine`, `tools.create`, `tools.update`, `tools.remove` |
+| `/listings` | My listings as cards with a picture, each with View, Edit and Remove; List a tool and Edit open the form in a side panel, and `/listings?new=1` opens it from anywhere | `tools.listMine`, `tools.create`, `tools.update`, `tools.remove` |
 | `/requests` | My requests, in four groups (overdue, waiting, approved, past), each with Show more, and Cancel when allowed; an overdue loan says when it was due and who to return it to | `loans.listMine`, `loans.cancel` |
 | `/incoming` | Incoming requests, overdue loans first: Approve, Decline, Mark returned | `loans.listIncoming`, `loans.approve`, `loans.decline`, `loans.markReturned` |
 | `/admin` | A line counting overdue loans, failed automations and deliveries being retried; failed automations, with Retry on a failed delivery; lenders with the Trusted Lender mark; all loans; and the audit log | `admin.summary`, `admin.listFailedAutomations`, `admin.retryDelivery`, `admin.listLenders`, `admin.setTrustedLender`, `admin.listLoans`, `admin.listAuditLog` |
@@ -68,7 +68,7 @@ flowchart LR
 - Relative times ("2 hours ago") share one clock that ticks each minute while one is on the page, so they stay true without a reload (`components/RelativeTime.tsx`). Dates are written "Nov 10", with the year outside the current one (`components/format.ts`).
 - Pages show a button only when the rule allows it (no Approve after the start date, no Mark returned before it), but Convex checks again and the page shows its refusal message. The Admin link appears only for admins, and the admin page shows nothing to users.
 - `app/error.tsx` shows, under the header, a page whose rendering or query failed, with Try again; `app/global-error.tsx` replaces the whole document when the root layout fails; `app/not-found.tsx` is the 404 page.
-- A button that opens a form or a panel in its place (List a tool, Edit, Remove, Request to borrow) moves the keyboard focus into what opened, and back to the button when it closes (`components/useDisclosure.ts`). Cancel is disabled while a save is under way, since the save would still go through.
+- Forms and confirmations open in a side panel (List a tool, Edit) or a dialog (Remove), from Radix through shadcn/ui: the keyboard focus moves into them, stays inside while they are open, and goes back to the button that opened them; Escape closes them. A save, an approval or a removal that goes through is confirmed by a short message at the corner of the screen (sonner). Cancel is disabled while a save is under way, since the save would still go through.
 
 ## Convex functions (as built)
 

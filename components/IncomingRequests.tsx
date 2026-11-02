@@ -7,6 +7,7 @@ import { LoanRow } from "./LoanRow";
 import { PAGE_SIZE, ShowMore } from "./ShowMore";
 import { Button, ButtonLink, Empty, ErrorText, PageHeader, Section, Skeleton } from "./common";
 import { useRunner } from "./useRunner";
+import { toast } from "sonner";
 
 type Request = PaginatedQueryItem<typeof api.loans.listIncoming>;
 
@@ -43,11 +44,14 @@ export function IncomingRequests() {
   const none = groups.every(({ list }) => list.results.length === 0 && list.status === "Exhausted");
   return (
     <>
-      <PageHeader title="Incoming requests" />
+      <PageHeader
+        title="Incoming requests"
+        description="Requests for the tools you lend, and your loans."
+      />
       {loading ? (
-        <Skeleton heading itemHeight="h-[74px]" />
+        <Skeleton heading itemHeight="h-[114px]" />
       ) : none ? (
-        <Empty action={<ButtonLink href="/listings">List a tool</ButtonLink>}>
+        <Empty action={<ButtonLink href="/listings?new=1">List a tool</ButtonLink>}>
           Nobody has asked to borrow your tools yet. Requests for the tools you list show here.
         </Empty>
       ) : (
@@ -55,7 +59,7 @@ export function IncomingRequests() {
           ({ title, list }) =>
             (list.results.length > 0 || list.status === "CanLoadMore") && (
               <Section key={title} title={title}>
-                <ul className="grid gap-2">
+                <ul className="grid gap-3">
                   {list.results.map((request) => (
                     <IncomingRow key={request._id} request={request} />
                   ))}
@@ -76,18 +80,27 @@ function IncomingRow({ request }: { request: Request }) {
   const { run, pending, error } = useRunner();
   const today = todayUtc();
   const loanId = request._id;
+  const borrower = request.borrowerFirstName ?? "The borrower";
 
   return (
     <LoanRow loan={request} party={`asked by ${request.borrowerFirstName ?? "a neighbor"}`}>
       {request.status === "pending" &&
         (request.startDate < today ? (
           // RULE-010: too late to approve once the start date has passed.
-          <span className="text-sm text-stone-500">Start date passed</span>
+          <span className="text-sm text-muted-foreground">Start date passed</span>
         ) : request.toolOverdue ? (
           // RULE-010: not until the tool is back from its overdue loan.
-          <span className="text-sm text-stone-500">Not returned from its last loan yet</span>
+          <span className="text-sm text-muted-foreground">Not returned from its last loan yet</span>
         ) : (
-          <Button disabled={pending} onClick={() => void run(() => approve({ loanId }))}>
+          <Button
+            disabled={pending}
+            onClick={() =>
+              void run(() => approve({ loanId })).then(
+                (ok) =>
+                  ok && toast.success("Approved", { description: `${borrower} has been emailed.` }),
+              )
+            }
+          >
             Approve
           </Button>
         ))}
@@ -95,7 +108,9 @@ function IncomingRow({ request }: { request: Request }) {
         <Button
           variant="secondary"
           disabled={pending}
-          onClick={() => void run(() => decline({ loanId }))}
+          onClick={() =>
+            void run(() => decline({ loanId })).then((ok) => ok && toast.success("Declined"))
+          }
         >
           Decline
         </Button>
@@ -105,7 +120,11 @@ function IncomingRow({ request }: { request: Request }) {
         <Button
           variant="secondary"
           disabled={pending}
-          onClick={() => void run(() => markReturned({ loanId }))}
+          onClick={() =>
+            void run(() => markReturned({ loanId })).then(
+              (ok) => ok && toast.success("Marked returned"),
+            )
+          }
         >
           Mark returned
         </Button>

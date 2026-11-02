@@ -159,7 +159,9 @@ export async function describeLoan(ctx: QueryCtx, loan: Doc<"loans">, today: str
   const tool = await ctx.db.get("tools", loan.toolId);
   return {
     _id: loan._id,
+    toolId: loan.toolId,
     toolName: tool?.name ?? "Unknown tool",
+    toolCategory: tool?.category ?? "Other",
     startDate: loan.startDate,
     endDate: loan.endDate,
     status: loan.status,

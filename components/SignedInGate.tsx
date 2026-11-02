@@ -35,22 +35,23 @@ export function SignedInGate({ children }: { children: ReactNode }) {
     return (
       <div role="status" data-gate-skeleton>
         <span className="sr-only">Loading…</span>
-        <div aria-hidden className="mb-6 h-8 w-48 animate-pulse rounded bg-stone-200" />
+        <div aria-hidden className="mb-8 h-9 w-56 animate-pulse rounded-lg bg-muted" />
       </div>
     );
   }
   if (!isAuthenticated) {
     return (
-      <div className="py-12 text-center">
-        <p className="mb-4 text-stone-600">Sign in to lend or borrow.</p>
+      <div className="mx-auto flex max-w-md flex-col items-center gap-4 rounded-3xl border bg-card px-6 py-12 text-center">
+        <h1 className="text-2xl font-extrabold tracking-tight">Sign in to continue</h1>
+        <p className="text-muted-foreground">Sign in to lend or borrow.</p>
         <SignInButton mode="modal">
-          <Button>Sign in</Button>
+          <Button size="lg">Sign in</Button>
         </SignInButton>
       </div>
     );
   }
   if (!me) {
-    return <p className="text-sm text-stone-500">Setting up your account…</p>;
+    return <p className="text-sm text-muted-foreground">Setting up your account…</p>;
   }
   return <MeContext value={me}>{children}</MeContext>;
 }

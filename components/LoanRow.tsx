@@ -1,10 +1,18 @@
+import { Mail, TriangleAlert } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
+import type { Id } from "@/convex/_generated/dataModel";
+import type { Category } from "@/convex/lib/model";
+import { cn } from "@/lib/utils";
+import { Badge } from "./common";
 import { formatRange, statusLabels } from "./format";
 import { RelativeTime } from "./RelativeTime";
-import { Badge } from "./common";
+import { ToolPhoto } from "./ToolPhoto";
 
 type Loan = {
+  toolId: Id<"tools">;
   toolName: string;
+  toolCategory: Category;
   startDate: string;
   endDate: string;
   status: keyof typeof statusLabels;
@@ -12,7 +20,11 @@ type Loan = {
   activity: { label: string; at: number }[];
 };
 
-/** One request or loan in a list: tool, other party, dates, status, actions. */
+/**
+ * One request or loan in a list: the tool's picture and name, linking to its
+ * page, the dates and the other party, the status, recent automation
+ * activity, and the actions.
+ */
 export function LoanRow({
   loan,
   party,
@@ -27,22 +39,45 @@ export function LoanRow({
 }) {
   const status = statusLabels[loan.status];
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-3">
-      <div>
+    <li
+      className={cn(
+        "flex flex-wrap items-center gap-4 rounded-2xl border bg-card p-4",
+        loan.overdue && "border-destructive/40",
+      )}
+    >
+      <ToolPhoto
+        category={loan.toolCategory}
+        className="size-16 shrink-0 rounded-xl sm:size-20"
+        iconClassName="size-7"
+      />
+      <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium">{loan.toolName}</span>
+          <Link href={`/tools/${loan.toolId}`} className="text-[17px] font-bold hover:underline">
+            {loan.toolName}
+          </Link>
           <Badge tone={status.tone}>{status.label}</Badge>
           {loan.overdue && <Badge tone="red">Overdue</Badge>}
         </div>
-        <p className="mt-0.5 text-sm text-stone-600">
+        <p className="text-sm text-muted-foreground">
           {formatRange(loan)} · {party}
         </p>
-        {note && <p className="mt-0.5 text-sm font-medium text-red-700">{note}</p>}
+        {note && (
+          <p className="flex items-start gap-1.5 text-sm font-semibold text-danger-soft-foreground">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {note}
+          </p>
+        )}
         {loan.activity.length > 0 && (
-          <ul className="mt-1 text-xs text-stone-500" aria-label="Recent automation activity">
+          <ul
+            className="flex flex-col gap-0.5 text-xs text-muted-foreground"
+            aria-label="Recent automation activity"
+          >
             {loan.activity.map((event) => (
-              <li key={`${event.label}-${event.at}`}>
-                {event.label} <RelativeTime at={event.at} />
+              <li key={`${event.label}-${event.at}`} className="flex items-center gap-1.5">
+                <Mail className="size-3.5 shrink-0" aria-hidden />
+                <span>
+                  {event.label} <RelativeTime at={event.at} />
+                </span>
               </li>
             ))}
           </ul>

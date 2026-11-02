@@ -61,14 +61,6 @@ export function Badge({ tone = "neutral", children }: { tone?: BadgeTone; childr
   return <UiBadge variant={badgeTones[tone]}>{children}</UiBadge>;
 }
 
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={cn("rounded-2xl border bg-card p-5 text-card-foreground", className)}>
-      {children}
-    </div>
-  );
-}
-
 /** A page's title, a line under it, and its main actions. */
 export function PageHeader({
   title,

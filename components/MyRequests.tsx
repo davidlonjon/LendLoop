@@ -8,6 +8,7 @@ import { LoanRow } from "./LoanRow";
 import { PAGE_SIZE, ShowMore } from "./ShowMore";
 import { Button, ButtonLink, Empty, ErrorText, PageHeader, Section, Skeleton } from "./common";
 import { useRunner } from "./useRunner";
+import { toast } from "sonner";
 
 type Request = PaginatedQueryItem<typeof api.loans.listMine>;
 
@@ -44,9 +45,12 @@ export function MyRequests() {
   const none = groups.every(({ list }) => list.results.length === 0 && list.status === "Exhausted");
   return (
     <>
-      <PageHeader title="My requests" />
+      <PageHeader
+        title="My requests"
+        description="What you've asked to borrow, and where each request stands."
+      />
       {loading ? (
-        <Skeleton heading itemHeight="h-[74px]" />
+        <Skeleton heading itemHeight="h-[114px]" />
       ) : none ? (
         <Empty action={<ButtonLink href="/tools">Browse all tools</ButtonLink>}>
           You haven&apos;t asked to borrow anything yet.
@@ -56,7 +60,7 @@ export function MyRequests() {
           ({ title, list }) =>
             (list.results.length > 0 || list.status === "CanLoadMore") && (
               <Section key={title} title={title}>
-                <ul className="grid gap-2">
+                <ul className="grid gap-3">
                   {list.results.map((request) => (
                     <MyRequestRow key={request._id} request={request} />
                   ))}
@@ -91,7 +95,11 @@ function MyRequestRow({ request }: { request: Request }) {
         <Button
           variant="secondary"
           disabled={pending}
-          onClick={() => void run(() => cancel({ loanId: request._id }))}
+          onClick={() =>
+            void run(() => cancel({ loanId: request._id })).then(
+              (ok) => ok && toast.success("Request cancelled"),
+            )
+          }
         >
           {request.status === "pending" ? "Cancel request" : "Cancel loan"}
         </Button>

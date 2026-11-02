@@ -44,7 +44,9 @@ const myTool = v.object({ ...listing, ...availability });
 
 const request = {
   _id: v.id("loans"),
+  toolId: v.id("tools"),
   toolName: v.string(),
+  toolCategory: categoryValidator,
   startDate: v.string(),
   endDate: v.string(),
   status: loanStatusValidator,
