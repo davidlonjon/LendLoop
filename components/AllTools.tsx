@@ -24,7 +24,7 @@ import {
   inputStyles,
   PageHeader,
   Skeleton,
-} from "./ui";
+} from "./common";
 import { useDisclosure } from "./useDisclosure";
 import { useRunner } from "./useRunner";
 

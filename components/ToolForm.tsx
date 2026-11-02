@@ -9,7 +9,7 @@ import {
   type Category,
   type Condition,
 } from "@/convex/lib/model";
-import { Button, ErrorText, Field, focusOnMount, inputStyles } from "./ui";
+import { Button, ErrorText, Field, focusOnMount, inputStyles } from "./common";
 import { useRunner } from "./useRunner";
 
 export type ToolFields = {

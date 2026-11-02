@@ -3,7 +3,7 @@
 import { usePaginatedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { PAGE_SIZE, ShowMore } from "./ShowMore";
-import { Empty, Skeleton } from "./ui";
+import { Empty, Skeleton } from "./common";
 
 /** Name and category only: the query returns nothing else (RULE-005). */
 export function PublicToolList() {

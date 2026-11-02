@@ -10,7 +10,7 @@ import { LoanRow } from "./LoanRow";
 import { RelativeTime } from "./RelativeTime";
 import { PAGE_SIZE, ShowMore } from "./ShowMore";
 import { useMe } from "./SignedInGate";
-import { Badge, Button, Empty, ErrorText, PageHeader, Section, Skeleton } from "./ui";
+import { Badge, Button, Empty, ErrorText, PageHeader, Section, Skeleton } from "./common";
 import { useRunner } from "./useRunner";
 
 type Lender = PaginatedQueryItem<typeof api.admin.listLenders>;

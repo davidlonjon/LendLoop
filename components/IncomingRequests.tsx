@@ -5,7 +5,7 @@ import { api } from "@/convex/_generated/api";
 import { todayUtc } from "@/convex/lib/dates";
 import { LoanRow } from "./LoanRow";
 import { PAGE_SIZE, ShowMore } from "./ShowMore";
-import { Button, ButtonLink, Empty, ErrorText, PageHeader, Section, Skeleton } from "./ui";
+import { Button, ButtonLink, Empty, ErrorText, PageHeader, Section, Skeleton } from "./common";
 import { useRunner } from "./useRunner";
 
 type Request = PaginatedQueryItem<typeof api.loans.listIncoming>;

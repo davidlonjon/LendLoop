@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { errorMessage } from "@/components/format";
-import { Button } from "@/components/ui";
+import { Button } from "@/components/common";
 
 // Shown, under the header, in place of any page whose rendering or Convex
 // query failed. A failure in the root layout itself goes to global-error.tsx.

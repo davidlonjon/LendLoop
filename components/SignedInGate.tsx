@@ -5,7 +5,7 @@ import { useConvexAuth, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { createContext, useContext, type ReactNode } from "react";
 import { api } from "@/convex/_generated/api";
-import { Button } from "./ui";
+import { Button } from "./common";
 
 export type Me = NonNullable<FunctionReturnType<typeof api.users.current>>;
 

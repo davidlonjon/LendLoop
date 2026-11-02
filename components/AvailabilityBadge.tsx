@@ -1,4 +1,4 @@
-import { Badge } from "./ui";
+import { Badge } from "./common";
 
 /**
  * A tool's state today. Overdue wins over "Lent out": the tool can't be

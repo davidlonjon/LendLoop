@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { formatRange, statusLabels } from "./format";
 import { RelativeTime } from "./RelativeTime";
-import { Badge } from "./ui";
+import { Badge } from "./common";
 
 type Loan = {
   toolName: string;

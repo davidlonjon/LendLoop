@@ -4,7 +4,7 @@ import { useMutation } from "convex/react";
 import { useId } from "react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button, ErrorText, focusOnMount } from "./ui";
+import { Button, ErrorText, focusOnMount } from "./common";
 import { useDisclosure } from "./useDisclosure";
 import { useRunner } from "./useRunner";
 

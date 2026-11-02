@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Button } from "@/components/ui";
+import { Button } from "@/components/common";
 import "./globals.css";
 
 // Replaces the whole page when the root layout fails, for example when the

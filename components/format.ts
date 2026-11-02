@@ -1,5 +1,5 @@
 import { ConvexError } from "convex/values";
-import type { BadgeTone } from "./ui";
+import type { BadgeTone } from "./common";
 
 const sameYear = new Intl.DateTimeFormat("en-US", {
   month: "short",

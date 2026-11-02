@@ -28,6 +28,8 @@ LendLoop is built as described in SPEC. While the owner was away, the work went 
 
 From the night of 2026-11-01, a session works without the owner, on its own branch, through the overnight plan under "Next concrete action": the review's steps 3 and 4, which the owner decided, then improvements aimed at what the brief evaluates (code structure and clarity, security-minded thinking, UX and practicality, integration reliability, documentation). It follows the rules in [workflow](workflow.md#unattended-sessions) and records its choices under "For the owner to review".
 
+From 2026-11-02, the owner asked for a redesign to the standard of a modern SaaS product, and chose its direction ([decision 0009](decisions/0009-ui-redesign.md)): a warm marketplace look with shadcn/ui, a sidebar, dark mode, a date-range picker, a new landing page, tool photos shown to everyone, and a page per tool. It is built on the branch `claude/lucid-fermat-gwne6k`, from `build`, in eight steps: the foundation, the app shell, All tools and the tool page, the listing and request pages, the Admin page, the landing page, photos, then tests, accessibility, screenshots and documents. The mock the owner chose from is a private canvas on claude.ai.
+
 Ideas the owner noted while testing, on 2026-11-01. They are proposals, not requirements, and nothing is planned for them:
 
 - Notification emails could link to the request they are about: to approve or decline a new request, or to see a cancelled one. One-click approval from the email itself would act without a signed-in session, which [RULE-001](rules.md#rule-001) rules out unless it is designed for, for example with signed single-use links.
@@ -181,6 +183,10 @@ The build plan, completed:
 8. ~~Check every flow end to end in a browser, and record the evidence here.~~ Done 2026-10-30.
 
 ## Verification evidence
+
+Redesign, from 2026-11-02, on `claude/lucid-fermat-gwne6k`:
+
+- Steps 1 and 2, the foundation and the app shell: every check under [workflow](workflow.md#verification) passed. In Chromium, signed out: the body uses Plus Jakarta Sans, the page is light by default, a stored dark theme is applied before React loads and the dark background token follows, and the Content-Security-Policy refused nothing. As Alice, on My requests, at 1280 and 390 px in both themes: the sidebar, or the tab bar on a phone, with the overdue dot and the count of 1, the top bar's theme menu and List a tool, and no sideways scrolling or console errors. The pages inside the frame keep their old styling until the next steps. The shadcn CLI listed a stray npm package named `cn` as a dependency and loosened one pin; both were undone, and the lockfile was rewritten with npm 11.
 
 Overnight session, on 2026-11-02, in a Claude Code cloud container (Node 22.22), with the app set up from the README: the environment's Clerk keys, new signing secrets, a new local Convex deployment (`CONVEX_AGENT_MODE=anonymous`), n8n and Mailpit in docker-compose, `npm run dev`, four Clerk test users signed in through the browser, Dana made admin, and the seed with Alice in it. Every check under [workflow](workflow.md#verification) passed before the first change, except `gitleaks`, which isn't installed in the container; the staged files were checked by hand before each push instead.
 
