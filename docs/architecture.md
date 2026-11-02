@@ -52,7 +52,7 @@ flowchart LR
 
 | Path | Page | Calls |
 |---|---|---|
-| `/` | The landing page: the tagline and Get started, "How it works" in three steps, the tools available today as cards with their name and category, and what LendLoop keeps private | `tools.listPublic` |
+| `/` | The landing page: the tagline and "Sign in to lend or borrow", "How it works" in three steps, the tools available today as cards with their name and category, and what LendLoop keeps private | `tools.listPublic` |
 | `/tools` | All tools as photo cards, with availability, a search on the name, category chips and an "Available today" switch; each card opens the tool's page | `tools.listAll` |
 | `/tools/[toolId]` | A tool's page: its photo, details and lender, and a booking card with a range calendar where booked days can't be picked, which checks the dates as they are picked and shows the number of days; Remove for admins | `tools.get`, `loans.request`, `tools.remove` |
 | `/listings` | My listings as cards with a picture, each with View, Edit and Remove; List a tool and Edit open the form in a side panel, where a photo can be added, changed or removed, and `/listings?new=1` opens it from anywhere | `tools.listMine`, `photos.upload`, `photos.discardUpload`, `tools.create`, `tools.update`, `tools.remove` |
@@ -76,7 +76,7 @@ flowchart LR
 |---|---|---|
 | `users` | `ensureCurrent`, `current`; internal `setRole` | [RULE-001](rules.md#rule-001), [RULE-002](rules.md#rule-002) |
 | `tools` | `create`, `update`, `remove`, `listPublic`, `listAll`, `listMine`, `get` | [RULE-004](rules.md#rule-004) to [RULE-007](rules.md#rule-007) |
-| `photos` | the action `upload`, which checks a photo's size and first bytes before storing it, and `discardUpload`; internal `recordUpload`, and `deleteUnsavedUploads`, run daily at 03:40 UTC | [RULE-006](rules.md#rule-006) |
+| `photos` | the action `upload`, which checks a photo's size, its first bytes and that it carries no EXIF or XMP before storing it, and `discardUpload`; internal `recordUpload`, and `deleteUnsavedUploads`, run daily at 03:40 UTC | [RULE-006](rules.md#rule-006) |
 | `loans` | `request`, `approve`, `decline`, `cancel`, `markReturned`, `listMine`, `listIncoming`, `counts` | [RULE-008](rules.md#rule-008) to [RULE-014](rules.md#rule-014) |
 | `admin` | `summary`, `listLenders`, `setTrustedLender`, `listLoans`, `listFailedAutomations`, `retryDelivery`, `listAuditLog` | [RULE-003](rules.md#rule-003), [RULE-018](rules.md#rule-018), [RULE-019](rules.md#rule-019) |
 | `seed` | none; internal `run`, for demo data | |

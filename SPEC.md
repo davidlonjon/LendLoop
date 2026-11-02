@@ -20,7 +20,7 @@ Requirements from the brief:
 Public page
 
 - [x] Name LendLoop and a short tagline
-- [x] Read-only list of available tools from Convex, name and category only, no owner details ([RULE-005](docs/rules.md#rule-005)). Since 2026-11-02, each tool's photo too, by the owner's choice, knowing it goes beyond the brief ([decision 0009](docs/decisions/0009-ui-redesign.md))
+- [x] Read-only list of available tools from Convex, name and category only, no owner details ([RULE-005](docs/rules.md#rule-005)). Since 2026-11-02, each tool's photo too, by the owner's choice, knowing it goes beyond the brief ([decision 0009](docs/decisions/0009-ui-redesign.md)), without the hidden details, such as a GPS position, that could show where its owner lives
 - [x] "Sign in to lend or borrow" button wired to Clerk
 
 Signed-in users

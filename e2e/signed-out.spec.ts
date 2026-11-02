@@ -8,7 +8,7 @@ test("signed out, the home page shows the tools available today without owner de
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in to lend or borrow" })).toBeVisible();
   const tools = page
     .locator("section", { has: page.getByRole("heading", { name: "Available today" }) })
     .getByRole("listitem");

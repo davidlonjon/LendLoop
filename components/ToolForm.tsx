@@ -16,6 +16,7 @@ import {
 } from "@/convex/lib/model";
 import { Button, ErrorText, Field, focusOnMount, inputStyles } from "./common";
 import { errorMessage } from "./format";
+import { preparePhoto } from "./preparePhoto";
 import { ToolPhoto } from "./ToolPhoto";
 import { useRunner } from "./useRunner";
 
@@ -163,9 +164,10 @@ export function ToolForm({
 }
 
 /**
- * Picks a photo and sends it to Convex, after checking its type and size
- * here; Convex checks its size and its first bytes again before storing it
- * (RULE-006). The preview loads from Convex once it is stored.
+ * Picks a photo, redraws it without its hidden details (preparePhoto), and
+ * sends it to Convex, which checks its size, its first bytes and that the
+ * details are gone before storing it (RULE-005, RULE-006). The preview loads
+ * from Convex once it is stored.
  */
 function PhotoField({
   category,
@@ -190,14 +192,21 @@ function PhotoField({
       setError("A photo must be a JPEG, PNG or WebP image.");
       return;
     }
-    if (file.size > PHOTO_MAX_BYTES) {
-      setError("Keep the photo to 5 MB or less.");
-      return;
-    }
     setUploading(true);
     onUploading(true);
     try {
-      const { photoId, url } = await upload({ bytes: await file.arrayBuffer() });
+      let photo: Blob;
+      try {
+        photo = await preparePhoto(file);
+      } catch {
+        setError("A photo must be a JPEG, PNG or WebP image.");
+        return;
+      }
+      if (photo.size > PHOTO_MAX_BYTES) {
+        setError("Keep the photo to 5 MB or less.");
+        return;
+      }
+      const { photoId, url } = await upload({ bytes: await photo.arrayBuffer() });
       setPreview(url);
       onChange(photoId);
     } catch (problem) {
@@ -256,7 +265,9 @@ function PhotoField({
               Remove photo
             </Button>
           )}
-          <span className="text-xs text-muted-foreground">JPEG, PNG or WebP, 5 MB at most.</span>
+          <span className="text-xs text-muted-foreground">
+            JPEG, PNG or WebP. Hidden details, such as where it was taken, are removed.
+          </span>
         </div>
       </div>
       <ErrorText>{error}</ErrorText>

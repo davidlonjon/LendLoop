@@ -25,7 +25,7 @@ Every account is a `user` by default. Only an operator can make someone an `admi
 On top of what every user can do, an admin can:
 
 - remove any listing, with the effects of [RULE-007](#rule-007);
-- view all loans;
+- view all loans: every approved request, current (overdue included) or returned. Pending, declined and cancelled requests aren't loans, so they aren't listed;
 - mark or unmark a lender as Trusted Lender.
 
 These are the only ways an admin acts on other people's listings, loans or accounts. Admins cannot edit other people's listings, approve or decline other people's requests, or mark other people's loans as returned.
@@ -48,6 +48,8 @@ Signed-out visitors see the active tools that are not lent out today. A tool is 
 
 The brief asks for name and category only. The owner chose to show photos too, knowing it departs from the brief ([decision 0009](decisions/0009-ui-redesign.md)).
 
+A photo carries no hidden details: Convex refuses one with EXIF or XMP, where phones write details such as the GPS position it was taken at, so that a photo shown to anyone can't give away where its lender lives. The form removes them before sending the photo ([RULE-006](#rule-006)).
+
 ## Listings
 
 <a id="rule-006"></a>
@@ -58,7 +60,7 @@ The brief asks for name and category only. The owner chose to show photos too, k
 - Category: one of Power tools, Hand tools, Garden, Kitchen, Camping, Cleaning, Other.
 - Condition: one of New, Good, Fair, Worn.
 - Description: required, at most 280 characters.
-- Photo: optional, a JPEG, PNG or WebP image of at most 5 MB. Convex checks the file's size and its first bytes before storing it, whatever its name or the type the browser gives, and stores it with the type its bytes show. Only the user who uploaded a photo can save it with a listing, and only with one. A photo picked and then replaced, removed or left unsaved is deleted; a daily job deletes any upload not saved with a listing a day after it came, and a user has at most 10 photos waiting to be saved. Replacing or removing a listing's photo deletes the old file, and so does removing the listing.
+- Photo: optional, a JPEG, PNG or WebP image of at most 5 MB. Convex checks the file's size and its first bytes before storing it, whatever its name or the type the browser gives, and stores it with the type its bytes show. It must carry no EXIF or XMP ([RULE-005](#rule-005)); the form redraws each photo, at most 1,600 pixels on its longest side, which removes them. Only the user who uploaded a photo can save it with a listing, and only with one. A photo picked and then replaced, removed or left unsaved is deleted; a daily job deletes any upload not saved with a listing a day after it came, and a user has at most 10 photos waiting to be saved. Replacing or removing a listing's photo deletes the old file, and so does removing the listing.
 
 Convex rejects anything else, whatever the form allows.
 

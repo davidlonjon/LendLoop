@@ -68,8 +68,9 @@ export default function Home() {
             </p>
             <div className="flex flex-wrap gap-3">
               <ClientShow when="signed-out">
+                {/* The brief's own words for this button. */}
                 <SignInButton mode="modal">
-                  <Button size="lg">Get started</Button>
+                  <Button size="lg">Sign in to lend or borrow</Button>
                 </SignInButton>
               </ClientShow>
               <ClientShow when="signed-in">

@@ -11,6 +11,11 @@ const png = Buffer.from(
   "base64",
 );
 const notAPhoto = Buffer.from("<!doctype html><title>Not a photo</title>");
+// A JPEG as a phone saves it, with the GPS position where it was taken.
+const phonePhoto = Buffer.from(
+  "/9j/4AAQSkZJRgABAQAAAQABAAD/4QCgRXhpZgAATU0AKgAAAAgAAgEPAAIAAAALAAAAJoglAAQAAAABAAAAMgAAAABQaG9uZU1ha2VyAAAABAABAAIAAAACTgAAAAACAAUAAAADAAAAaAADAAIAAAACRQAAAAAEAAUAAAADAAAAgAAAAAAAAAAwAAAAAQAAADMAAAABAAAAGAAAAAEAAAACAAAAAQAAABUAAAABAAAAAwAAAAH/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAAEAAYDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDTooor+cj99P/Z",
+  "base64",
+);
 
 /** The image has loaded: the page's Content-Security-Policy let it through. */
 async function expectLoaded(image: Locator) {
@@ -19,9 +24,10 @@ async function expectLoaded(image: Locator) {
     .toBeGreaterThan(0);
 }
 
-// RULE-006, in the browser: Convex checks the file itself, the photo shows on
+// RULE-005 and RULE-006, in the browser: a file that isn't an image is
+// refused, a phone photo is stored without its location, the photo shows on
 // the listing and the tool's page, and Remove photo takes it off.
-test("a lender adds a photo to a listing, which Convex checks, then removes it", async ({
+test("a lender adds a photo to a listing, stored without its hidden details, then removes it", async ({
   browser,
 }) => {
   const lender = await signedIn(browser, lenderEmail);
@@ -31,12 +37,24 @@ test("a lender adds a photo to a listing, which Convex checks, then removes it",
   const form = lender.getByRole("dialog", { name: "List a tool" });
   const photo = form.locator('input[name="photo"]');
 
-  // A file whose name and type say PNG but whose bytes don't: Convex refuses it.
+  // A file whose name and type say PNG but whose bytes don't is refused.
   await photo.setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: notAPhoto });
   await expect(form.getByText("A photo must be a JPEG, PNG or WebP image.")).toBeVisible();
 
+  // A phone photo with its GPS position: stored without it, nor any EXIF.
+  await photo.setInputFiles({ name: "sander.jpg", mimeType: "image/jpeg", buffer: phonePhoto });
+  const preview = form.getByRole("img", { name: "The photo you picked" });
+  await expectLoaded(preview);
+  const storedPhoto = await preview.evaluate(async (image: HTMLImageElement) => {
+    const bytes = new Uint8Array(await (await fetch(image.src)).arrayBuffer());
+    return String.fromCharCode(...bytes);
+  });
+  expect(storedPhoto.startsWith("\xff\xd8\xff")).toBe(true);
+  expect(storedPhoto).not.toContain("Exif");
+  expect(storedPhoto).not.toContain("PhoneMaker");
+
   await photo.setInputFiles({ name: "sander.png", mimeType: "image/png", buffer: png });
-  await expectLoaded(form.getByRole("img", { name: "The photo you picked" }));
+  await expectLoaded(preview);
   await form.getByLabel("Name").fill(toolName);
   await form.getByLabel(/^Short description/).fill("Listed by the photo test.");
   await form.getByRole("button", { name: "List it" }).click();

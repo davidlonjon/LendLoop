@@ -25,6 +25,68 @@ export function photoType(bytes: Uint8Array): "image/jpeg" | "image/png" | "imag
   return null;
 }
 
+type PhotoType = NonNullable<ReturnType<typeof photoType>>;
+
+const ascii = (bytes: Uint8Array, start: number, length: number) =>
+  String.fromCharCode(...bytes.subarray(start, start + length));
+
+/**
+ * Whether the photo carries EXIF or XMP, where cameras and phones write
+ * details such as the GPS position it was taken at. The public list shows
+ * photos to anyone, so a lender's home could be found from one (RULE-005).
+ * Walks the file's blocks as image readers do: JPEG segments up to the
+ * image data, PNG chunks, WebP chunks.
+ */
+export function hasHiddenDetails(bytes: Uint8Array, type: PhotoType): boolean {
+  if (type === "image/jpeg") {
+    let at = 2;
+    while (at + 4 <= bytes.length && bytes[at] === 0xff) {
+      const marker = bytes[at + 1]!;
+      if (marker === 0xda) break; // Start of the image data.
+      if (marker === 0xff || (marker >= 0xd0 && marker <= 0xd8) || marker === 0x01) {
+        at += marker === 0xff ? 1 : 2; // Fill byte, or a marker without length.
+        continue;
+      }
+      const length = (bytes[at + 2]! << 8) | bytes[at + 3]!;
+      if (length < 2) break;
+      const body = ascii(bytes, at + 4, 29);
+      if (
+        marker === 0xe1 &&
+        (body.startsWith("Exif") || body.startsWith("http://ns.adobe.com/xap/"))
+      ) {
+        return true;
+      }
+      at += 2 + length;
+    }
+    return false;
+  }
+  if (type === "image/png") {
+    let at = 8;
+    while (at + 8 <= bytes.length) {
+      const length = new DataView(bytes.buffer, bytes.byteOffset + at, 4).getUint32(0);
+      const chunk = ascii(bytes, at + 4, 4);
+      if (chunk === "IEND") break;
+      if (chunk === "eXIf") return true;
+      if (
+        ["iTXt", "tEXt", "zTXt"].includes(chunk) &&
+        ascii(bytes, at + 8, 17) === "XML:com.adobe.xmp"
+      ) {
+        return true;
+      }
+      at += 12 + length;
+    }
+    return false;
+  }
+  let at = 12;
+  while (at + 8 <= bytes.length) {
+    const chunk = ascii(bytes, at, 4);
+    if (chunk === "EXIF" || chunk === "XMP ") return true;
+    const length = new DataView(bytes.buffer, bytes.byteOffset + at + 4, 4).getUint32(0, true);
+    at += 8 + length + (length % 2);
+  }
+  return false;
+}
+
 /**
  * Saving a listing with a photo claims it: only the user who uploaded it can,
  * and only once, so a photo belongs to one listing. Its address shows its ID,

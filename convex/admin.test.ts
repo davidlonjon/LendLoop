@@ -26,7 +26,8 @@ describe("RULE-003: admins have three extra powers over other people's data", ()
       status: "approved",
     });
 
-    // All loans, current and returned, with first names only.
+    // All loans, current and returned, with first names only. Bob's pending
+    // request isn't a loan, so it is in neither list.
     expect(
       await pageOf(dana.query(api.admin.listLoans, { ...allItems, status: "approved" })),
     ).toEqual([

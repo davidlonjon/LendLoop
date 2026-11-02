@@ -3,7 +3,7 @@ import { internal } from "./_generated/api";
 import { action, internalMutation, mutation } from "./_generated/server";
 import { requireIdentity, requireUser } from "./lib/auth";
 import { PHOTO_MAX_BYTES } from "./lib/model";
-import { photoType } from "./lib/photos";
+import { hasHiddenDetails, photoType } from "./lib/photos";
 
 // Photos for listings (RULE-006). The browser sends the file here; Convex
 // checks its size and its first bytes before storing it, and records who
@@ -16,8 +16,9 @@ const KEEP_UNSAVED_MS = 24 * 60 * 60 * 1000;
 const DELETE_BATCH = 100;
 
 /**
- * Stores a JPEG, PNG or WebP of 5 MB at most, with the type its bytes show,
- * and gives its ID, to save with a listing, and its address, for the preview.
+ * Stores a JPEG, PNG or WebP of 5 MB at most, without EXIF or XMP, with the
+ * type its bytes show, and gives its ID, to save with a listing, and its
+ * address, for the preview. The form re-encodes photos, which drops those.
  */
 export const upload = action({
   args: { bytes: v.bytes() },
@@ -30,6 +31,11 @@ export const upload = action({
     const type = photoType(new Uint8Array(bytes));
     if (type === null) {
       throw new ConvexError("A photo must be a JPEG, PNG or WebP image.");
+    }
+    if (hasHiddenDetails(new Uint8Array(bytes), type)) {
+      throw new ConvexError(
+        "A photo can't carry hidden details, such as where it was taken. Add it from the form, which removes them.",
+      );
     }
     const photoId = await ctx.storage.store(new Blob([bytes], { type }));
     try {

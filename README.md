@@ -235,7 +235,7 @@ Delivery is at least once. If n8n sends an email but every retry of its write-ba
 
 **What each party sees.**
 
-- The public list returns a tool's name, category and photo, nothing else, not even its ID ([RULE-005](docs/rules.md#rule-005)). The brief asks for name and category only; showing the photo too is the owner's deliberate choice ([decision 0009](docs/decisions/0009-ui-redesign.md)).
+- The public list returns a tool's name, category and photo, nothing else, not even its ID ([RULE-005](docs/rules.md#rule-005)). The brief asks for name and category only; showing the photo too is the owner's deliberate choice ([decision 0009](docs/decisions/0009-ui-redesign.md)). A photo keeps no hidden details: the form redraws it, which drops the EXIF and XMP where phones write the GPS position it was taken at, and Convex refuses a photo that still has them, so a photo can't show where its lender lives.
 - Signed-in users see other people by first name only. Emails are shown to nobody but their owner, and to admins in the lender list, to tell apart two neighbors with the same name.
 - All tools shows when a tool is booked, not who booked it.
 - Activity lines and failure reports name roles ("Approval email sent to the borrower"), not people.

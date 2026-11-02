@@ -78,6 +78,58 @@ describe("RULE-006: a listing's photo is checked in Convex", () => {
     expect(await storedCount(world)).toBe(0);
   });
 
+  test("a photo carrying hidden details, such as where it was taken, is refused (RULE-005)", async () => {
+    const world = await neighborhood();
+    const segment = (marker: number, body: number[]) => [
+      0xff,
+      marker,
+      (body.length + 2) >> 8,
+      (body.length + 2) & 0xff,
+      ...body,
+    ];
+    const chunk = (type: string, body: number[]) => [
+      0,
+      0,
+      body.length >> 8,
+      body.length & 0xff,
+      ...bytesOf(type),
+      ...body,
+      0,
+      0,
+      0,
+      0,
+    ];
+    const withDetails = [
+      // A JPEG with an EXIF block, where phones write the GPS position.
+      [0xff, 0xd8, ...segment(0xe1, [...bytesOf("Exif"), 0, 0, ...bytesOf("MM")]), 0xff, 0xda],
+      // A JPEG with XMP, which can hold a location too.
+      [
+        0xff,
+        0xd8,
+        ...segment(0xe0, bytesOf("JFIF")),
+        ...segment(0xe1, [...bytesOf("http://ns.adobe.com/xap/1.0/"), 0, ...bytesOf("<x/>")]),
+        0xff,
+        0xda,
+      ],
+      // A PNG with an eXIf chunk, and one with XMP in a text chunk.
+      [...PNG, ...chunk("IHDR", new Array(13).fill(1)), ...chunk("eXIf", bytesOf("MM"))],
+      [...PNG, ...chunk("iTXt", [...bytesOf("XML:com.adobe.xmp"), 0, ...bytesOf("<x/>")])],
+      // A WebP with an EXIF chunk.
+      [...WEBP.slice(0, 12), ...bytesOf("EXIF"), 2, 0, 0, 0, ...bytesOf("MM")],
+    ];
+    for (const head of withDetails) {
+      await expect(upload(world.alice, head)).rejects.toThrow(
+        "A photo can't carry hidden details, such as where it was taken. Add it from the form, which removes them.",
+      );
+    }
+    expect(await storedCount(world)).toBe(0);
+
+    // Without them, the same kinds of file are stored.
+    await upload(world.alice, [0xff, 0xd8, ...segment(0xe0, bytesOf("JFIF")), 0xff, 0xda]);
+    await upload(world.alice, [...PNG, ...chunk("IHDR", new Array(13).fill(1))]);
+    expect(await storedCount(world)).toBe(2);
+  });
+
   test("only the user who uploaded a photo can save it, and only with one listing", async () => {
     const world = await neighborhood();
     const { alice, bob, drill } = world;

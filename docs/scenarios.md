@@ -26,7 +26,7 @@ Then: she finds none, because no function the browser can call accepts a role. D
 
 Given: Dana is an admin, and Bob has a pending request for Alice's drill.
 When: Dana opens all loans, marks Alice as Trusted Lender, then tries to approve Bob's request.
-Then: the first two work. The approval is refused, because only Alice can approve requests for her drill.
+Then: the first two work; all loans lists the current and returned loans, not Bob's pending request, which isn't a loan yet. The approval is refused, because only Alice can approve requests for her drill.
 
 <a id="scenario-rule-004"></a>
 
@@ -42,7 +42,7 @@ Then: Convex refuses, because Carol doesn't own the listing, even if she calls t
 
 Given: Alice's drill is free today, her ladder is lent out from 2026-11-08 to 2026-11-12, and her saw was due back on 2026-11-09 but is not marked returned.
 When: a signed-out visitor opens the home page.
-Then: the list shows `{ name: "Drill", category: "Power tools", photoUrl: null }`, and no ladder or saw; once Alice adds a photo to the drill, `photoUrl` is its address. The data received by the browser contains no owner, description, condition or ID.
+Then: the list shows `{ name: "Drill", category: "Power tools", photoUrl: null }`, and no ladder or saw; once Alice adds a photo to the drill, `photoUrl` is its address. The data received by the browser contains no owner, description, condition or ID. A photo straight from her phone, with the GPS position of her home in its EXIF, is stored without it; sent to Convex with it, it is refused.
 
 <a id="scenario-rule-006"></a>
 
