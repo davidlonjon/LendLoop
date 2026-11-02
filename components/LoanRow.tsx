@@ -13,6 +13,7 @@ type Loan = {
   toolId: Id<"tools">;
   toolName: string;
   toolCategory: Category;
+  toolPhotoUrl: string | null;
   startDate: string;
   endDate: string;
   status: keyof typeof statusLabels;
@@ -47,6 +48,7 @@ export function LoanRow({
     >
       <ToolPhoto
         category={loan.toolCategory}
+        src={loan.toolPhotoUrl}
         className="size-16 shrink-0 rounded-xl sm:size-20"
         iconClassName="size-7"
       />

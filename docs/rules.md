@@ -42,9 +42,11 @@ A user can create listings, and can edit or remove only the listings they own. O
 
 <a id="rule-005"></a>
 
-### RULE-005 — The public tool list shows only name and category
+### RULE-005 — The public tool list shows only name, category and photo
 
-Signed-out visitors see the active tools that are not lent out today. A tool is lent out from the start date of an approved loan until its lender marks it returned, even after the end date has passed. The Convex query returns only each tool's name and category, nothing else.
+Signed-out visitors see the active tools that are not lent out today. A tool is lent out from the start date of an approved loan until its lender marks it returned, even after the end date has passed. The Convex query returns only each tool's name, its category and the address of its photo if it has one, nothing else: no owner, no description, no ID.
+
+The brief asks for name and category only. The owner chose to show photos too, knowing it departs from the brief ([decision 0009](decisions/0009-ui-redesign.md)).
 
 ## Listings
 
@@ -56,6 +58,7 @@ Signed-out visitors see the active tools that are not lent out today. A tool is 
 - Category: one of Power tools, Hand tools, Garden, Kitchen, Camping, Cleaning, Other.
 - Condition: one of New, Good, Fair, Worn.
 - Description: required, at most 280 characters.
+- Photo: optional, a JPEG, PNG or WebP image of at most 5 MB, uploaded to Convex's storage. A photo belongs to one listing. Replacing or removing it deletes the old file, and so does removing the listing.
 
 Convex rejects anything else, whatever the form allows.
 

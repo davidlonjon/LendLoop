@@ -31,9 +31,12 @@ export default defineSchema({
     category: categoryValidator,
     condition: conditionValidator,
     description: v.string(),
+    // The listing's photo in Convex's storage, if it has one (RULE-006).
+    photoId: v.optional(v.id("_storage")),
     removedAt: v.optional(v.number()),
   })
     .index("by_owner_and_removed", ["ownerId", "removedAt"])
+    .index("by_photo", ["photoId"])
     .index("by_removed_and_category", ["removedAt", "category"])
     // Search on All tools: words of the name, the last one possibly unfinished.
     .searchIndex("search_name", { searchField: "name", filterFields: ["removedAt", "category"] }),

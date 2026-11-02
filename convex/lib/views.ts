@@ -15,8 +15,12 @@ import {
 
 const nullableString = v.union(v.string(), v.null());
 
-/** RULE-005: a tool's name and category, nothing else, not even its ID. */
-const publicTool = v.object({ name: v.string(), category: categoryValidator });
+/** RULE-005: a tool's name, category and photo, nothing else, not even its ID. */
+const publicTool = v.object({
+  name: v.string(),
+  category: categoryValidator,
+  photoUrl: v.union(v.string(), v.null()),
+});
 
 const availability = {
   availableToday: v.boolean(),
@@ -30,6 +34,7 @@ const listing = {
   category: categoryValidator,
   condition: conditionValidator,
   description: v.string(),
+  photoUrl: nullableString,
 };
 
 const tool = v.object({
@@ -47,6 +52,7 @@ const request = {
   toolId: v.id("tools"),
   toolName: v.string(),
   toolCategory: categoryValidator,
+  toolPhotoUrl: nullableString,
   startDate: v.string(),
   endDate: v.string(),
   status: loanStatusValidator,

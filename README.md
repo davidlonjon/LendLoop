@@ -6,7 +6,7 @@ LendLoop is a neighborhood tool-lending board. Neighbors list tools they are wil
 
 ## What it does
 
-- **Visitors** see the tools available today, by name and category only, and a button to sign in.
+- **Visitors** see the tools available today, by name, category and photo only, and a button to sign in.
 - **Signed-in neighbors** list tools, edit and remove their own, browse all tools with their availability, a search on the name, a category filter and an "Available today" toggle, request a tool for a date range, and approve, decline or mark returned the requests for their own tools. My listings, My requests and Incoming requests gather each side.
 - **Admins** also remove any listing, see every loan, mark lenders as Trusted Lender, and see failed automations, with a Retry button on a failed delivery.
 - **n8n** emails the other party on every new request and status change, reminds borrowers of overdue loans every morning, and reports any failed run. Each loan shows its recent automation activity, such as "Overdue reminder sent 2 days ago".
@@ -223,14 +223,14 @@ Delivery is at least once. If n8n sends an email but every retry of its write-ba
 
 **What each party sees.**
 
-- The public list returns a tool's name and category, nothing else, not even its ID ([RULE-005](docs/rules.md#rule-005)).
+- The public list returns a tool's name, category and photo, nothing else, not even its ID ([RULE-005](docs/rules.md#rule-005)). The brief asks for name and category only; showing the photo too is the owner's deliberate choice ([decision 0009](docs/decisions/0009-ui-redesign.md)).
 - Signed-in users see other people by first name only. Emails are shown to nobody but their owner, and to admins in the lender list, to tell apart two neighbors with the same name.
 - All tools shows when a tool is booked, not who booked it.
 - Activity lines and failure reports name roles ("Approval email sent to the borrower"), not people.
 
 **What travels to n8n.** A notification carries the event ID and type, the recipient's email and first name, the tool name, the dates and the new status; the overdue list carries the loan ID, the borrower's email and first name, the tool name and the end date ([RULE-015](docs/rules.md#rule-015)). n8n keeps no data from successful runs, and the data of failed runs for 3 days. A failure report masks any address a mail server's error quotes.
 
-**How long it is kept.** Convex keeps each notification's record, with the recipient's email and first name, so that it can deliver and retry it. Thirty days after a notification was created, once it is delivered or failed, a daily job clears both, keeping the type, status, tool name and dates that the activity lines and the Admin page read ([RULE-021](docs/rules.md#rule-021)). Accounts, listings, loans and the audit log are kept for as long as the app runs.
+**How long it is kept.** Convex keeps each notification's record, with the recipient's email and first name, so that it can deliver and retry it. Thirty days after a notification was created, once it is delivered or failed, a daily job clears both, keeping the type, status, tool name and dates that the activity lines and the Admin page read ([RULE-021](docs/rules.md#rule-021)). A listing's photo is deleted when it is replaced or removed, or when the listing is removed ([RULE-006](docs/rules.md#rule-006)). Accounts, listings, loans and the audit log are kept for as long as the app runs.
 
 **The integration.**
 

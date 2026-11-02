@@ -41,16 +41,37 @@ const looks: Record<Category, { tint: string; icon: LucideIcon }> = {
   Other: { tint: "bg-[#efefec] text-[#6b675f] dark:bg-[#262724] dark:text-[#a8a49b]", icon: Box },
 };
 
-/** A tool's picture: its category's tint and icon. */
+/**
+ * A tool's picture: its photo, or its category's tint and icon until it has
+ * one. Next.js's image optimizer would need the Convex deployment's address
+ * set up for each environment, and these sizes don't need resizing.
+ */
 export function ToolPhoto({
   category,
+  src,
+  alt = "",
   className,
   iconClassName = "size-12",
 }: {
   category: Category;
+  src?: string | null;
+  /** Empty where the tool's name is right beside the picture. */
+  alt?: string;
   className?: string;
   iconClassName?: string;
 }) {
+  if (src) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- see above.
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        className={cn("bg-muted object-cover", className)}
+      />
+    );
+  }
   const { tint, icon: Icon } = looks[category];
   return (
     <div className={cn("flex items-center justify-center", tint, className)}>

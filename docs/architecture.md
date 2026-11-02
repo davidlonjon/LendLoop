@@ -55,7 +55,7 @@ flowchart LR
 | `/` | The landing page: the tagline and Get started, "How it works" in three steps, the tools available today as cards with their name and category, and what LendLoop keeps private | `tools.listPublic` |
 | `/tools` | All tools as photo cards, with availability, a search on the name, category chips and an "Available today" switch; each card opens the tool's page | `tools.listAll` |
 | `/tools/[toolId]` | A tool's page: its photo, details and lender, and a booking card with a range calendar where booked days can't be picked, which checks the dates as they are picked and shows the number of days; Remove for admins | `tools.get`, `loans.request`, `tools.remove` |
-| `/listings` | My listings as cards with a picture, each with View, Edit and Remove; List a tool and Edit open the form in a side panel, and `/listings?new=1` opens it from anywhere | `tools.listMine`, `tools.create`, `tools.update`, `tools.remove` |
+| `/listings` | My listings as cards with a picture, each with View, Edit and Remove; List a tool and Edit open the form in a side panel, where a photo can be added, changed or removed, and `/listings?new=1` opens it from anywhere | `tools.listMine`, `tools.generateUploadUrl`, `tools.create`, `tools.update`, `tools.remove` |
 | `/requests` | My requests, in four groups (overdue, waiting, approved, past), each with Show more, and Cancel when allowed; an overdue loan says when it was due and who to return it to | `loans.listMine`, `loans.cancel` |
 | `/incoming` | Incoming requests, overdue loans first: Approve, Decline, Mark returned | `loans.listIncoming`, `loans.approve`, `loans.decline`, `loans.markReturned` |
 | `/admin` | Three counts (overdue loans, failed automations, deliveries being retried), then tabs: Loans (current or returned), Lenders with the Trusted Lender mark, Automations (failed deliveries with Retry, and failed n8n runs) and the Audit log. Removing a listing is on the tool's page | `admin.summary`, `admin.listFailedAutomations`, `admin.retryDelivery`, `admin.listLenders`, `admin.setTrustedLender`, `admin.listLoans`, `admin.listAuditLog` |
@@ -75,7 +75,7 @@ flowchart LR
 | Module | Public functions | Rules |
 |---|---|---|
 | `users` | `ensureCurrent`, `current`; internal `setRole` | [RULE-001](rules.md#rule-001), [RULE-002](rules.md#rule-002) |
-| `tools` | `create`, `update`, `remove`, `listPublic`, `listAll`, `listMine`, `get` | [RULE-004](rules.md#rule-004) to [RULE-007](rules.md#rule-007) |
+| `tools` | `create`, `update`, `remove`, `listPublic`, `listAll`, `listMine`, `get`, `generateUploadUrl` | [RULE-004](rules.md#rule-004) to [RULE-007](rules.md#rule-007) |
 | `loans` | `request`, `approve`, `decline`, `cancel`, `markReturned`, `listMine`, `listIncoming`, `counts` | [RULE-008](rules.md#rule-008) to [RULE-014](rules.md#rule-014) |
 | `admin` | `summary`, `listLenders`, `setTrustedLender`, `listLoans`, `listFailedAutomations`, `retryDelivery`, `listAuditLog` | [RULE-003](rules.md#rule-003), [RULE-018](rules.md#rule-018), [RULE-019](rules.md#rule-019) |
 | `seed` | none; internal `run`, for demo data | |
@@ -90,10 +90,10 @@ Every public function except `tools.listPublic` starts with `requireUser` or `re
 
 | Query | Returns |
 |---|---|
-| `tools.listPublic` | Name and category of each tool that is not lent out. No ID. |
-| `tools.listAll` | Each active tool's fields, the owner's first name and Trusted Lender mark, whether it is the caller's, whether it is free today, whether it is overdue, and its booked date ranges from today on, without the borrowers. It takes a category, a search on the name and "available today only". |
+| `tools.listPublic` | Name, category and photo address of each tool that is not lent out. No ID. |
+| `tools.listAll` | Each active tool's fields and photo address, the owner's first name and Trusted Lender mark, whether it is the caller's, whether it is free today, whether it is overdue, and its booked date ranges from today on, without the borrowers. It takes a category, a search on the name and "available today only". |
 | `tools.get` | One active tool, as `tools.listAll` shows it, for its page. It takes the ID from the page's address as text and gives nothing for one that names no tool or a removed tool. |
-| `tools.listMine` | The caller's active tools, with the same availability. |
+| `tools.listMine` | The caller's active tools, with their photo address and the same availability. |
 | `loans.listMine` | The caller's requests: tool name, lender's first name, dates, status, overdue, and recent automation activity. |
 | `loans.listIncoming` | Requests for the caller's tools: tool name, borrower's first name, dates, status, overdue, recent automation activity, and, for a pending request, whether its tool is overdue (so it can't be approved yet). |
 | `admin.listLoans` | Approved (current, overdue included) or returned requests, one kind per call, with both first names. |
@@ -166,7 +166,7 @@ The JSON in `n8n/workflows` is the source of truth. Each node and credential has
 | Table | Holds |
 |---|---|
 | `users` (as built) | `clerkUserId`, `email` (lowercase), `firstName` (optional), `role` (`user` or `admin`), `trustedLender`. Indexed by Clerk user ID and by email. |
-| `tools` (as built) | `ownerId`, `name`, `category`, `condition`, `description`, and `removedAt` once removed. Indexed by owner, and by removal and category. A search index on `name`, filtered by removal and category, serves the search on All tools: Convex matches whole words, and the last word as a prefix, so "dri" finds "Cordless drill" as it is typed. |
+| `tools` (as built) | `ownerId`, `name`, `category`, `condition`, `description`, `photoId` (a file in Convex's storage) when it has a photo, and `removedAt` once removed. Indexed by owner, by removal and category, and by photo, to check that a photo belongs to one listing. A search index on `name`, filtered by removal and category, serves the search on All tools: Convex matches whole words, and the last word as a prefix, so "dri" finds "Cordless drill" as it is typed. |
 | `loans` (as built) | `toolId`, `borrowerId`, `lenderId`, `startDate` and `endDate` (`YYYY-MM-DD`, both included), `status`, `statusChangedAt`. Indexed by tool and status, by borrower and status, by lender and status, and by status. |
 | `outbox` (as built) | `loanId`, event `type`, `payload`, `status` (`pending`, `delivered`, `failed`), `attempts`, `nextAttemptAt`, `lastError`, `deliveryJobId` (the latest attempt's scheduled job), and `clearedAt` once the recipient's email and first name are cleared, 30 days on ([RULE-021](rules.md#rule-021)). The row's ID is the event ID. Indexed by loan, by status, and by `clearedAt` then status, so the daily clearing reads only rows not cleared yet. |
 | `automationEvents` (as built) | `key` (the idempotency key), `kind` (`notification`, `reminder`, `failure`), `loanId` for notifications and reminders, `detail` for failures. Indexed by key, loan and kind. |

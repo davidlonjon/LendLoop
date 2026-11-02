@@ -49,7 +49,7 @@ describe("RULE-004: users act only on their own listings", () => {
 });
 
 describe("RULE-005: the public tool list shows only name and category", () => {
-  test("free tools only, with exactly two fields each", async () => {
+  test("free tools only, with their name, category and photo only", async () => {
     const { t, alice, insertLoan } = await neighborhood();
     const ladder = await alice.mutation(api.tools.create, {
       ...drillFields,
@@ -75,14 +75,14 @@ describe("RULE-005: the public tool list shows only name and category", () => {
 
     // Called signed out. toEqual fails on any extra field, such as an ID.
     expect(await pageOf(t.query(api.tools.listPublic, { ...allItems }))).toEqual([
-      { name: "Drill", category: "Power tools" },
+      { name: "Drill", category: "Power tools", photoUrl: null },
     ]);
   });
 
   test("signed-out visitors can call it", async () => {
     const { t } = await neighborhood();
     expect(await pageOf(t.query(api.tools.listPublic, { ...allItems }))).toEqual([
-      { name: "Drill", category: "Power tools" },
+      { name: "Drill", category: "Power tools", photoUrl: null },
     ]);
   });
 

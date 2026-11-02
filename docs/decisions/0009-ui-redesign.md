@@ -11,7 +11,7 @@ The first pages were plain: Tailwind's default colours and the system font, no i
 - the components: shadcn/ui;
 - the layout: a sidebar on wide screens and a tab bar on phones;
 - the extras: dark mode, a date-range picker, a new landing page, and tool photos;
-- photos shown to signed-out visitors too, which changes [RULE-005](../rules.md#rule-005);
+- photos shown to signed-out visitors too, which changes [RULE-005](../rules.md#rule-005). The brief asks for the public list to show "name and category only, no owner details". The owner was told so on 2026-11-02, after first choosing public photos without it being pointed out, and kept public photos: a deliberate departure from the brief;
 - a page per tool, rather than a dialog over All tools.
 
 The brief asks for a "nice, minimal layout", and the owner must be able to explain every part.
@@ -34,7 +34,8 @@ New dependencies, each pinned to a release at least a week old: `radix-ui` (the 
 - The theme is kept in the browser's storage only, and the dark class is set before the first paint, so no flash.
 - Clerk's sign-in screens read the same colour tokens, so they follow the theme.
 - The sidebar, the tab bar and the pages all read who is signed in from Convex in the browser, so the frame and the page can't disagree, the risk noted in [current state](../current-state.md) for the old header.
-- Photos for everyone change RULE-005, and uploading them adds a rule to [RULE-006](../rules.md#rule-006); both are written with their tests before the code.
+- Photos for everyone change RULE-005, a departure from the brief recorded in SPEC and the README too, and uploading them adds a rule to [RULE-006](../rules.md#rule-006); both were written with their tests before the code.
+- Photos are uploaded by the browser straight to Convex's storage and checked when the listing is saved: a JPEG, PNG or WebP of 5 MB at most, belonging to no other listing. They are shown as they were uploaded, without resizing.
 
 ## Supersession
 

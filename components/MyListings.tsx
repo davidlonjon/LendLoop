@@ -50,7 +50,7 @@ export function MyListings() {
         description="Neighbors see its name, category, condition and description, and your first name."
         submitLabel="List it"
         savedMessage="Listed. Your neighbors can see it now."
-        onSubmit={create}
+        onSubmit={({ photoId, ...fields }) => create({ ...fields, photoId: photoId ?? undefined })}
       />
       {status === "LoadingFirstPage" ? (
         <Skeleton count={2} layout="grid gap-4" itemHeight="h-[148px]" />
@@ -80,6 +80,7 @@ function ListingCard({ listing }: { listing: Listing }) {
     <article className="flex flex-col gap-4 rounded-2xl border bg-card p-4 sm:flex-row sm:items-center">
       <ToolPhoto
         category={listing.category}
+        src={listing.photoUrl}
         className="aspect-[4/3] w-full shrink-0 rounded-xl sm:size-28 sm:aspect-square"
         iconClassName="size-9"
       />
@@ -124,6 +125,7 @@ function ListingCard({ listing }: { listing: Listing }) {
           condition: listing.condition,
           description: listing.description,
         }}
+        initialPhotoUrl={listing.photoUrl}
         submitLabel="Save changes"
         savedMessage="Changes saved"
         onSubmit={(fields) => update({ toolId: listing._id, ...fields })}

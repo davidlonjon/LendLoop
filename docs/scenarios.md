@@ -42,15 +42,15 @@ Then: Convex refuses, because Carol doesn't own the listing, even if she calls t
 
 Given: Alice's drill is free today, her ladder is lent out from 2026-11-08 to 2026-11-12, and her saw was due back on 2026-11-09 but is not marked returned.
 When: a signed-out visitor opens the home page.
-Then: the list shows `{ name: "Drill", category: "Power tools" }`, and no ladder or saw. The data received by the browser contains no owner, description, condition or ID.
+Then: the list shows `{ name: "Drill", category: "Power tools", photoUrl: null }`, and no ladder or saw; once Alice adds a photo to the drill, `photoUrl` is its address. The data received by the browser contains no owner, description, condition or ID.
 
 <a id="scenario-rule-006"></a>
 
 ## Example for RULE-006
 
 Given: Alice is signed in.
-When: she submits a listing with category "Weapons" or a 1,000-character description by calling Convex directly.
-Then: Convex rejects it, and nothing is saved.
+When: she submits a listing with category "Weapons" or a 1,000-character description by calling Convex directly, or with a text file or a 6 MB image as its photo, or with the photo of Bob's listing.
+Then: Convex rejects it, and nothing is saved. A PNG of 1 MB is accepted, and when she replaces it later, the old file is deleted.
 
 <a id="scenario-rule-007"></a>
 

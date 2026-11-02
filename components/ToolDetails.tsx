@@ -59,6 +59,8 @@ export function ToolDetails({ toolId }: { toolId: string }) {
           <div className="relative overflow-hidden rounded-3xl">
             <ToolPhoto
               category={tool.category}
+              src={tool.photoUrl}
+              alt={`Photo of the ${tool.name}`}
               className="aspect-[16/10] w-full"
               iconClassName="size-20"
             />

@@ -6,6 +6,7 @@ import { recordAudit } from "./lib/audit";
 import { requireUser } from "./lib/auth";
 import { isLentOut, isOverdue, todayUtc } from "./lib/dates";
 import { approvedLoans, notify, setStatus } from "./lib/loans";
+import { checkPhoto, deletePhoto, photoUrl } from "./lib/photos";
 import { views } from "./lib/views";
 import {
   type Category,
@@ -95,11 +96,24 @@ async function availability(ctx: QueryCtx, toolId: Id<"tools">, today: string) {
   };
 }
 
+/**
+ * An address the browser can upload one photo to, for an hour (RULE-006).
+ * The upload goes straight to Convex's storage; the listing then attaches it.
+ */
+export const generateUploadUrl = mutation({
+  args: {},
+  returns: v.string(),
+  handler: async (ctx) => {
+    await requireUser(ctx);
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
 /** A new listing, within the limit per user (RULE-006, RULE-020). */
 export const create = mutation({
-  args: listingFields,
+  args: { ...listingFields, photoId: v.optional(v.id("_storage")) },
   returns: v.id("tools"),
-  handler: async (ctx, fields) => {
+  handler: async (ctx, { photoId, ...fields }) => {
     const me = await requireUser(ctx);
     const active = await ctx.db
       .query("tools")
@@ -110,21 +124,41 @@ export const create = mutation({
         `You have ${MAX_ACTIVE_LISTINGS} listings, the most allowed. Remove a listing to add another.`,
       );
     }
-    return await ctx.db.insert("tools", { ownerId: me._id, ...checkListing(fields) });
+    if (photoId !== undefined) {
+      await checkPhoto(ctx, photoId);
+    }
+    return await ctx.db.insert("tools", { ownerId: me._id, ...checkListing(fields), photoId });
   },
 });
 
-/** Only the owner edits a listing; admins can't (RULE-003, RULE-004). */
+/**
+ * Only the owner edits a listing; admins can't (RULE-003, RULE-004). Without
+ * photoId the photo stays; null removes it; a new one replaces it. A photo
+ * that goes is deleted (RULE-006).
+ */
 export const update = mutation({
-  args: { toolId: v.id("tools"), ...listingFields },
+  args: {
+    toolId: v.id("tools"),
+    ...listingFields,
+    photoId: v.optional(v.union(v.id("_storage"), v.null())),
+  },
   returns: v.null(),
-  handler: async (ctx, { toolId, ...fields }) => {
+  handler: async (ctx, { toolId, photoId, ...fields }) => {
     const me = await requireUser(ctx);
     const tool = await getActiveTool(ctx, toolId);
     if (tool.ownerId !== me._id) {
       throw new ConvexError("You can only edit your own listings.");
     }
-    await ctx.db.patch("tools", toolId, checkListing(fields));
+    if (photoId) {
+      await checkPhoto(ctx, photoId, toolId);
+    }
+    if (photoId !== undefined && photoId !== tool.photoId) {
+      await deletePhoto(ctx, tool.photoId);
+    }
+    await ctx.db.patch("tools", toolId, {
+      ...checkListing(fields),
+      ...(photoId !== undefined && { photoId: photoId ?? undefined }),
+    });
     return null;
   },
 });
@@ -145,7 +179,9 @@ export const remove = mutation({
     if (tool.ownerId !== me._id && me.role !== "admin") {
       throw new ConvexError("You can only remove your own listings.");
     }
-    await ctx.db.patch("tools", toolId, { removedAt: Date.now() });
+    // The row stays for its history; its photo goes (RULE-006, RULE-007).
+    await ctx.db.patch("tools", toolId, { removedAt: Date.now(), photoId: undefined });
+    await deletePhoto(ctx, tool.photoId);
     if (tool.ownerId !== me._id) {
       await recordAudit(ctx, {
         actorId: me._id,
@@ -188,11 +224,15 @@ export const listPublic = query({
   handler: async (ctx, { paginationOpts }) => {
     const today = todayUtc();
     const result = await activeTools(ctx).paginate(paginationOpts);
-    const page: { name: string; category: Category }[] = [];
+    const page: { name: string; category: Category; photoUrl: string | null }[] = [];
     for (const tool of result.page) {
       const { availableToday } = await availability(ctx, tool._id, today);
       if (availableToday) {
-        page.push({ name: tool.name, category: tool.category });
+        page.push({
+          name: tool.name,
+          category: tool.category,
+          photoUrl: await photoUrl(ctx, tool),
+        });
       }
     }
     return { ...result, page };
@@ -252,6 +292,7 @@ async function describeTool(ctx: QueryCtx, tool: Doc<"tools">, me: Id<"users">, 
     category: tool.category,
     condition: tool.condition,
     description: tool.description,
+    photoUrl: await photoUrl(ctx, tool),
     isMine: tool.ownerId === me,
     ownerFirstName: owner?.firstName ?? null,
     ownerTrustedLender: owner?.trustedLender ?? false,
@@ -279,6 +320,7 @@ export const listMine = query({
           category: tool.category,
           condition: tool.condition,
           description: tool.description,
+          photoUrl: await photoUrl(ctx, tool),
           ...(await availability(ctx, tool._id, today)),
         })),
       ),

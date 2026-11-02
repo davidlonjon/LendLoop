@@ -9,6 +9,7 @@ import type {
   requestGroupValidator,
 } from "./model";
 import { scheduleDelivery } from "./outbox";
+import { photoUrl } from "./photos";
 
 type LoanStatus = Infer<typeof loanStatusValidator>;
 type NotificationType = Infer<typeof notificationTypeValidator>;
@@ -162,6 +163,7 @@ export async function describeLoan(ctx: QueryCtx, loan: Doc<"loans">, today: str
     toolId: loan.toolId,
     toolName: tool?.name ?? "Unknown tool",
     toolCategory: tool?.category ?? "Other",
+    toolPhotoUrl: await photoUrl(ctx, tool),
     startDate: loan.startDate,
     endDate: loan.endDate,
     status: loan.status,

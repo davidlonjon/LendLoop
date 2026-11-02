@@ -15,13 +15,13 @@ Routes from each rule ID to its exact wording in [rules](rules.md), its example 
 
 | ID | Status | Rule | Scenario | Tests |
 |---|---|---|---|---|
-| RULE-005 | active | [The public tool list shows only name and category](rules.md#rule-005) | [Example](scenarios.md#scenario-rule-005) | [tools](../convex/tools.test.ts) |
+| RULE-005 | active | [The public tool list shows only name, category and photo](rules.md#rule-005) | [Example](scenarios.md#scenario-rule-005) | [tools](../convex/tools.test.ts), [photos](../convex/photos.test.ts) |
 
 ## Listings
 
 | ID | Status | Rule | Scenario | Tests |
 |---|---|---|---|---|
-| RULE-006 | active | [Listing fields are checked in Convex](rules.md#rule-006) | [Example](scenarios.md#scenario-rule-006) | [tools](../convex/tools.test.ts) |
+| RULE-006 | active | [Listing fields are checked in Convex](rules.md#rule-006) | [Example](scenarios.md#scenario-rule-006) | [tools](../convex/tools.test.ts), [photos](../convex/photos.test.ts) |
 | RULE-007 | active | [Removing a listing hides it and keeps its history](rules.md#rule-007) | [Example](scenarios.md#scenario-rule-007) | [tools](../convex/tools.test.ts) |
 
 ## Requests and loans

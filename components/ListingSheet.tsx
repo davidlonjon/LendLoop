@@ -21,6 +21,7 @@ export function ListingSheet({
   title,
   description,
   initial,
+  initialPhotoUrl,
   submitLabel,
   savedMessage,
   onSubmit,
@@ -30,6 +31,7 @@ export function ListingSheet({
   title: string;
   description: string;
   initial?: ToolFields;
+  initialPhotoUrl?: string | null;
   submitLabel: string;
   savedMessage: string;
   onSubmit: (fields: ToolFields) => Promise<unknown>;
@@ -45,6 +47,7 @@ export function ListingSheet({
           {open && (
             <ToolForm
               initial={initial}
+              initialPhotoUrl={initialPhotoUrl}
               submitLabel={submitLabel}
               onSubmit={onSubmit}
               onCancel={() => onOpenChange(false)}

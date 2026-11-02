@@ -66,3 +66,7 @@ export const auditActionValidator = v.union(
   v.literal("made_user"),
   v.literal("delivery_retried"),
 );
+
+// A listing's photo (RULE-006): checked in Convex, and by the form first.
+export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;

@@ -31,7 +31,11 @@ export function PublicToolList() {
         {tools.map((tool, index) => (
           // The public list carries no IDs, so the position is the key.
           <li key={index} className="overflow-hidden rounded-2xl border bg-card">
-            <ToolPhoto category={tool.category} className="aspect-[16/10] w-full" />
+            <ToolPhoto
+              category={tool.category}
+              src={tool.photoUrl}
+              className="aspect-[16/10] w-full"
+            />
             <div className="flex flex-col gap-0.5 p-4">
               <span className="text-[17px] font-bold">{tool.name}</span>
               <span className="text-sm text-muted-foreground">{tool.category}</span>

@@ -20,12 +20,12 @@ Requirements from the brief:
 Public page
 
 - [x] Name LendLoop and a short tagline
-- [x] Read-only list of available tools from Convex, name and category only, no owner details ([RULE-005](docs/rules.md#rule-005))
+- [x] Read-only list of available tools from Convex, name and category only, no owner details ([RULE-005](docs/rules.md#rule-005)). Since 2026-11-02, each tool's photo too, by the owner's choice, knowing it goes beyond the brief ([decision 0009](docs/decisions/0009-ui-redesign.md))
 - [x] "Sign in to lend or borrow" button wired to Clerk
 
 Signed-in users
 
-- [x] List a tool: name, category, condition, short description ([RULE-006](docs/rules.md#rule-006))
+- [x] List a tool: name, category, condition, short description, and since 2026-11-02 an optional photo ([RULE-006](docs/rules.md#rule-006))
 - [x] Edit and delete their own listings ([RULE-004](docs/rules.md#rule-004), [RULE-007](docs/rules.md#rule-007))
 - [x] Request to borrow a tool for a date range ([RULE-009](docs/rules.md#rule-009))
 - [x] Approve or decline requests on their own tools ([RULE-010](docs/rules.md#rule-010))
