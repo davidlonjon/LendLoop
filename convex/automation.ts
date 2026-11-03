@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
 import { isCalendarDate, todayUtc } from "./lib/dates";
 import { allOverdueLoans } from "./lib/loans";
+import { automationKindValidator } from "./lib/model";
 
 // What the HTTP endpoints for n8n read and write (convex/http.ts). Internal,
 // so only those endpoints, after checking the signature, can call them.
@@ -91,7 +92,7 @@ export const checkReminders = internalMutation({
 export const recordEvent = internalMutation({
   args: {
     key: v.string(),
-    kind: v.union(v.literal("notification"), v.literal("reminder"), v.literal("failure")),
+    kind: automationKindValidator,
     loanId: v.optional(v.string()),
     detail: v.optional(v.string()),
   },

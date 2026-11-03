@@ -1,18 +1,17 @@
 import { paginationOptsValidator } from "convex/server";
-import { ConvexError, v } from "convex/values";
+import { ConvexError, type ObjectType, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { recordAudit } from "./lib/audit";
 import { requireUser } from "./lib/auth";
 import { isLentOut, isOverdue, todayUtc } from "./lib/dates";
-import { approvedLoans, notify, setStatus } from "./lib/loans";
+import { setStatus, toolLoans } from "./lib/loans";
 import { claimPhoto, deletePhoto, photoUrl } from "./lib/photos";
 import { views } from "./lib/views";
 import {
   boundedPage,
   type Category,
   categoryValidator,
-  type Condition,
   conditionValidator,
   DESCRIPTION_MAX_LENGTH,
   HIDDEN_CHARACTERS,
@@ -28,12 +27,7 @@ const listingFields = {
 };
 
 /** RULE-006. The validators above already limit the category and condition. */
-function checkListing(fields: {
-  name: string;
-  category: Category;
-  condition: Condition;
-  description: string;
-}) {
+function checkListing(fields: ObjectType<typeof listingFields>) {
   const name = fields.name.trim();
   const description = fields.description.trim();
   if (name.length === 0) {
@@ -57,7 +51,7 @@ function checkListing(fields: {
       "Use letters, numbers, punctuation and line breaks only in the description.",
     );
   }
-  return { name, category: fields.category, condition: fields.condition, description };
+  return { ...fields, name, description };
 }
 
 async function getActiveTool(ctx: QueryCtx, toolId: Id<"tools">): Promise<Doc<"tools">> {
@@ -95,7 +89,7 @@ function activeTools(ctx: QueryCtx, category?: Category, search = "") {
  * so its past dates are left out of the booked ranges.
  */
 async function availability(ctx: QueryCtx, toolId: Id<"tools">, today: string) {
-  const loans = await approvedLoans(ctx, toolId);
+  const loans = await toolLoans(ctx, toolId, "approved");
   const booked = loans
     .filter((loan) => loan.endDate >= today)
     .map(({ startDate, endDate }) => ({ startDate, endDate }))
@@ -190,20 +184,11 @@ export const remove = mutation({
     }
 
     const today = todayUtc();
-    const open = [];
-    for (const status of ["approved", "pending"] as const) {
-      open.push(
-        ...(await ctx.db
-          .query("loans")
-          .withIndex("by_tool_and_status", (q) => q.eq("toolId", toolId).eq("status", status))
-          .collect()),
-      );
-    }
-    for (const loan of open) {
-      if (loan.status === "pending" || loan.startDate > today) {
-        await setStatus(ctx, loan, "cancelled");
-        await notify(ctx, loan._id, "request_cancelled_listing_removed");
-      }
+    const notStarted = (await toolLoans(ctx, toolId, "approved")).filter(
+      (loan) => loan.startDate > today,
+    );
+    for (const loan of [...notStarted, ...(await toolLoans(ctx, toolId, "pending"))]) {
+      await setStatus(ctx, loan, "cancelled", "request_cancelled_listing_removed");
     }
     return null;
   },

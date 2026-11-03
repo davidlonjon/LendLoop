@@ -1,8 +1,8 @@
 import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation } from "./_generated/server";
-import { todayUtc } from "./lib/dates";
-import type { Category, Condition } from "./lib/model";
+import { addDays, todayUtc } from "./lib/dates";
+import type { Category, Condition, LoanStatus } from "./lib/model";
 
 /**
  * Demo data for reviewers: four neighbors, their tools, and requests in every
@@ -41,8 +41,7 @@ export const run = internalMutation({
     }
 
     const today = todayUtc();
-    const day = (offset: number) =>
-      new Date(Date.parse(`${today}T00:00:00Z`) + offset * 86_400_000).toISOString().slice(0, 10);
+    const day = (offset: number) => addDays(today, offset);
     const now = Date.now();
 
     const neighbor = async (key: string, firstName: string, trustedLender = false) =>
@@ -122,7 +121,7 @@ export const run = internalMutation({
       borrowerId: Id<"users">,
       start: number,
       end: number,
-      status: "pending" | "approved" | "declined" | "cancelled" | "returned",
+      status: LoanStatus,
     ) =>
       await ctx.db.insert("loans", {
         toolId,

@@ -2,6 +2,7 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import {
   auditActionValidator,
+  automationKindValidator,
   categoryValidator,
   conditionValidator,
   loanStatusValidator,
@@ -109,7 +110,7 @@ export default defineSchema({
   // run. The key makes each write-back idempotent (RULE-017, decision 0006).
   automationEvents: defineTable({
     key: v.string(),
-    kind: v.union(v.literal("notification"), v.literal("reminder"), v.literal("failure")),
+    kind: automationKindValidator,
     loanId: v.optional(v.id("loans")),
     // For failures: the workflow, the node and the error message.
     detail: v.optional(v.string()),

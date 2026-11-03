@@ -1,6 +1,6 @@
 import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type QueryCtx } from "./_generated/server";
 import { recordAudit } from "./lib/audit";
 import { requireAdmin } from "./lib/auth";
 import { todayUtc } from "./lib/dates";
@@ -12,7 +12,7 @@ import {
   allOverdueLoans,
   recipientId,
 } from "./lib/loans";
-import { boundedPage } from "./lib/model";
+import { boundedPage, MAX_COUNTED } from "./lib/model";
 import { MAX_ATTEMPTS, scheduleDelivery } from "./lib/outbox";
 import { views } from "./lib/views";
 
@@ -115,8 +115,16 @@ export const listAuditLog = query({
   },
 });
 
-// Failures counted for the summary, at most, of each kind; it shows "99+" above.
-const MAX_COUNTED = 100;
+const failedDeliveries = (ctx: QueryCtx) =>
+  ctx.db.query("outbox").withIndex("by_status", (q) => q.eq("status", "failed"));
+
+/** Deliveries being retried: pending after at least one failed attempt (RULE-018). */
+const retryingDeliveries = (ctx: QueryCtx) =>
+  ctx.db
+    .query("outbox")
+    .withIndex("by_status", (q) => q.eq("status", "pending"))
+    // eslint-disable-next-line @convex-dev/no-filter-in-query -- Pending rows are only the deliveries in flight, so the index keeps this scan short.
+    .filter((q) => q.gt(q.field("attempts"), 0));
 
 /**
  * Counts for the top of the Admin page: overdue loans (RULE-013), failed
@@ -129,23 +137,15 @@ export const summary = query({
     await requireAdmin(ctx);
     const today = todayUtc();
     const overdue = await allOverdueLoans(ctx, today);
-    const failedDeliveries = await ctx.db
-      .query("outbox")
-      .withIndex("by_status", (q) => q.eq("status", "failed"))
-      .take(MAX_COUNTED);
+    const failed = await failedDeliveries(ctx).take(MAX_COUNTED);
     const failedRuns = await ctx.db
       .query("automationEvents")
       .withIndex("by_kind", (q) => q.eq("kind", "failure"))
       .take(MAX_COUNTED);
-    const retrying = await ctx.db
-      .query("outbox")
-      .withIndex("by_status", (q) => q.eq("status", "pending"))
-      // eslint-disable-next-line @convex-dev/no-filter-in-query -- Pending rows are only the deliveries in flight, so the index keeps this scan short.
-      .filter((q) => q.gt(q.field("attempts"), 0))
-      .take(MAX_COUNTED);
+    const retrying = await retryingDeliveries(ctx).take(MAX_COUNTED);
     return {
       overdueLoans: overdue.length,
-      failedAutomations: Math.min(failedDeliveries.length + failedRuns.length, MAX_COUNTED),
+      failedAutomations: Math.min(failed.length + failedRuns.length, MAX_COUNTED),
       retryingDeliveries: retrying.length,
     };
   },
@@ -233,20 +233,10 @@ export const listFailedAutomations = query({
   handler: async (ctx) => {
     await requireAdmin(ctx);
     const deliveries = [
-      ...(await ctx.db
-        .query("outbox")
-        .withIndex("by_status", (q) => q.eq("status", "failed"))
-        .order("desc")
-        .take(50)),
-      ...(await ctx.db
-        .query("outbox")
-        .withIndex("by_status", (q) => q.eq("status", "pending"))
-        .order("desc")
-        // eslint-disable-next-line @convex-dev/no-filter-in-query -- Pending rows are only the deliveries in flight, so the index keeps this scan short.
-        .filter((q) => q.gt(q.field("attempts"), 0))
-        .take(50)),
+      ...(await failedDeliveries(ctx).order("desc").take(50)),
+      ...(await retryingDeliveries(ctx).order("desc").take(50)),
     ];
-    const failedDeliveries = await Promise.all(
+    const deliveryItems = await Promise.all(
       deliveries.map(async (row) => {
         const loan = await ctx.db.get("loans", row.loanId);
         return {
@@ -279,6 +269,6 @@ export const listFailedAutomations = query({
       attempts: null,
       nextAttemptAt: null,
     }));
-    return [...failedDeliveries, ...failedRuns].sort((a, b) => b.at - a.at).slice(0, 50);
+    return [...deliveryItems, ...failedRuns].sort((a, b) => b.at - a.at).slice(0, 50);
   },
 });

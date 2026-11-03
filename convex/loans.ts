@@ -3,19 +3,19 @@ import { paginationOptsValidator } from "convex/server";
 import { mutation, query } from "./_generated/server";
 import { requireUser } from "./lib/auth";
 import { isOverdue, rangesOverlap, requestDatesProblem, todayUtc } from "./lib/dates";
-import { boundedPage, MAX_PENDING_REQUESTS, requestGroupValidator } from "./lib/model";
+import { boundedPage, MAX_COUNTED, MAX_PENDING_REQUESTS, requestGroupValidator } from "./lib/model";
 import { views } from "./lib/views";
 import {
   describeLoan,
   firstNameOf,
-  clashWithApprovedLoans,
   getLoan,
   groupStatus,
   hasOverdueLoan,
   inGroup,
-  NOT_RETURNED,
   notify,
+  refuseClash,
   setStatus,
+  toolLoans,
 } from "./lib/loans";
 
 /**
@@ -49,13 +49,12 @@ export const request = mutation({
         `You have ${MAX_PENDING_REQUESTS} pending requests, the most allowed. Cancel a request or wait for answers.`,
       );
     }
-    const clash = await clashWithApprovedLoans(ctx, toolId, { startDate, endDate });
-    if (clash === "overdue") {
-      throw new ConvexError(NOT_RETURNED);
-    }
-    if (clash === "overlap") {
-      throw new ConvexError("Those dates overlap an approved loan of this tool.");
-    }
+    await refuseClash(
+      ctx,
+      toolId,
+      { startDate, endDate },
+      "Those dates overlap an approved loan of this tool.",
+    );
     const loanId = await ctx.db.insert("loans", {
       toolId,
       borrowerId: me._id,
@@ -85,33 +84,26 @@ export const approve = mutation({
     if (loan.lenderId !== me._id) {
       throw new ConvexError("Only the lender can approve this request.");
     }
-    if (loan.status === "pending" && loan.startDate < todayUtc()) {
-      throw new ConvexError(
-        "This request's start date has passed. The borrower can send a new one.",
-      );
-    }
     if (loan.status === "pending") {
+      if (loan.startDate < todayUtc()) {
+        throw new ConvexError(
+          "This request's start date has passed. The borrower can send a new one.",
+        );
+      }
       // A pending request for an overdue tool stays pending: the lender can
       // decline it, or approve it once the tool is marked returned.
-      const clash = await clashWithApprovedLoans(ctx, loan.toolId, loan);
-      if (clash === "overdue") {
-        throw new ConvexError(NOT_RETURNED);
-      }
-      if (clash === "overlap") {
-        throw new ConvexError("These dates now overlap an approved loan of this tool.");
-      }
+      await refuseClash(
+        ctx,
+        loan.toolId,
+        loan,
+        "These dates now overlap an approved loan of this tool.",
+      );
     }
-    await setStatus(ctx, loan, "approved");
-    await notify(ctx, loan._id, "request_approved");
+    await setStatus(ctx, loan, "approved", "request_approved");
 
-    const pending = await ctx.db
-      .query("loans")
-      .withIndex("by_tool_and_status", (q) => q.eq("toolId", loan.toolId).eq("status", "pending"))
-      .collect();
-    for (const other of pending) {
+    for (const other of await toolLoans(ctx, loan.toolId, "pending")) {
       if (rangesOverlap(other, loan)) {
-        await setStatus(ctx, other, "declined");
-        await notify(ctx, other._id, "request_declined_overlap");
+        await setStatus(ctx, other, "declined", "request_declined_overlap");
       }
     }
     return null;
@@ -128,8 +120,7 @@ export const decline = mutation({
     if (loan.lenderId !== me._id) {
       throw new ConvexError("Only the lender can decline this request.");
     }
-    await setStatus(ctx, loan, "declined");
-    await notify(ctx, loan._id, "request_declined");
+    await setStatus(ctx, loan, "declined", "request_declined");
     return null;
   },
 });
@@ -147,8 +138,7 @@ export const cancel = mutation({
     if (loan.status === "approved" && loan.startDate <= todayUtc()) {
       throw new ConvexError("This loan has started, so it can't be cancelled.");
     }
-    await setStatus(ctx, loan, "cancelled");
-    await notify(ctx, loan._id, "request_cancelled_by_borrower");
+    await setStatus(ctx, loan, "cancelled", "request_cancelled_by_borrower");
     return null;
   },
 });
@@ -166,8 +156,7 @@ export const markReturned = mutation({
     if (loan.status === "approved" && loan.startDate > todayUtc()) {
       throw new ConvexError("This loan hasn't started yet.");
     }
-    await setStatus(ctx, loan, "returned");
-    await notify(ctx, loan._id, "loan_returned");
+    await setStatus(ctx, loan, "returned", "loan_returned");
     return null;
   },
 });
@@ -234,9 +223,6 @@ export const listIncoming = query({
     };
   },
 });
-
-// Pending requests counted for the navigation, at most; it shows "99+" above.
-const MAX_COUNTED = 100;
 
 /**
  * For the navigation, numbers only: how many requests for the caller's tools

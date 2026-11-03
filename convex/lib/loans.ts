@@ -3,15 +3,10 @@ import { ConvexError, type Infer } from "convex/values";
 import type { DataModel, Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { isOverdue, rangesOverlap, todayUtc } from "./dates";
-import type {
-  loanStatusValidator,
-  notificationTypeValidator,
-  requestGroupValidator,
-} from "./model";
+import type { LoanStatus, notificationTypeValidator, requestGroupValidator } from "./model";
 import { scheduleDelivery } from "./outbox";
 import { photoUrl } from "./photos";
 
-type LoanStatus = Infer<typeof loanStatusValidator>;
 type NotificationType = Infer<typeof notificationTypeValidator>;
 type RequestGroup = Infer<typeof requestGroupValidator>;
 type LoanQuery = Query<NamedTableInfo<DataModel, "loans">>;
@@ -58,12 +53,21 @@ const NEXT_STATUSES: Record<LoanStatus, LoanStatus[]> = {
   returned: [],
 };
 
-/** Changes a request's status, refusing any change RULE-008 doesn't allow. */
-export async function setStatus(ctx: MutationCtx, loan: Doc<"loans">, status: LoanStatus) {
+/**
+ * Changes a request's status, refusing any change RULE-008 doesn't allow, and
+ * notifies the party who didn't cause it (RULE-014).
+ */
+export async function setStatus(
+  ctx: MutationCtx,
+  loan: Doc<"loans">,
+  status: LoanStatus,
+  notification: NotificationType,
+) {
   if (!NEXT_STATUSES[loan.status].includes(status)) {
     throw new ConvexError(`This request is ${loan.status}, so it can't become ${status}.`);
   }
   await ctx.db.patch("loans", loan._id, { status, statusChangedAt: Date.now() });
+  await notify(ctx, loan._id, notification);
 }
 
 export async function getLoan(ctx: QueryCtx, loanId: Id<"loans">): Promise<Doc<"loans">> {
@@ -85,35 +89,36 @@ export async function allOverdueLoans(ctx: QueryCtx, today: string) {
     .collect();
 }
 
-export async function approvedLoans(ctx: QueryCtx, toolId: Id<"tools">) {
+export async function toolLoans(ctx: QueryCtx, toolId: Id<"tools">, status: LoanStatus) {
   return await ctx.db
     .query("loans")
-    .withIndex("by_tool_and_status", (q) => q.eq("toolId", toolId).eq("status", "approved"))
+    .withIndex("by_tool_and_status", (q) => q.eq("toolId", toolId).eq("status", status))
     .collect();
 }
 
 /**
- * Why these dates can't be booked, if they can't (RULE-009, RULE-010): an
- * approved loan of the tool overlaps them, or one is overdue. An overdue loan
- * has no end until the lender marks it returned, as for the public list
- * (RULE-005), so it clashes with any dates from today on.
+ * Refuses dates that can't be booked (RULE-009, RULE-010): the tool has an
+ * overdue loan, which has no end until the lender marks it returned, as for
+ * the public list (RULE-005), or an approved loan overlaps them.
  */
-export async function clashWithApprovedLoans(
+export async function refuseClash(
   ctx: QueryCtx,
   toolId: Id<"tools">,
   dates: { startDate: string; endDate: string },
-): Promise<"overdue" | "overlap" | null> {
-  if (await hasOverdueLoan(ctx, toolId, todayUtc())) {
-    return "overdue";
+  overlapMessage: string,
+) {
+  const loans = await toolLoans(ctx, toolId, "approved");
+  const today = todayUtc();
+  if (loans.some((loan) => isOverdue(loan, today))) {
+    throw new ConvexError("This tool hasn't been returned from its last loan yet.");
   }
-  const loans = await approvedLoans(ctx, toolId);
-  return loans.some((loan) => rangesOverlap(loan, dates)) ? "overlap" : null;
+  if (loans.some((loan) => rangesOverlap(loan, dates))) {
+    throw new ConvexError(overlapMessage);
+  }
 }
 
-export const NOT_RETURNED = "This tool hasn't been returned from its last loan yet.";
-
 export async function hasOverdueLoan(ctx: QueryCtx, toolId: Id<"tools">, today: string) {
-  return (await approvedLoans(ctx, toolId)).some((loan) => isOverdue(loan, today));
+  return (await toolLoans(ctx, toolId, "approved")).some((loan) => isOverdue(loan, today));
 }
 
 // RULE-014: each event notifies the party who did not cause it.
@@ -135,8 +140,9 @@ export function recipientId(loan: Doc<"loans">, type: NotificationType): Id<"use
 /**
  * Records a notification in the outbox, in the caller's transaction, so it
  * exists only if the change is saved, and schedules its delivery to n8n
- * (decision 0005). Call it after the status change, so the payload carries
- * the new status. The payload holds only what the recipient needs (RULE-015).
+ * (decision 0005). setStatus calls it after the change, so the payload
+ * carries the new status, and request after creating the request. The payload
+ * holds only what the recipient needs (RULE-015).
  */
 export async function notify(ctx: MutationCtx, loanId: Id<"loans">, type: NotificationType) {
   const loan = await getLoan(ctx, loanId);

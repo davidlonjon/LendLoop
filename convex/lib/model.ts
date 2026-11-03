@@ -1,5 +1,5 @@
 import type { PaginationOptions } from "convex/server";
-import { v } from "convex/values";
+import { type Infer, v } from "convex/values";
 
 // Listing fields (RULE-006). The UI imports these lists so its forms offer the
 // same choices that Convex accepts.
@@ -43,6 +43,9 @@ export const MAX_PENDING_REQUESTS = 10;
 // The app asks for 20.
 export const MAX_PAGE_SIZE = 50;
 
+// Items counted for a badge or the admin summary, at most; the page shows "99+" above.
+export const MAX_COUNTED = 100;
+
 /** The caller's pagination options, with the page size capped at MAX_PAGE_SIZE. */
 export function boundedPage(options: PaginationOptions): PaginationOptions {
   return { ...options, numItems: Math.max(1, Math.min(options.numItems, MAX_PAGE_SIZE)) };
@@ -62,6 +65,7 @@ export const loanStatusValidator = v.union(
   v.literal("cancelled"),
   v.literal("returned"),
 );
+export type LoanStatus = Infer<typeof loanStatusValidator>;
 
 // One notification per event, each to the party who did not cause it (RULE-014).
 export const notificationTypeValidator = v.union(
@@ -73,6 +77,10 @@ export const notificationTypeValidator = v.union(
   v.literal("request_cancelled_listing_removed"),
   v.literal("loan_returned"),
 );
+
+// What n8n reports back (RULE-017): a notification sent, a reminder sent, or a failed run.
+export const AUTOMATION_KINDS = ["notification", "reminder", "failure"] as const;
+export const automationKindValidator = v.union(...AUTOMATION_KINDS.map((k) => v.literal(k)));
 
 // What the audit log records (RULE-019): an admin's power used on someone
 // else, or an operator's role change.

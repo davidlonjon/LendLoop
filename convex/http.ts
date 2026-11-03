@@ -2,6 +2,7 @@ import { httpRouter, type FunctionArgs } from "convex/server";
 import { ConvexError } from "convex/values";
 import { internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
+import { AUTOMATION_KINDS } from "./lib/model";
 import { SIGNATURE_HEADER, TIMESTAMP_HEADER, verifySignature } from "./lib/signing";
 
 // The endpoints n8n calls, at Convex's HTTP actions address (port 3211
@@ -40,7 +41,7 @@ async function verifiedBody(request: Request): Promise<{ body: string } | Respon
 
 type AutomationEvent = FunctionArgs<typeof internal.automation.recordEvent>;
 const EVENT_FIELDS = new Set(["key", "kind", "loanId", "detail"]);
-const EVENT_KINDS = new Set(["notification", "reminder", "failure"]);
+const EVENT_KINDS = new Set<string>(AUTOMATION_KINDS);
 
 /**
  * Whether a write-back has the shape recordEvent's validator accepts. Checking
