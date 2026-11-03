@@ -32,7 +32,7 @@ Signed-in users
 - [x] Mark a loan as returned ([RULE-012](docs/rules.md#rule-012))
 - [x] All tools with availability status, filterable by category
 - [x] "My listings", "My requests" and "Incoming requests" views
-- [ ] Nice, minimal layout
+- [x] Nice, minimal layout
 
 Roles, enforced in Convex functions and not only in the UI
 

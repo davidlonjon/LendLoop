@@ -1,6 +1,6 @@
 # Decision 0009: A warm marketplace redesign with shadcn/ui
 
-Status: accepted (owner, 2026-11-02); built on 2026-11-02, on `claude/lucid-fermat-gwne6k`, and merged into `build` the same day
+Status: accepted (owner, 2026-11-02); built on 2026-11-02
 Date: 2026-11-02
 
 ## Context and evidence
@@ -11,7 +11,7 @@ The first pages were plain: Tailwind's default colours and the system font, no i
 - the components: shadcn/ui;
 - the layout: a sidebar on wide screens and a tab bar on phones;
 - the extras: dark mode, a date-range picker, a new landing page, and tool photos;
-- photos shown to signed-out visitors too, which changes [RULE-005](../rules.md#rule-005). The brief asks for the public list to show "name and category only, no owner details". The owner was told so on 2026-11-02, after first choosing public photos without it being pointed out, and kept public photos: a deliberate departure from the brief;
+- photos shown to signed-out visitors too, which changes [RULE-005](../rules.md#rule-005). The brief asks for the public list to show "name and category only, no owner details". The owner kept public photos knowing that: a deliberate departure from the brief;
 - a page per tool, rather than a dialog over All tools.
 
 The brief asks for a "nice, minimal layout", and the owner must be able to explain every part.

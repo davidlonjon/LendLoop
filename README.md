@@ -13,7 +13,7 @@ LendLoop is a neighborhood tool-lending board. Neighbors list tools they are wil
 
 Every rule is enforced in Convex, with a stable ID, an example and tests: see the [rule index](docs/behaviors.md).
 
-> **Status:** built, and checked end to end in a browser on 2026-10-30. The evidence and the remaining limits are in [current state](docs/current-state.md).
+> **Status:** built, and checked end to end, most recently on 2026-11-02 from a fresh clone set up with this README alone. The evidence and the remaining limits are in [current state](docs/current-state.md).
 
 ## Five-minute tour
 

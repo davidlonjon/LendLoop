@@ -10,7 +10,6 @@ Read this file and [current state](docs/current-state.md), then only the context
 | What the brief says exactly | [Sources](docs/sources/README.md) |
 | Setup and running | [README](README.md) |
 | Docs, branches, commits, publishing | [Workflow](docs/workflow.md) |
-| Working while the owner is away | [Unattended sessions](docs/workflow.md#unattended-sessions), then the overnight plan in [current state](docs/current-state.md#next-concrete-action) |
 
 Project-specific constraints:
 
@@ -20,7 +19,7 @@ Project-specific constraints:
 - The brief in `docs/sources/raw/` is fixed evidence. Don't edit it or its checksum. Report any conflict with it.
 - The brief fixes the stack: Next.js (App Router), Clerk, Convex, n8n and TypeScript. No AI features and no AWS ([SPEC](SPEC.md#exclusions-and-constraints)).
 - The owner must be able to explain every part in an interview. Prefer the simplest design that meets a rule.
-- Commits: author David Lonjon <david.lonjon@gmail.com>, with no AI co-author or session lines ([workflow](docs/workflow.md#branches-commits-and-publishing)).
+- Commits: author David Lonjon <david.lonjon@gmail.com>, who answers for every change. How AI was used is disclosed in the README's "How I used AI" ([workflow](docs/workflow.md#branches-commits-and-publishing)).
 
 The current user instructions determine scope and can move the work to its next phase. Distinguish verified facts, accepted decisions, proposals and unknowns. Never turn a suggestion into a requirement. Preserve unrelated work.
 
