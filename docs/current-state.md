@@ -72,7 +72,7 @@ Choices made during the build, each reversible:
 - The admin address for failure emails is `admin@lendloop.local`, written in the error workflow. Mailpit catches it like every other email.
 - The Convex address n8n calls, `http://host.docker.internal:3211`, is written in the workflows, since n8n blocks environment variables in expressions. Production would change it there.
 - The README's production note lists changes the owner may want to reorder or trim.
-- SPEC's "Nice, minimal layout" is left unchecked for the owner to judge; screenshots of every page were taken in steps 3 and 8.
+- ~~SPEC's "Nice, minimal layout" is left unchecked for the owner to judge; screenshots of every page were taken in steps 3 and 8.~~ Ticked on 2026-11-03, after the redesign the owner asked for ([decision 0009](decisions/0009-ui-redesign.md)).
 - ~~Delivery summaries on the admin page, and the reminder email ("due back on 2026-10-31"), show dates as `2026-11-10`, while the rest of the app shows `Nov 10`.~~ Done 2026-11-02, improvement item 9: both now write `Nov 10`, with the year outside the current one.
 
 Choices made in the improvement round of 2026-11-02, also reversible:
