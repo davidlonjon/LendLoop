@@ -15,6 +15,7 @@ import {
   type Condition,
   conditionValidator,
   DESCRIPTION_MAX_LENGTH,
+  HIDDEN_CHARACTERS,
   MAX_ACTIVE_LISTINGS,
   NAME_MAX_LENGTH,
 } from "./lib/model";
@@ -25,11 +26,6 @@ const listingFields = {
   condition: conditionValidator,
   description: v.string(),
 };
-
-// Control characters, such as line breaks, tabs and null, and the characters
-// that reverse or isolate the direction of the text after them, which can make
-// a name read differently from what it holds, on the page and in emails.
-const HIDDEN_CHARACTERS = /[\p{Cc}‪-‮⁦-⁩]/u;
 
 /** RULE-006. The validators above already limit the category and condition. */
 function checkListing(fields: {

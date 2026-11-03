@@ -16,6 +16,13 @@ export const CONDITIONS = ["New", "Good", "Fair", "Worn"] as const;
 export const NAME_MAX_LENGTH = 80;
 export const DESCRIPTION_MAX_LENGTH = 280;
 
+// Control characters, such as line breaks, tabs and null, and the characters
+// that reverse or isolate the direction of the text after them, which can make
+// a name read differently from what it holds, on the page and in emails.
+// Listings refuse them (RULE-006); first names from Clerk lose them. Written
+// as escapes: the characters themselves would be invisible here too.
+export const HIDDEN_CHARACTERS = /[\p{Cc}\u202A-\u202E\u2066-\u2069]/u;
+
 // The groups My requests and Incoming requests show, each paginated on its
 // own: overdue loans (RULE-013), waiting for an answer, approved (current and
 // upcoming loans, overdue ones excepted), and past (declined, cancelled or

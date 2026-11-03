@@ -166,7 +166,7 @@ The JSON in `n8n/workflows` is the source of truth. Each node and credential has
 
 | Table | Holds |
 |---|---|
-| `users` (as built) | `clerkUserId`, `email` (lowercase), `firstName` (optional), `role` (`user` or `admin`), `trustedLender`. Indexed by Clerk user ID and by email. |
+| `users` (as built) | `clerkUserId`, `email` (lowercase), `firstName` (optional; from Clerk, with control and direction characters turned into spaces, since it reaches other users' pages and emails), `role` (`user` or `admin`), `trustedLender`. Indexed by Clerk user ID and by email. |
 | `tools` (as built) | `ownerId`, `name`, `category`, `condition`, `description`, `photoId` (a file in Convex's storage) when it has a photo, and `removedAt` once removed. Indexed by owner, and by removal and category. A search index on `name`, filtered by removal and category, serves the search on All tools: Convex matches whole words, and the last word as a prefix, so "dri" finds "Cordless drill" as it is typed. |
 | `uploads` (as built) | `ownerId` and `storageId`: a photo uploaded and not yet saved with a listing. Saving a listing with it deletes the row, so only the uploader can save it, once; the daily job deletes rows a day old, and their files. Indexed by owner, to count those waiting, and by file. |
 | `loans` (as built) | `toolId`, `borrowerId`, `lenderId`, `startDate` and `endDate` (`YYYY-MM-DD`, both included), `status`, `statusChangedAt`. Indexed by tool and status, by borrower and status, by lender and status, by status (the admin's lists, newest first), and by status and end date (the overdue loans). |

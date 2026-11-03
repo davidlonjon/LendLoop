@@ -54,6 +54,36 @@ describe("RULE-001: identity comes from the session", () => {
     expect(users[0]).toMatchObject({ email: "alice.new@example.com", firstName: "Ali" });
   });
 
+  test("a first name loses its control and direction characters, each turned into a space", async () => {
+    const t = setup();
+    // A line break, a tab, and U+202E, which shows what follows it reversed.
+    await t
+      .withIdentity({ ...alice, givenName: " Ann\nMarie\t\u202Eeoj " })
+      .mutation(api.users.ensureCurrent, {});
+    expect((await allUsers(t))[0]?.firstName).toBe("Ann Marie eoj");
+
+    // Nothing left: no first name, as for a user without one.
+    await t
+      .withIdentity({ ...bob, givenName: "\u0007\u2066" })
+      .mutation(api.users.ensureCurrent, {});
+    expect((await allUsers(t))[1]?.firstName).toBeUndefined();
+
+    // A name stored before the check is cleaned on the next visit; accents,
+    // other scripts and emoji stay.
+    await t.run(async (ctx) => {
+      const user = (await ctx.db.query("users").collect())[0]!;
+      await ctx.db.patch("users", user._id, { firstName: "Zoë\u202E" });
+    });
+    await t
+      .withIdentity({ ...alice, givenName: "Zoë\u202E" })
+      .mutation(api.users.ensureCurrent, {});
+    expect((await allUsers(t))[0]?.firstName).toBe("Zoë");
+    await t
+      .withIdentity({ ...alice, givenName: "ゾーイ 👩‍🔧" })
+      .mutation(api.users.ensureCurrent, {});
+    expect((await allUsers(t))[0]?.firstName).toBe("ゾーイ 👩‍🔧");
+  });
+
   test("a session token without an email claim is refused", async () => {
     const t = setup();
     await expect(

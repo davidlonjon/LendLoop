@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { recordAudit } from "./lib/audit";
 import { findUserByClerkId, requireIdentity } from "./lib/auth";
+import { HIDDEN_CHARACTERS } from "./lib/model";
 import { views } from "./lib/views";
 import { roleValidator } from "./schema";
 
@@ -21,7 +22,7 @@ export const ensureCurrent = mutation({
       );
     }
     const email = identity.email.toLowerCase();
-    const firstName = identity.givenName || undefined;
+    const firstName = cleanFirstName(identity.givenName);
 
     const existing = await findUserByClerkId(ctx, identity.subject);
     if (existing === null) {
@@ -39,6 +40,18 @@ export const ensureCurrent = mutation({
     return null;
   },
 });
+
+/**
+ * The first name from the session token, with each hidden character (see
+ * HIDDEN_CHARACTERS) turned into a space, and spaces collapsed. Convex doesn't
+ * refuse them, as it does in listings: the name comes from Clerk's profile,
+ * not a form of the app, and refusing would lock the user out. Undefined when
+ * nothing is left, as for a user without a first name.
+ */
+function cleanFirstName(givenName: string | undefined): string | undefined {
+  const hidden = new RegExp(HIDDEN_CHARACTERS.source, "gu");
+  return (givenName ?? "").replace(hidden, " ").replace(/\s+/g, " ").trim() || undefined;
+}
 
 /** The caller's own profile, or null until ensureCurrent has created it. */
 export const current = query({
