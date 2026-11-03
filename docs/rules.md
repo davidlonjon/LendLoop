@@ -150,7 +150,7 @@ Nothing else is sent: no other user's details, no tool descriptions, no full pro
 
 ### RULE-016 — Every request between Convex and n8n is signed
 
-This applies in both directions. Before reading a request, the receiver rejects it if the signature is missing or wrong, or if its timestamp is too old. [Decision 0004](decisions/0004-signed-requests-between-convex-and-n8n.md) describes the scheme.
+This applies in both directions. Before acting on a request, the receiver rejects it if the signature is missing or wrong, or if its timestamp is too old. [Decision 0004](decisions/0004-signed-requests-between-convex-and-n8n.md) describes the scheme.
 
 <a id="rule-017"></a>
 

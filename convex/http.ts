@@ -6,8 +6,8 @@ import { SIGNATURE_HEADER, TIMESTAMP_HEADER, verifySignature } from "./lib/signi
 
 // The endpoints n8n calls, at Convex's HTTP actions address (port 3211
 // locally). Every request is signed with N8N_TO_CONVEX_SECRET, and is
-// rejected before its content is read if the signature is missing, wrong or
-// more than five minutes old (RULE-016).
+// rejected before its body is parsed or used if the signature is missing,
+// wrong or more than five minutes old (RULE-016).
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {

@@ -180,7 +180,7 @@ Convex has no per-table permissions, so "entries are only ever added" ([RULE-019
 
 ## HTTP endpoints for n8n (as built)
 
-Defined in `convex/http.ts` and served at Convex's HTTP address, which differs from its client address (port 3211 rather than 3210 locally). Both check the signature with `N8N_TO_CONVEX_SECRET` before reading the body ([RULE-016](rules.md#rule-016)), then call internal functions in `convex/automation.ts`.
+Defined in `convex/http.ts` and served at Convex's HTTP address, which differs from its client address (port 3211 rather than 3210 locally). Both check the signature with `N8N_TO_CONVEX_SECRET` before parsing the body ([RULE-016](rules.md#rule-016)), then call internal functions in `convex/automation.ts`.
 
 | Method and path | Purpose |
 |---|---|

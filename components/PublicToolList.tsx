@@ -6,7 +6,7 @@ import { Empty, Skeleton } from "./common";
 import { PAGE_SIZE, ShowMore } from "./ShowMore";
 import { ToolPhoto } from "./ToolPhoto";
 
-/** Name and category only: the query returns nothing else (RULE-005). */
+/** Name, category and photo only: the query returns nothing else (RULE-005). */
 export function PublicToolList() {
   const {
     results: tools,
