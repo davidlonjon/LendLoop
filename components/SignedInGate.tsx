@@ -5,7 +5,7 @@ import { useConvexAuth, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { createContext, useContext, type ReactNode } from "react";
 import { api } from "@/convex/_generated/api";
-import { Button } from "./common";
+import { Button } from "@/components/ui/button";
 
 export type Me = NonNullable<FunctionReturnType<typeof api.users.current>>;
 
@@ -33,7 +33,7 @@ export function SignedInGate({ children }: { children: ReactNode }) {
     // Where the page's title will be. The page then draws its own skeleton
     // below it, shaped like its items, so nothing on screen moves.
     return (
-      <div role="status" data-gate-skeleton>
+      <div role="status">
         <span className="sr-only">Loading…</span>
         <div aria-hidden className="mb-8 h-9 w-56 animate-pulse rounded-lg bg-muted" />
       </div>

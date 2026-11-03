@@ -1,10 +1,13 @@
 "use client";
 
 import type { PaginationStatus } from "convex/react";
-import { Button } from "./common";
+import { Button } from "@/components/ui/button";
 
 // How many items a list asks Convex for at a time.
-export const PAGE_SIZE = 20;
+const PAGE_SIZE = 20;
+
+/** usePaginatedQuery's options: a first page of PAGE_SIZE items. */
+export const firstPage = { initialNumItems: PAGE_SIZE };
 
 /** Loads the next page of a paginated list, while there is one. */
 export function ShowMore({
@@ -21,7 +24,7 @@ export function ShowMore({
   return (
     <div className="mt-3 flex justify-center">
       <Button
-        variant="secondary"
+        variant="outline"
         disabled={status === "LoadingMore"}
         onClick={() => loadMore(PAGE_SIZE)}
       >

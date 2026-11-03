@@ -8,7 +8,7 @@ import { formatRange } from "./format";
 import { Initial, TrustedLenderBadge } from "./Person";
 import { ToolPhoto } from "./ToolPhoto";
 
-export type Tool = PaginatedQueryItem<typeof api.tools.listAll>;
+type Tool = PaginatedQueryItem<typeof api.tools.listAll>;
 
 /** A tool on All tools. The whole card opens the tool's page. */
 export function ToolCard({ tool }: { tool: Tool }) {

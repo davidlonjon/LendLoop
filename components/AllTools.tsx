@@ -8,8 +8,9 @@ import { CATEGORIES, type Category } from "@/convex/lib/model";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { Button, ButtonLink, Empty, PageHeader, Skeleton, inputStyles } from "./common";
-import { PAGE_SIZE, ShowMore } from "./ShowMore";
+import { Button } from "@/components/ui/button";
+import { ButtonLink, Empty, PageHeader, Skeleton, inputStyles } from "./common";
+import { firstPage, ShowMore } from "./ShowMore";
 import { ToolCard } from "./ToolCard";
 
 /** The value, once it has stopped changing for a moment, such as while typing. */
@@ -40,7 +41,7 @@ export function AllTools() {
       ...(search && { search }),
       ...(availableToday && { availableToday }),
     },
-    { initialNumItems: PAGE_SIZE },
+    firstPage,
   );
   const filtered = searchText.trim() !== "" || availableToday || category !== "";
   const clearFilters = () => {
@@ -121,7 +122,7 @@ export function AllTools() {
         <Empty
           action={
             filtered ? (
-              <Button variant="secondary" onClick={clearFilters}>
+              <Button variant="outline" onClick={clearFilters}>
                 Clear filters
               </Button>
             ) : (

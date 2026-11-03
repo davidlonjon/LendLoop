@@ -123,7 +123,7 @@ function BookingCard({ tool, lender }: { tool: Tool; lender: string }) {
       <div className="flex flex-col gap-4">
         <h2 className="text-lg font-bold">Your listing</h2>
         <BookedList tool={tool} />
-        <ButtonLink href="/listings" variant="secondary">
+        <ButtonLink href="/listings" variant="outline">
           Edit it in My listings
         </ButtonLink>
       </div>

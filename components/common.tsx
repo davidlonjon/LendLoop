@@ -1,64 +1,26 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
-import { Badge as UiBadge } from "@/components/ui/badge";
-import { Button as UiButton } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 // The page-level building blocks every page shares, on the design tokens in
 // app/globals.css. Smaller parts come from shadcn/ui in components/ui/.
 
-/**
- * A ref that focuses its element when it appears, such as the first field of
- * a form that just opened. Defined once, so React calls it only on mount.
- */
-export const focusOnMount = (element: HTMLElement | null) => element?.focus();
-
-const buttonVariants = {
-  primary: "default",
-  secondary: "outline",
-  danger: "destructive-outline",
-  quiet: "quiet",
-} as const;
-
-/** The app's buttons, by purpose. */
-export function Button({
-  variant = "primary",
-  ...props
-}: Omit<ComponentProps<typeof UiButton>, "variant"> & {
-  variant?: keyof typeof buttonVariants;
-}) {
-  return <UiButton type="button" variant={buttonVariants[variant]} {...props} />;
-}
-
 /** A link that looks like a button, for a next step such as "List a tool". */
 export function ButtonLink({
   href,
-  variant = "primary",
+  variant,
   children,
 }: {
   href: string;
-  variant?: keyof typeof buttonVariants;
+  variant?: ComponentProps<typeof Button>["variant"];
   children: ReactNode;
 }) {
   return (
-    <UiButton asChild variant={buttonVariants[variant]}>
+    <Button asChild variant={variant}>
       <Link href={href}>{children}</Link>
-    </UiButton>
+    </Button>
   );
-}
-
-const badgeTones = {
-  neutral: "neutral",
-  green: "success",
-  amber: "warning",
-  red: "danger",
-  blue: "info",
-} as const;
-
-export type BadgeTone = keyof typeof badgeTones;
-
-export function Badge({ tone = "neutral", children }: { tone?: BadgeTone; children: ReactNode }) {
-  return <UiBadge variant={badgeTones[tone]}>{children}</UiBadge>;
 }
 
 /** A page's title, a line under it, and its main actions. */
@@ -79,17 +41,6 @@ export function PageHeader({
       </div>
       {children}
     </div>
-  );
-}
-
-export function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="mb-10">
-      <h2 className="mb-3 text-[13px] font-bold tracking-wider text-muted-foreground uppercase">
-        {title}
-      </h2>
-      {children}
-    </section>
   );
 }
 

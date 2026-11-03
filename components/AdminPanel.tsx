@@ -8,12 +8,14 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { Badge, Button, Empty, ErrorText, PageHeader, Skeleton } from "./common";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Empty, ErrorText, PageHeader, Skeleton } from "./common";
 import { formatRange } from "./format";
 import { LoanRow } from "./LoanRow";
 import { Initial, TrustedLenderBadge } from "./Person";
 import { RelativeTime } from "./RelativeTime";
-import { PAGE_SIZE, ShowMore } from "./ShowMore";
+import { firstPage, ShowMore } from "./ShowMore";
 import { useMe } from "./SignedInGate";
 import { useRunner } from "./useRunner";
 
@@ -131,7 +133,7 @@ function Loans() {
     results: loans,
     status,
     loadMore,
-  } = usePaginatedQuery(api.admin.listLoans, { status: kind }, { initialNumItems: PAGE_SIZE });
+  } = usePaginatedQuery(api.admin.listLoans, { status: kind }, firstPage);
   return (
     <>
       <div className="mb-4 inline-flex rounded-full bg-secondary p-1">
@@ -156,7 +158,7 @@ function Loans() {
         ))}
       </div>
       {status === "LoadingFirstPage" ? (
-        <Skeleton count={3} itemHeight="h-[114px]" />
+        <Skeleton itemHeight="h-[114px]" />
       ) : loans.length === 0 && status === "Exhausted" ? (
         <Empty>{kind === "approved" ? "No current loans." : "No returned loans yet."}</Empty>
       ) : (
@@ -180,7 +182,7 @@ function Lenders() {
     results: lenders,
     status,
     loadMore,
-  } = usePaginatedQuery(api.admin.listLenders, {}, { initialNumItems: PAGE_SIZE });
+  } = usePaginatedQuery(api.admin.listLenders, {}, firstPage);
   return (
     <>
       {status === "LoadingFirstPage" ? (
@@ -218,7 +220,7 @@ function LenderRow({ lender }: { lender: Lender }) {
       </div>
       <div className="flex flex-col items-end gap-1">
         <Button
-          variant="secondary"
+          variant="outline"
           disabled={pending}
           onClick={() =>
             void run(() =>
@@ -260,9 +262,9 @@ function FailedAutomations() {
         >
           <div className="flex flex-wrap items-center gap-2">
             {failure.state === "failed" ? (
-              <Badge tone="red">Failed</Badge>
+              <Badge variant="danger">Failed</Badge>
             ) : (
-              <Badge tone="amber">Retrying</Badge>
+              <Badge variant="warning">Retrying</Badge>
             )}
             <span className="font-semibold">
               {failure.source === "delivery" ? "Convex to n8n" : "n8n run"}
@@ -306,7 +308,7 @@ function RetryDelivery({ outboxId }: { outboxId: Id<"outbox"> }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button
-        variant="secondary"
+        variant="outline"
         size="sm"
         disabled={pending}
         onClick={() =>
@@ -327,7 +329,7 @@ function AuditLog() {
     results: entries,
     status,
     loadMore,
-  } = usePaginatedQuery(api.admin.listAuditLog, {}, { initialNumItems: PAGE_SIZE });
+  } = usePaginatedQuery(api.admin.listAuditLog, {}, firstPage);
   return (
     <>
       {status === "LoadingFirstPage" ? (

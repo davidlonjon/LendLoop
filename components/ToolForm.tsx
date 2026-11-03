@@ -14,7 +14,8 @@ import {
   type Category,
   type Condition,
 } from "@/convex/lib/model";
-import { Button, ErrorText, Field, focusOnMount, inputStyles } from "./common";
+import { Button } from "@/components/ui/button";
+import { ErrorText, Field, inputStyles } from "./common";
 import { errorMessage } from "./format";
 import { preparePhoto } from "./preparePhoto";
 import { ToolPhoto } from "./ToolPhoto";
@@ -49,8 +50,8 @@ export function ToolForm({
   submitLabel: string;
   onSubmit: (fields: ToolFields) => Promise<unknown>;
   onCancel: () => void;
-  /** After a save that went through; closes the form by default. */
-  onSaved?: () => void;
+  /** After a save that went through. */
+  onSaved: () => void;
 }) {
   const [fields, setFields] = useState(initial);
   const [uploading, setUploading] = useState(false);
@@ -84,7 +85,7 @@ export function ToolForm({
     event.preventDefault();
     if (await run(() => onSubmit(fields))) {
       unsaved.current = null;
-      (onSaved ?? onCancel)();
+      onSaved();
     }
   }
 
@@ -94,11 +95,12 @@ export function ToolForm({
         category={fields.category}
         initialUrl={initialPhotoUrl}
         onChange={pickPhoto}
+        uploading={uploading}
         onUploading={setUploading}
       />
       <Field label="Name">
         <input
-          ref={focusOnMount}
+          autoFocus
           // Not "name", which browsers take for a person's name and autofill.
           name="toolName"
           autoComplete="off"
@@ -155,7 +157,7 @@ export function ToolForm({
         </Button>
         {/* Closing the form while saving would hide the outcome of a save that
             still goes through. */}
-        <Button variant="secondary" size="lg" disabled={pending} onClick={onCancel}>
+        <Button type="button" variant="outline" size="lg" disabled={pending} onClick={onCancel}>
           Cancel
         </Button>
       </div>
@@ -173,16 +175,17 @@ function PhotoField({
   category,
   initialUrl,
   onChange,
+  uploading,
   onUploading,
 }: {
   category: Category;
   initialUrl: string | null;
   onChange: (photoId: Id<"_storage"> | null) => void;
+  uploading: boolean;
   onUploading: (uploading: boolean) => void;
 }) {
   const upload = useAction(api.photos.upload);
   const [preview, setPreview] = useState(initialUrl);
-  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
@@ -192,7 +195,6 @@ function PhotoField({
       setError("A photo must be a JPEG, PNG or WebP image.");
       return;
     }
-    setUploading(true);
     onUploading(true);
     try {
       let photo: Blob;
@@ -212,7 +214,6 @@ function PhotoField({
     } catch (problem) {
       setError(errorMessage(problem, "The photo didn't upload. Try again."));
     } finally {
-      setUploading(false);
       onUploading(false);
     }
   }
@@ -246,7 +247,8 @@ function PhotoField({
             }}
           />
           <Button
-            variant="secondary"
+            type="button"
+            variant="outline"
             size="sm"
             disabled={uploading}
             onClick={() => input.current?.click()}
@@ -255,6 +257,7 @@ function PhotoField({
           </Button>
           {preview && !uploading && (
             <Button
+              type="button"
               variant="quiet"
               size="sm"
               onClick={() => {

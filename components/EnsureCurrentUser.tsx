@@ -2,7 +2,6 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useConvexAuth, useMutation } from "convex/react";
-import { ConvexError } from "convex/values";
 import { useEffect, useState } from "react";
 import { api } from "@/convex/_generated/api";
 import { errorMessage } from "./format";
@@ -25,7 +24,7 @@ export function EnsureCurrentUser() {
     let current = true;
     ensureCurrent().catch((e: unknown) => {
       if (current) {
-        setError(e instanceof ConvexError ? errorMessage(e) : "Your account could not be set up.");
+        setError(errorMessage(e, "Your account could not be set up."));
       }
     });
     return () => {

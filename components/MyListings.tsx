@@ -7,11 +7,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/convex/_generated/api";
 import { AvailabilityBadge } from "./AvailabilityBadge";
-import { Button, Empty, PageHeader, Skeleton } from "./common";
+import { Button } from "@/components/ui/button";
+import { Empty, PageHeader, Skeleton } from "./common";
 import { formatRange } from "./format";
 import { ListingSheet } from "./ListingSheet";
 import { RemoveListingButton } from "./RemoveListingButton";
-import { PAGE_SIZE, ShowMore } from "./ShowMore";
+import { firstPage, ShowMore } from "./ShowMore";
 import { ToolPhoto } from "./ToolPhoto";
 
 type Listing = PaginatedQueryItem<typeof api.tools.listMine>;
@@ -21,7 +22,7 @@ export function MyListings() {
     results: listings,
     status,
     loadMore,
-  } = usePaginatedQuery(api.tools.listMine, {}, { initialNumItems: PAGE_SIZE });
+  } = usePaginatedQuery(api.tools.listMine, {}, firstPage);
   const create = useMutation(api.tools.create);
   // "List a tool" elsewhere in the app links here with ?new=1, which opens
   // the form; closing it takes the parameter off the address.
@@ -105,10 +106,10 @@ function ListingCard({ listing }: { listing: Listing }) {
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" asChild>
+        <Button variant="outline" asChild>
           <Link href={`/tools/${listing._id}`}>View</Link>
         </Button>
-        <Button variant="secondary" onClick={() => setEditing(true)}>
+        <Button variant="outline" onClick={() => setEditing(true)}>
           <Pencil aria-hidden />
           Edit
         </Button>

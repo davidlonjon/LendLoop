@@ -3,7 +3,7 @@
 import { usePaginatedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Empty, Skeleton } from "./common";
-import { PAGE_SIZE, ShowMore } from "./ShowMore";
+import { firstPage, ShowMore } from "./ShowMore";
 import { ToolPhoto } from "./ToolPhoto";
 
 /** Name, category and photo only: the query returns nothing else (RULE-005). */
@@ -12,7 +12,7 @@ export function PublicToolList() {
     results: tools,
     status,
     loadMore,
-  } = usePaginatedQuery(api.tools.listPublic, {}, { initialNumItems: PAGE_SIZE });
+  } = usePaginatedQuery(api.tools.listPublic, {}, firstPage);
   if (status === "LoadingFirstPage") {
     return (
       <Skeleton

@@ -4,10 +4,18 @@ import type { ReactNode } from "react";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { Category } from "@/convex/lib/model";
 import { cn } from "@/lib/utils";
-import { Badge } from "./common";
-import { formatRange, statusLabels } from "./format";
+import { Badge } from "@/components/ui/badge";
+import { formatRange } from "./format";
 import { RelativeTime } from "./RelativeTime";
 import { ToolPhoto } from "./ToolPhoto";
+
+const statusLabels = {
+  pending: { label: "Pending", variant: "warning" },
+  approved: { label: "Approved", variant: "success" },
+  declined: { label: "Declined", variant: "neutral" },
+  cancelled: { label: "Cancelled", variant: "neutral" },
+  returned: { label: "Returned", variant: "info" },
+} as const;
 
 type Loan = {
   toolId: Id<"tools">;
@@ -57,8 +65,8 @@ export function LoanRow({
           <Link href={`/tools/${loan.toolId}`} className="text-[17px] font-bold hover:underline">
             {loan.toolName}
           </Link>
-          <Badge tone={status.tone}>{status.label}</Badge>
-          {loan.overdue && <Badge tone="red">Overdue</Badge>}
+          <Badge variant={status.variant}>{status.label}</Badge>
+          {loan.overdue && <Badge variant="danger">Overdue</Badge>}
         </div>
         <p className="text-sm text-muted-foreground">
           {formatRange(loan)} · {party}

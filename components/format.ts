@@ -1,5 +1,4 @@
 import { ConvexError } from "convex/values";
-import type { BadgeTone } from "./common";
 
 const sameYear = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -51,14 +50,6 @@ export function errorMessage(error: unknown, fallback = "Something went wrong. P
   }
   return fallback;
 }
-
-export const statusLabels = {
-  pending: { label: "Pending", tone: "amber" },
-  approved: { label: "Approved", tone: "green" },
-  declined: { label: "Declined", tone: "neutral" },
-  cancelled: { label: "Cancelled", tone: "neutral" },
-  returned: { label: "Returned", tone: "blue" },
-} as const satisfies Record<string, { label: string; tone: BadgeTone }>;
 
 /** A calendar day, YYYY-MM-DD, as a local Date at midnight, for the calendar. */
 export function dayToDate(day: string) {
