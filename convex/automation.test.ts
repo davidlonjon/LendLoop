@@ -24,7 +24,13 @@ type World = Awaited<ReturnType<typeof neighborhood>>;
 
 /** Stands in for n8n's webhook. Each call takes the next outcome; the last repeats. */
 function fakeN8n(outcomes: Array<"ok" | "down" | number>) {
-  const calls: { url: string; body: string; headers: Headers; at: number }[] = [];
+  const calls: {
+    url: string;
+    body: string;
+    headers: Headers;
+    redirect: RequestRedirect | undefined;
+    at: number;
+  }[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init: RequestInit) => {
@@ -32,6 +38,7 @@ function fakeN8n(outcomes: Array<"ok" | "down" | number>) {
         url,
         body: String(init.body),
         headers: new Headers(init.headers),
+        redirect: init.redirect,
         at: Date.now(),
       });
       const outcome = outcomes[Math.min(calls.length - 1, outcomes.length - 1)];
@@ -157,6 +164,17 @@ describe("RULE-015: messages carry only what the receiver needs", () => {
       status: "approved",
     });
     expect(first(calls).body).not.toMatch(/alice/i);
+  });
+
+  test("the payload goes to n8n's address only: Convex doesn't follow a redirect", async () => {
+    const world = await neighborhood();
+    const calls = fakeN8n(["ok"]);
+    await approveBobsRequest(world);
+    await world.t.finishAllScheduledFunctions(vi.runAllTimers);
+
+    // With "error", fetch fails on a 3xx instead of sending the signed body,
+    // with Bob's email, to wherever the redirect points.
+    expect(first(calls).redirect).toBe("error");
   });
 
   test("the overdue list holds the loan ID, the borrower's email and first name, the tool name and the end date", async () => {

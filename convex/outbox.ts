@@ -42,6 +42,10 @@ export const deliver = internalAction({
             ...(await signatureHeaders(secret, body)),
           },
           body,
+          // A redirect would resend the signed body, with the recipient's
+          // email, to another address. n8n's webhook never redirects, so
+          // one counts as a failed attempt.
+          redirect: "error",
           signal: controller.signal,
         });
         if (!response.ok) {
