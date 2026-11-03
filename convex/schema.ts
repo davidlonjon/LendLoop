@@ -66,7 +66,12 @@ export default defineSchema({
     .index("by_borrower_and_status", ["borrowerId", "status"])
     // A lender's requests, by status: Incoming requests.
     .index("by_lender_and_status", ["lenderId", "status"])
-    .index("by_status", ["status"]),
+    // The admin's loan lists, newest first, which the index below can't give.
+    // eslint-disable-next-line @convex-dev/no-duplicate-indexes -- sorted by _creationTime, not endDate.
+    .index("by_status", ["status"])
+    // Overdue loans (RULE-013), approved with an end date before today: the
+    // reminders and the Admin page's count read only these.
+    .index("by_status_and_end_date", ["status", "endDate"]),
 
   // Notifications for n8n, written in the same transaction as the change they
   // report, then delivered with retries (decision 0005). The payload holds

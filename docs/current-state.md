@@ -131,6 +131,7 @@ Security review, on 2026-11-03, the fixes that change no rule, one commit each:
 Security review, the owner's decisions, on 2026-11-03:
 
 - The booking window ([RULE-009](rules.md#rule-009)): a request starts at most 90 days ahead and lasts at most 30 days, checked by the function the form and Convex share. Three new tests failed first (the window's limits and messages, the day arithmetic, and the request mutation refusing both), then passed. In Chromium, as a borrower on a tool's page: today to 5 December (33 days) showed "A loan can last at most 30 days." with Send disabled; today to 2 December could be sent; the calendar ends in March 2027, with 2 March the last day that can be picked; a start on 2 February 2027 showed "The start date can be at most 90 days from today." with Send disabled.
+- The same finding, without a rule change: the overdue reminders and the Admin page's overdue count read every approved loan, and now read only the overdue ones, through a new index on status and end date. The 125 tests pass unchanged; a planted fault that counts a loan ending today as overdue fails two of them. Live, the local backend added the index, and the overdue list still holds the seed's two overdue loans.
 
 Redesign, from 2026-11-02:
 

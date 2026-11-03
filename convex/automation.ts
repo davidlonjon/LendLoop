@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
-import { isCalendarDate, isOverdue, todayUtc } from "./lib/dates";
+import { isCalendarDate, todayUtc } from "./lib/dates";
+import { allOverdueLoans } from "./lib/loans";
 
 // What the HTTP endpoints for n8n read and write (convex/http.ts). Internal,
 // so only those endpoints, after checking the signature, can call them.
@@ -9,15 +10,8 @@ export const reminderKey = (loanId: string, day: string) => `reminder:${loanId}:
 
 /** Overdue loans with no reminder recorded today (RULE-013, RULE-017). */
 async function unremindedOverdueLoans(ctx: QueryCtx, today: string) {
-  const approved = await ctx.db
-    .query("loans")
-    .withIndex("by_status", (q) => q.eq("status", "approved"))
-    .collect();
   const result = [];
-  for (const loan of approved) {
-    if (!isOverdue(loan, today)) {
-      continue;
-    }
+  for (const loan of await allOverdueLoans(ctx, today)) {
     const reminded = await ctx.db
       .query("automationEvents")
       .withIndex("by_key", (q) => q.eq("key", reminderKey(loan._id, today)))

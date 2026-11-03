@@ -3,8 +3,15 @@ import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { recordAudit } from "./lib/audit";
 import { requireAdmin } from "./lib/auth";
-import { isOverdue, todayUtc } from "./lib/dates";
-import { describeLoan, emailName, firstNameOf, getLoan, recipientId } from "./lib/loans";
+import { todayUtc } from "./lib/dates";
+import {
+  describeLoan,
+  emailName,
+  firstNameOf,
+  getLoan,
+  allOverdueLoans,
+  recipientId,
+} from "./lib/loans";
 import { boundedPage } from "./lib/model";
 import { MAX_ATTEMPTS, scheduleDelivery } from "./lib/outbox";
 import { views } from "./lib/views";
@@ -121,11 +128,7 @@ export const summary = query({
   handler: async (ctx) => {
     await requireAdmin(ctx);
     const today = todayUtc();
-    // Every approved loan, current and upcoming, as for the overdue reminders.
-    const approved = await ctx.db
-      .query("loans")
-      .withIndex("by_status", (q) => q.eq("status", "approved"))
-      .collect();
+    const overdue = await allOverdueLoans(ctx, today);
     const failedDeliveries = await ctx.db
       .query("outbox")
       .withIndex("by_status", (q) => q.eq("status", "failed"))
@@ -141,7 +144,7 @@ export const summary = query({
       .filter((q) => q.gt(q.field("attempts"), 0))
       .take(MAX_COUNTED);
     return {
-      overdueLoans: approved.filter((loan) => isOverdue(loan, today)).length,
+      overdueLoans: overdue.length,
       failedAutomations: Math.min(failedDeliveries.length + failedRuns.length, MAX_COUNTED),
       retryingDeliveries: retrying.length,
     };

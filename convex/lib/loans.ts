@@ -74,6 +74,17 @@ export async function getLoan(ctx: QueryCtx, loanId: Id<"loans">): Promise<Doc<"
   return loan;
 }
 
+/**
+ * Every overdue loan (RULE-013): approved, with an end date before today. The
+ * index reads only these, not every approved loan.
+ */
+export async function allOverdueLoans(ctx: QueryCtx, today: string) {
+  return await ctx.db
+    .query("loans")
+    .withIndex("by_status_and_end_date", (q) => q.eq("status", "approved").lt("endDate", today))
+    .collect();
+}
+
 export async function approvedLoans(ctx: QueryCtx, toolId: Id<"tools">) {
   return await ctx.db
     .query("loans")
