@@ -149,7 +149,7 @@ describe("RULE-008: request statuses", () => {
 });
 
 describe("RULE-009: a request must be possible", () => {
-  test("the scenario: an overlap, the owner and a past start date are refused", async () => {
+  test("the scenario: an overlap, the owner, a past start, a start over 90 days ahead and a loan over 30 days are refused", async () => {
     const { alice, bob, drill, insertLoan } = await neighborhood();
     await insertLoan({
       borrower: "carol",
@@ -179,6 +179,21 @@ describe("RULE-009: a request must be possible", () => {
         endDate: "2026-11-11",
       }),
     ).rejects.toThrow("The start date can't be in the past.");
+    // The booking window: 90 days after 2026-11-10 is 2027-02-08.
+    await expect(
+      bob.mutation(api.loans.request, {
+        toolId: drill,
+        startDate: "2027-02-09",
+        endDate: "2027-02-09",
+      }),
+    ).rejects.toThrow("The start date can be at most 90 days from today.");
+    await expect(
+      bob.mutation(api.loans.request, {
+        toolId: drill,
+        startDate: "2026-11-15",
+        endDate: "2026-12-15",
+      }),
+    ).rejects.toThrow("A loan can last at most 30 days.");
 
     await bob.mutation(api.loans.request, {
       toolId: drill,

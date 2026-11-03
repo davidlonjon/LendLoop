@@ -1,11 +1,11 @@
 # Decision 0007: Rules for the gaps in the brief
 
-Status: accepted (owner, 2026-10-30)
+Status: accepted (owner, 2026-10-30; the booking window on 2026-11-03)
 Date: 2026-10-30
 
 ## Context and evidence
 
-The [brief](../sources/raw/take-home-brief.md) leaves several behaviors open. The owner chose the answers below on 2026-10-30. The exact rules live in [rules](../rules.md). This record keeps the reasons.
+The [brief](../sources/raw/take-home-brief.md) leaves several behaviors open. The owner chose the answers below on 2026-10-30, and the booking window on 2026-11-03. The exact rules live in [rules](../rules.md). This record keeps the reasons.
 
 ## Alternatives and decision
 
@@ -20,6 +20,7 @@ The [brief](../sources/raw/take-home-brief.md) leaves several behaviors open. Th
 | Can a tool with an overdue loan be requested, or a request for it approved? | Blocked until marked returned · allowed when the dates don't overlap | Blocked ([RULE-009](../rules.md#rule-009), [RULE-010](../rules.md#rule-010)) | The borrower still has it, so a new loan couldn't start. Pending requests stay pending rather than being declined, so the lender can approve them once it is back. Chosen by the owner on 2026-11-01, built on 2026-11-02. |
 | Can a lender approve a request whose dates have started or passed? | Refuse after the start date · refuse after the end date · allow | Refuse after the start date ([RULE-010](../rules.md#rule-010)) | Mirrors the date check on new requests, and no loan is overdue the moment it is approved. Chosen on 2026-10-30, during step 2. |
 | Can a loan be marked returned before it starts? | Refuse before the start date · allow | Refuse ([RULE-012](../rules.md#rule-012)) | A tool can't come back before it left. Chosen on 2026-10-30, during step 2. |
+| How far ahead, and for how long, can a tool be requested? | No limit · a booking window | At most 90 days ahead, at most 30 days a loan ([RULE-009](../rules.md#rule-009)) | Convex reads a tool's approved loans whole on every request and approval. Without a limit, a borrower and a lender acting together could approve one-day loans years ahead until those reads hit Convex's limits, and the tool's page and requests would fail. 90 days is enough to plan a season ahead; 30 days covers a real loan. Chosen on 2026-11-03, after the security review found it. |
 
 Proposed during planning and accepted together with the choices above:
 

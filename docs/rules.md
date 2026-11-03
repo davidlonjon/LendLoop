@@ -91,6 +91,7 @@ A borrow request is accepted only when:
 - the tool is active (not removed);
 - the borrower is not the tool's owner;
 - the start date is today or later, and the end date is on or after the start date;
+- the start date is at most 90 days from today, and the loan lasts at most 30 days. This booking window keeps a tool's approved loans, which Convex reads on every request and approval, to a few months' worth;
 - the dates do not overlap an approved loan of that tool;
 - the tool has no overdue loan ([RULE-013](#rule-013)). An overdue loan has no end until its lender marks it returned, as for the public list ([RULE-005](#rule-005)), so it blocks every new request for the tool.
 

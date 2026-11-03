@@ -8,7 +8,15 @@ import { useEffect, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
-import { daysIncluded, firstOverlap, requestDatesProblem, todayUtc } from "@/convex/lib/dates";
+import {
+  addDays,
+  daysIncluded,
+  firstOverlap,
+  MAX_DAYS_AHEAD,
+  MAX_LOAN_DAYS,
+  requestDatesProblem,
+  todayUtc,
+} from "@/convex/lib/dates";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { AvailabilityBadge } from "./AvailabilityBadge";
@@ -158,6 +166,10 @@ function RequestForm({ tool, lender }: { tool: Tool; lender: string }) {
   const { run, pending, error } = useRunner();
   const today = todayUtc();
   const todayDate = dayToDate(today);
+  // The last day a loan can end on (RULE-009). Other dates outside the
+  // booking window can be picked, and the check below says why they can't be
+  // requested.
+  const lastDate = dayToDate(addDays(today, MAX_DAYS_AHEAD + MAX_LOAN_DAYS - 1));
   const booked = tool.booked.map((range) => ({
     from: dayToDate(range.startDate),
     to: dayToDate(range.endDate),
@@ -209,13 +221,14 @@ function RequestForm({ tool, lender }: { tool: Tool; lender: string }) {
         mode="range"
         selected={range}
         onSelect={setRange}
-        disabled={[{ before: todayDate }, ...booked]}
+        disabled={[{ before: todayDate }, { after: lastDate }, ...booked]}
         excludeDisabled
         // Today as Convex counts it, in UTC, so the day marked "today" is
         // the first that can be picked, wherever the browser is.
         today={todayDate}
         weekStartsOn={1}
         defaultMonth={range?.from ?? todayDate}
+        endMonth={lastDate}
         modifiers={{ booked }}
         modifiersClassNames={{ booked: "[&>button]:line-through" }}
         // "Monday 26 October 2026, booked": the spoken name holds the day's

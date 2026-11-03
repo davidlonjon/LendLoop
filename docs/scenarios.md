@@ -73,8 +73,8 @@ Then: Convex refuses, because `declined` is final.
 ## Example for RULE-009
 
 Given: the drill is lent to Carol from 2026-11-12 to 2026-11-14.
-When: Bob requests 2026-11-14 to 2026-11-16, Alice requests her own drill, or someone requests a start date of 2026-11-09.
-Then: all three are refused. A request from Bob for 2026-11-15 to 2026-11-16 is accepted. Had Carol's loan ended on 2026-11-09 without the drill being returned, every request for it would be refused, whatever its dates, until Alice marks it returned.
+When: Bob requests 2026-11-14 to 2026-11-16, Alice requests her own drill, or someone requests a start date of 2026-11-09, a start more than 90 days ahead (2027-02-09), or 31 days (2026-11-15 to 2026-12-15).
+Then: all five are refused. A request from Bob for 2026-11-15 to 2026-11-16 is accepted, and so would be one starting on 2027-02-08 or one of 30 days. Had Carol's loan ended on 2026-11-09 without the drill being returned, every request for it would be refused, whatever its dates, until Alice marks it returned.
 
 <a id="scenario-rule-010"></a>
 

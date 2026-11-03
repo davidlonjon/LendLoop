@@ -5,6 +5,17 @@ export function todayUtc(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+// The booking window (RULE-009): a request starts at most 90 days from today
+// and lasts at most 30 days. It keeps a tool's approved loans, which Convex
+// reads on every request and approval, to a few months' worth.
+export const MAX_DAYS_AHEAD = 90;
+export const MAX_LOAN_DAYS = 30;
+
+/** The day a number of days after the given one. */
+export function addDays(day: string, days: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
 export function isCalendarDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return false;
@@ -34,6 +45,12 @@ export function requestDatesProblem(dates: DateRange, today: string): string | n
   }
   if (dates.endDate < dates.startDate) {
     return "The end date can't be before the start date.";
+  }
+  if (dates.startDate > addDays(today, MAX_DAYS_AHEAD)) {
+    return `The start date can be at most ${MAX_DAYS_AHEAD} days from today.`;
+  }
+  if (daysIncluded(dates) > MAX_LOAN_DAYS) {
+    return `A loan can last at most ${MAX_LOAN_DAYS} days.`;
   }
   return null;
 }
