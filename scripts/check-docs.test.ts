@@ -32,7 +32,6 @@ function project(files: Record<string, string | null> = {}): string {
     "docs/rules.md": RULES,
     "docs/scenarios.md": SCENARIOS,
     "docs/behaviors.md": `# Index\n\n| ID | Status | Rule | Scenario | Tests |\n|---|---|---|---|---|\n${INDEX_ROW}\n`,
-    "scripts/check-docs.ts": "// placeholder\n",
     ...files,
   };
   for (const [name, content] of Object.entries(base)) {

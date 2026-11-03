@@ -5,16 +5,9 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
-const REQUIRED = [
-  "README.md",
-  "AGENTS.md",
-  "SPEC.md",
-  "docs/current-state.md",
-  "docs/workflow.md",
-  "scripts/check-docs.ts",
-];
+const REQUIRED = ["README.md", "AGENTS.md", "SPEC.md", "docs/current-state.md", "docs/workflow.md"];
 
 const INLINE_LINK = /!?\[([^\]\n]*)\]\(\s*(<[^>\n]+>|[^)\n]+)\)/g;
 const EXPLICIT_ID = /<a\s+id=["']([^"']+)["']\s*><\/a>/g;
@@ -286,13 +279,7 @@ export function checkDocs(rootDir: string): CheckResult {
 }
 
 function main(): number {
-  const flag = process.argv.indexOf("--root");
-  const root = flag === -1 ? fileURLToPath(new URL("..", import.meta.url)) : process.argv[flag + 1];
-  if (root === undefined) {
-    console.error("Usage: --root <directory>");
-    return 2;
-  }
-  const { errors, summary } = checkDocs(root);
+  const { errors, summary } = checkDocs(fileURLToPath(new URL("..", import.meta.url)));
   if (errors.length) {
     console.error("Documentation checks failed:");
     for (const error of errors) console.error("- " + error);
@@ -302,6 +289,6 @@ function main(): number {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (import.meta.main) {
   process.exit(main());
 }

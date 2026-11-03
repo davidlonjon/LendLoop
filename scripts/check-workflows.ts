@@ -4,8 +4,8 @@
 // successful runs. Also checks that no value from .env appears in a workflow.
 // Runs with Node 22.18+ (built-in TypeScript support), no dependencies.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /** The credentials n8n/start.sh creates. Workflows may reference only these. */
 export const KNOWN_CREDENTIALS: Record<string, string> = {
@@ -137,13 +137,7 @@ export function checkWorkflows(root: string) {
 }
 
 function main(): number {
-  const flag = process.argv.indexOf("--root");
-  const root = flag === -1 ? fileURLToPath(new URL("..", import.meta.url)) : process.argv[flag + 1];
-  if (root === undefined) {
-    console.error("Usage: --root <directory>");
-    return 2;
-  }
-  const { errors, summary } = checkWorkflows(root);
+  const { errors, summary } = checkWorkflows(fileURLToPath(new URL("..", import.meta.url)));
   if (errors.length) {
     console.error("Workflow checks failed:");
     for (const error of errors) console.error("- " + error);
@@ -153,6 +147,6 @@ function main(): number {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (import.meta.main) {
   process.exit(main());
 }

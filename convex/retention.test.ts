@@ -1,11 +1,17 @@
 import { describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { allItems, first, freezeToday, neighborhood, pageOf, setToday } from "./test.fixtures";
+import {
+  allItems,
+  first,
+  freezeToday,
+  neighborhood,
+  pageOf,
+  setToday,
+  type World,
+} from "./test.fixtures";
 
 freezeToday("2026-10-01");
-
-type World = Awaited<ReturnType<typeof neighborhood>>;
 
 /** A notification for Bob's loan of the drill, in the given state. */
 async function notification(world: World, status: Doc<"outbox">["status"]) {
@@ -34,8 +40,6 @@ async function notification(world: World, status: Doc<"outbox">["status"]) {
   return { loanId, outboxId };
 }
 
-const row = (world: World, outboxId: Id<"outbox">) =>
-  world.t.run(async (ctx) => (await ctx.db.get("outbox", outboxId))!);
 const clear = (world: World) => world.t.mutation(internal.outbox.clearOldRecipients, {});
 
 describe("RULE-021: notifications forget their recipient after 30 days", () => {
@@ -55,13 +59,15 @@ describe("RULE-021: notifications forget their recipient after 30 days", () => {
     // 29 days later, nothing changes.
     setToday("2026-10-30");
     await clear(world);
-    expect((await row(world, delivered.outboxId)).payload.recipientEmail).toBe("bob@example.com");
+    expect((await world.outboxRow(delivered.outboxId)).payload.recipientEmail).toBe(
+      "bob@example.com",
+    );
 
     // Two days later, the email and first name are gone from both.
     setToday("2026-11-01");
     await clear(world);
     for (const { outboxId } of [delivered, failed]) {
-      const cleared = await row(world, outboxId);
+      const cleared = await world.outboxRow(outboxId);
       expect(cleared.payload).toEqual({
         toolName: "Drill",
         startDate: "2026-10-05",
@@ -70,10 +76,12 @@ describe("RULE-021: notifications forget their recipient after 30 days", () => {
       });
       expect(cleared).toMatchObject({ type: "request_approved", clearedAt: Date.now() });
     }
-    expect((await row(world, delivered.outboxId)).status).toBe("delivered");
-    expect((await row(world, failed.outboxId)).status).toBe("failed");
+    expect((await world.outboxRow(delivered.outboxId)).status).toBe("delivered");
+    expect((await world.outboxRow(failed.outboxId)).status).toBe("failed");
     // One still being delivered keeps them until it is delivered or fails.
-    expect((await row(world, pending.outboxId)).payload.recipientEmail).toBe("bob@example.com");
+    expect((await world.outboxRow(pending.outboxId)).payload.recipientEmail).toBe(
+      "bob@example.com",
+    );
 
     // The activity line and the admin view still read what they need.
     const mine = await pageOf(world.bob.query(api.loans.listMine, { ...allItems }));
@@ -91,7 +99,7 @@ describe("RULE-021: notifications forget their recipient after 30 days", () => {
     await expect(world.dana.mutation(api.admin.retryDelivery, { outboxId })).rejects.toThrow(
       "This delivery is more than 30 days old, so its recipient's details were cleared.",
     );
-    expect((await row(world, outboxId)).status).toBe("failed");
+    expect((await world.outboxRow(outboxId)).status).toBe("failed");
   });
 
   test("a large backlog is cleared in batches, each run scheduling the next", async () => {
@@ -103,7 +111,7 @@ describe("RULE-021: notifications forget their recipient after 30 days", () => {
     setToday("2026-11-01");
     await clear(world);
     await world.t.finishAllScheduledFunctions(vi.runAllTimers);
-    const rows = await world.t.run((ctx) => ctx.db.query("outbox").collect());
+    const rows = await world.outbox();
     expect(rows).toHaveLength(250);
     expect(rows.every((r) => r.payload.recipientEmail === undefined && r.clearedAt)).toBe(true);
   });

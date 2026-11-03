@@ -2,17 +2,8 @@ import { convexTest, type TestConvex } from "convex-test";
 import { makeFunctionReference } from "convex/server";
 import { describe, expect, test } from "vitest";
 import schema from "./schema";
+import { allItems, drillFields } from "./test.fixtures";
 import { modules } from "./test.setup";
-
-const listing = {
-  name: "Drill",
-  category: "Power tools",
-  condition: "Good",
-  description: "Cordless.",
-} as const;
-
-// Pagination options for the lists, which read one page at a time.
-const page = { paginationOpts: { numItems: 10, cursor: null } };
 
 // Checks that cover every function the browser can call, so a new function
 // cannot skip them. Each new public function must be added to sampleArgs, with
@@ -27,7 +18,7 @@ async function sampleArgs(
       role: "user",
       trustedLender: false,
     });
-    const toolId = await ctx.db.insert("tools", { ownerId: userId, ...listing });
+    const toolId = await ctx.db.insert("tools", { ownerId: userId, ...drillFields });
     const loanId = await ctx.db.insert("loans", {
       toolId,
       borrowerId: userId,
@@ -54,10 +45,10 @@ async function sampleArgs(
     return { userId, toolId, loanId, outboxId, photoId };
   });
   return {
-    "admin:listAuditLog": { ...page },
+    "admin:listAuditLog": allItems,
     "admin:listFailedAutomations": {},
-    "admin:listLenders": { ...page },
-    "admin:listLoans": { ...page, status: "approved" },
+    "admin:listLenders": allItems,
+    "admin:listLoans": { ...allItems, status: "approved" },
     "admin:retryDelivery": { outboxId },
     "admin:setTrustedLender": { userId, trusted: true },
     "admin:summary": {},
@@ -65,19 +56,19 @@ async function sampleArgs(
     "loans:cancel": { loanId },
     "loans:counts": {},
     "loans:decline": { loanId },
-    "loans:listIncoming": { ...page },
-    "loans:listMine": { ...page },
+    "loans:listIncoming": allItems,
+    "loans:listMine": allItems,
     "loans:markReturned": { loanId },
     "loans:request": { toolId, startDate: "2099-02-01", endDate: "2099-02-02" },
     "photos:discardUpload": { photoId },
     "photos:upload": { bytes: new ArrayBuffer(8) },
-    "tools:create": listing,
+    "tools:create": drillFields,
     "tools:get": { toolId },
-    "tools:listAll": { ...page },
-    "tools:listMine": { ...page },
-    "tools:listPublic": { ...page },
+    "tools:listAll": allItems,
+    "tools:listMine": allItems,
+    "tools:listPublic": allItems,
     "tools:remove": { toolId },
-    "tools:update": { toolId, ...listing },
+    "tools:update": { toolId, ...drillFields },
     "users:current": {},
     "users:ensureCurrent": {},
   };

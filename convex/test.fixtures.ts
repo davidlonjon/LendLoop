@@ -116,11 +116,29 @@ export async function neighborhood() {
   const loan = async (loanId: Id<"loans">) =>
     await t.run(async (ctx) => (await ctx.db.get("loans", loanId))!);
 
+  /** Every notification in the outbox, and one by its ID. */
+  const outbox = async () => await t.run((ctx) => ctx.db.query("outbox").collect());
+  const outboxRow = async (outboxId: Id<"outbox">) =>
+    await t.run(async (ctx) => (await ctx.db.get("outbox", outboxId))!);
+
   /** Notifications recorded so far, as [type, recipient email]. */
   const notifications = async () =>
-    (await t.run((ctx) => ctx.db.query("outbox").collect())).map(
-      (row) => [row.type, row.payload.recipientEmail] as const,
-    );
+    (await outbox()).map((row) => [row.type, row.payload.recipientEmail] as const);
 
-  return { t, alice, bob, carol, dana, ids, drill, insertLoan, loan, notifications };
+  return {
+    t,
+    alice,
+    bob,
+    carol,
+    dana,
+    ids,
+    drill,
+    insertLoan,
+    loan,
+    outbox,
+    outboxRow,
+    notifications,
+  };
 }
+
+export type World = Awaited<ReturnType<typeof neighborhood>>;

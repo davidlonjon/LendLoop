@@ -2,7 +2,15 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import { MAX_AGE_SECONDS, signatureHeaders, verifySignature } from "./lib/signing";
 import type { Id } from "./_generated/dataModel";
-import { allItems, first, freezeToday, neighborhood, pageOf, setToday } from "./test.fixtures";
+import {
+  allItems,
+  first,
+  freezeToday,
+  neighborhood,
+  pageOf,
+  setToday,
+  type World,
+} from "./test.fixtures";
 
 freezeToday();
 
@@ -19,8 +27,6 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
-
-type World = Awaited<ReturnType<typeof neighborhood>>;
 
 /** Stands in for n8n's webhook. Each call takes the next outcome; the last repeats. */
 function fakeN8n(outcomes: Array<"ok" | "down" | number>) {
@@ -72,9 +78,6 @@ async function fromN8n(
 const overdueList = async (t: World["t"]) => await (await fromN8n(t, "/n8n/overdue-loans")).json();
 const events = async (t: World["t"]) =>
   await t.run((ctx) => ctx.db.query("automationEvents").collect());
-const outboxRows = async (t: World["t"]) => await t.run((ctx) => ctx.db.query("outbox").collect());
-const outboxRow = async (t: World["t"], id: Id<"outbox">) =>
-  await t.run((ctx) => ctx.db.get("outbox", id));
 
 /** Ends a row's scheduled attempt without a result, as a backend restart mid-delivery would. */
 async function stopAttempt(t: World["t"], id: Id<"outbox">) {
@@ -96,7 +99,7 @@ async function approveBobsRequest(world: World) {
     status: "pending",
   });
   await world.alice.mutation(api.loans.approve, { loanId: request });
-  const row = first(await outboxRows(world.t));
+  const row = first(await world.outbox());
   return { request, row };
 }
 
@@ -388,7 +391,7 @@ describe("RULE-018: failures are retried, then made visible", () => {
     }
     await after(24 * 60 * 60 * 1000);
     expect(calls).toHaveLength(5);
-    expect(await world.t.run((ctx) => ctx.db.get("outbox", row._id))).toMatchObject({
+    expect(await world.outboxRow(row._id)).toMatchObject({
       status: "failed",
       attempts: 5,
       lastError: "fetch failed",
@@ -403,7 +406,7 @@ describe("RULE-018: failures are retried, then made visible", () => {
 
     expect(calls).toHaveLength(3);
     expect(new Set(calls.map((call) => JSON.parse(call.body).eventId))).toEqual(new Set([row._id]));
-    const delivered = await world.t.run((ctx) => ctx.db.get("outbox", row._id));
+    const delivered = await world.outboxRow(row._id);
     expect(delivered).toMatchObject({ status: "delivered", attempts: 3 });
     expect(delivered?.lastError).toBeUndefined();
   });
@@ -415,14 +418,14 @@ describe("RULE-018: failures are retried, then made visible", () => {
     await stopAttempt(world.t, row._id);
 
     await world.t.mutation(internal.outbox.sweepStuckDeliveries, {});
-    expect(await outboxRow(world.t, row._id)).toMatchObject({
+    expect(await world.outboxRow(row._id)).toMatchObject({
       status: "pending",
       attempts: 1,
       lastError: "The delivery attempt stopped before it recorded a result.",
     });
     await world.t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(calls).toHaveLength(1);
-    expect(await outboxRow(world.t, row._id)).toMatchObject({ status: "delivered", attempts: 2 });
+    expect(await world.outboxRow(row._id)).toMatchObject({ status: "delivered", attempts: 2 });
   });
 
   test("a stopped last attempt marks the delivery failed", async () => {
@@ -435,7 +438,7 @@ describe("RULE-018: failures are retried, then made visible", () => {
     await world.t.mutation(internal.outbox.sweepStuckDeliveries, {});
     await world.t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(calls).toHaveLength(0);
-    expect(await outboxRow(world.t, row._id)).toMatchObject({ status: "failed", attempts: 5 });
+    expect(await world.outboxRow(row._id)).toMatchObject({ status: "failed", attempts: 5 });
   });
 
   test("the sweep leaves attempts that are waiting or done alone", async () => {
@@ -456,13 +459,13 @@ describe("RULE-018: failures are retried, then made visible", () => {
     );
 
     await world.t.mutation(internal.outbox.sweepStuckDeliveries, {});
-    expect(await outboxRow(world.t, row._id)).toMatchObject({ status: "pending", attempts: 0 });
-    expect(await outboxRow(world.t, older)).toMatchObject({ status: "pending", attempts: 0 });
+    expect(await world.outboxRow(row._id)).toMatchObject({ status: "pending", attempts: 0 });
+    expect(await world.outboxRow(older)).toMatchObject({ status: "pending", attempts: 0 });
     await world.t.finishAllScheduledFunctions(vi.runAllTimers);
     await world.t.mutation(internal.outbox.sweepStuckDeliveries, {});
     await world.t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(calls).toHaveLength(1);
-    expect(await outboxRow(world.t, row._id)).toMatchObject({ status: "delivered", attempts: 1 });
+    expect(await world.outboxRow(row._id)).toMatchObject({ status: "delivered", attempts: 1 });
   });
 
   test("a missing webhook address fails visibly instead of silently", async () => {
@@ -473,7 +476,7 @@ describe("RULE-018: failures are retried, then made visible", () => {
     await world.t.finishAllScheduledFunctions(vi.runAllTimers);
 
     expect(calls).toHaveLength(0);
-    expect(await world.t.run((ctx) => ctx.db.get("outbox", row._id))).toMatchObject({
+    expect(await world.outboxRow(row._id)).toMatchObject({
       status: "failed",
       lastError: "N8N_WEBHOOK_URL or CONVEX_TO_N8N_SECRET is not set in Convex.",
     });
@@ -614,7 +617,7 @@ describe("RULE-018: failures are shown to admins", () => {
     fakeN8n(["down"]);
     const { row } = await approveBobsRequest(world);
     await world.t.finishAllScheduledFunctions(vi.runAllTimers);
-    const outbox = () => world.t.run((ctx) => ctx.db.get("outbox", row._id));
+    const outbox = () => world.outboxRow(row._id);
     expect(await outbox()).toMatchObject({ status: "failed", attempts: 5 });
 
     // Only admins, and only a failed delivery.

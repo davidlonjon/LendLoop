@@ -2,11 +2,18 @@ import { describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { hasHiddenDetails, withoutHiddenDetails } from "./lib/photos";
-import { allItems, drillFields, first, freezeToday, neighborhood, pageOf } from "./test.fixtures";
+import {
+  allItems,
+  drillFields,
+  first,
+  freezeToday,
+  neighborhood,
+  pageOf,
+  type World,
+} from "./test.fixtures";
 
 freezeToday();
 
-type World = Awaited<ReturnType<typeof neighborhood>>;
 type Caller = World["alice"];
 
 // The first bytes of each kind of file, as the upload checks them.

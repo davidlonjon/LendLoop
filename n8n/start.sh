@@ -35,5 +35,4 @@ n8n publish:workflow --id=llErrorHandler01
 
 # n8n itself doesn't need the secrets as environment variables any more.
 unset CONVEX_TO_N8N_SECRET N8N_TO_CONVEX_SECRET
-trap - EXIT
 exec n8n start

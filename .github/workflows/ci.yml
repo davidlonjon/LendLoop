@@ -38,10 +38,12 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test:coverage
-      - run: node --test scripts/check-docs.test.ts scripts/check-workflows.test.ts scripts/check-characters.test.ts
-      - run: npm run check:docs
-      - run: npm run check:workflows
-      - run: npm run check:characters
+      - run: node --test "scripts/*.test.ts"
+      - run: node scripts/check-docs.ts
+      - run: node scripts/check-workflows.ts
+      - run: node scripts/check-characters.ts
+      # Whitespace errors in every tracked file: the whole tree against an empty one.
+      - run: git diff --check "$(git hash-object -t tree /dev/null)" HEAD
       - run: npx knip
       # Production dependencies only: the dev tools' advisories are tracked by
       # Dependabot (docs/workflow.md).
