@@ -299,7 +299,7 @@ npm run format:check && npm run lint && npm run typecheck && npm run build
 ```
 
 ```bash
-node scripts/check-docs.ts && node scripts/check-workflows.ts
+node scripts/check-docs.ts && node scripts/check-workflows.ts && node scripts/check-characters.ts
 ```
 
 End-to-end tests, in Chromium, and the photo flow in WebKit too, Safari's engine, which draws photos differently, against the running app (`npx convex dev` and `npm run dev`, with the seed data). They need the Clerk keys, as the app does, and two users of your Clerk instance, such as `lender+clerk_test@example.com` and `borrower+clerk_test@example.com` added in the Clerk dashboard; Clerk's testing helpers sign them in by email, with no password or code. Without the keys or the users, they skip and say why. The first time, install Playwright's Chromium and WebKit:
@@ -314,7 +314,7 @@ E2E_LENDER_EMAIL=lender+clerk_test@example.com E2E_BORROWER_EMAIL=borrower+clerk
 
 One test checks the signed-out home page; another has a lender list a tool, a borrower request it from today, the lender approve it and mark it returned while the borrower sees each status, and the lender remove the listing at the end; the third has the lender add a photo, which Convex refuses when its bytes aren't an image, see it on the listing and the tool's page, then remove it. CI doesn't run them.
 
-The tests run the Convex functions in memory with `convex-test`. `check-docs` checks that links between the documents work and that the archived brief is unchanged. `check-workflows` checks that the exported workflows hold no secrets (including any value from your `.env`) and no pinned data, and that they keep no data from successful runs. CI runs them all on every pull request, with test coverage, unused-code and dependency checks and a secret scan, and Git hooks format and lint what you commit. See [workflow](docs/workflow.md#verification).
+The tests run the Convex functions in memory with `convex-test`. `check-docs` checks that links between the documents work and that the archived brief is unchanged. `check-workflows` checks that the exported workflows hold no secrets (including any value from your `.env`) and no pinned data, and that they keep no data from successful runs. `check-characters` checks that no file holds invisible control or text-direction characters, which could make code read differently from what it does. CI runs them all on every pull request, with test coverage, unused-code and dependency checks and a secret scan, and Git hooks format and lint what you commit. See [workflow](docs/workflow.md#verification).
 
 ## Where to look
 
