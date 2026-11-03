@@ -97,6 +97,8 @@ You need Node 22.18 or later, Docker with Compose, and a free Clerk account. Con
 npm install
 ```
 
+With npm 10, this rewrites `package-lock.json` without its `libc` fields; npm 11 leaves it as it is, and what is installed is the same either way. The vulnerabilities it may report are in the development tools: CI checks the app's own dependencies with `npm audit --omit=dev`.
+
 ```bash
 cp .env.example .env.local
 ```
@@ -264,8 +266,8 @@ What I would change:
 - **Configuration.** The Convex address in the workflows and the admin's email address are written in the workflow JSON today; production would keep one copy per environment, deployed from CI.
 - **Network.** HTTPS everywhere, with HSTS, and n8n reachable from the internet only at its webhook path. The local Convex backend listens on all interfaces, which is acceptable for development only.
 - **Secrets.** A secret manager, and rotation without downtime: accept the old and the new secret during a changeover. n8n gets its secrets as mounted files (Docker secrets) rather than environment variables, so they don't stay in the container's configuration.
-- **Reliability.** A "send again" button on failed deliveries. Delivery is at least once: an attempt that reached n8n but stopped before Convex recorded it is sent again, so the n8n side could also check whether an event was already emailed.
-- **Abuse.** Rate limits on requests and listings per user, and moderation tools beyond removal.
+- **Reliability.** Admins can already send a failed delivery again from the Admin page. Delivery is at least once: an attempt that reached n8n but stopped before Convex recorded it is sent again, so the n8n side could also check whether an event was already emailed.
+- **Abuse.** Each user already has limits: 10 active listings, 10 pending requests and 10 photos waiting to be saved ([RULE-020](docs/rules.md#rule-020), [RULE-006](docs/rules.md#rule-006)). Production would add limits over time, such as requests per hour, and moderation tools beyond removal.
 - **Users and data.** Keep users in sync with Clerk through its webhooks (deleted accounts, changed emails) instead of on each visit. Define retention for what is still kept for good: accounts, listings, loans and the audit log (notifications already lose their recipient after 30 days). Backups.
 - **Time.** "Today" is UTC everywhere; a real neighborhood would use its own time zone.
 - **Monitoring.** Sentry for errors in the browser and in Convex functions, and Convex's and n8n's logs sent to Datadog or CloudWatch, with alerts on error rates and on failed deliveries. Failures also go to an on-call channel.
