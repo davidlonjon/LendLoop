@@ -320,6 +320,39 @@ describe("RULE-006: listing fields are checked in Convex", () => {
       "Drill",
     );
   });
+
+  test("no control or direction-changing characters, except line breaks in a description", async () => {
+    const { t, alice, drill } = await neighborhood();
+    const inName = "Use letters, numbers and punctuation only in the name.";
+    const inDescription =
+      "Use letters, numbers, punctuation and line breaks only in the description.";
+    // A line break, a tab, a bell, and U+202E, which shows what follows it reversed.
+    for (const name of ["Drill\nNew", "Drill\tNew", "Drill\u0007", "Drill \u202Elpm.exe"]) {
+      await expect(alice.mutation(api.tools.create, { ...drillFields, name })).rejects.toThrow(
+        inName,
+      );
+    }
+    // A null, a next-line from the C1 range, and text isolated in another direction.
+    for (const description of ["Two batteries\u0000", "Good\u0085drill", "Ask \u2066first\u2069"]) {
+      await expect(
+        alice.mutation(api.tools.create, { ...drillFields, description }),
+      ).rejects.toThrow(inDescription);
+    }
+    await expect(
+      alice.mutation(api.tools.update, { toolId: drill, ...drillFields, name: "Drill\u202E" }),
+    ).rejects.toThrow(inName);
+    expect(await t.run((ctx) => ctx.db.query("tools").collect())).toHaveLength(1);
+
+    // Line breaks in a description, accents, other scripts and emoji, joined
+    // ones included, are fine.
+    await alice.mutation(api.tools.create, {
+      ...drillFields,
+      name: "Perceuse à percussion 🔧",
+      description: "Two batteries.\nCharger included.\r\nAsk first.",
+    });
+    await alice.mutation(api.tools.create, { ...drillFields, name: "مثقاب 👩‍🔧 ドリル" });
+    expect(await t.run((ctx) => ctx.db.query("tools").collect())).toHaveLength(3);
+  });
 });
 
 describe("RULE-007: removing a listing hides it and keeps its history", () => {

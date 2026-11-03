@@ -56,10 +56,10 @@ A photo carries no hidden details: Convex refuses one with EXIF or XMP, where ph
 
 ### RULE-006 — Listing fields are checked in Convex
 
-- Name: required, at most 80 characters.
+- Name: required, at most 80 characters, with no control characters (line breaks, tabs and the like) and none of the characters that reverse or isolate the direction of the text after them, which could make a name read differently from what it holds, on the page and in emails.
 - Category: one of Power tools, Hand tools, Garden, Kitchen, Camping, Cleaning, Other.
 - Condition: one of New, Good, Fair, Worn.
-- Description: required, at most 280 characters.
+- Description: required, at most 280 characters, with none of those characters either, except line breaks.
 - Photo: optional, a JPEG, PNG or WebP image of at most 5 MB. Convex checks the file's size and its first bytes before storing it, whatever its name or the type the browser gives, and stores it with the type its bytes show. It must carry no hidden details ([RULE-005](#rule-005)); the form redraws each photo, at most 1,600 pixels on its longest side, then keeps only the picture's blocks, since Safari adds EXIF (the picture's size and colors) to the file it draws. Only the user who uploaded a photo can save it with a listing, and only with one. A photo picked and then replaced, removed or left unsaved is deleted; a daily job deletes any upload not saved with a listing a day after it came, and a user has at most 10 photos waiting to be saved. Replacing or removing a listing's photo deletes the old file, and so does removing the listing.
 
 Convex rejects anything else, whatever the form allows.

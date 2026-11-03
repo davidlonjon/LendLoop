@@ -26,6 +26,11 @@ const listingFields = {
   description: v.string(),
 };
 
+// Control characters, such as line breaks, tabs and null, and the characters
+// that reverse or isolate the direction of the text after them, which can make
+// a name read differently from what it holds, on the page and in emails.
+const HIDDEN_CHARACTERS = /[\p{Cc}‪-‮⁦-⁩]/u;
+
 /** RULE-006. The validators above already limit the category and condition. */
 function checkListing(fields: {
   name: string;
@@ -46,6 +51,15 @@ function checkListing(fields: {
   }
   if (description.length > DESCRIPTION_MAX_LENGTH) {
     throw new ConvexError(`Keep the description to ${DESCRIPTION_MAX_LENGTH} characters or fewer.`);
+  }
+  if (HIDDEN_CHARACTERS.test(name)) {
+    throw new ConvexError("Use letters, numbers and punctuation only in the name.");
+  }
+  // A description may keep its line breaks.
+  if (HIDDEN_CHARACTERS.test(description.replace(/[\r\n]/g, ""))) {
+    throw new ConvexError(
+      "Use letters, numbers, punctuation and line breaks only in the description.",
+    );
   }
   return { name, category: fields.category, condition: fields.condition, description };
 }

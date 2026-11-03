@@ -49,7 +49,7 @@ Then: the list shows `{ name: "Drill", category: "Power tools", photoUrl: null }
 ## Example for RULE-006
 
 Given: Alice is signed in.
-When: she submits a listing with category "Weapons" or a 1,000-character description by calling Convex directly, or uploads as its photo a text file named `photo.png`, or a 6 MB image, or saves a listing with a photo Bob uploaded.
+When: she submits a listing with category "Weapons", a 1,000-character description, or a name holding a line break or U+202E (which shows what follows it reversed) by calling Convex directly, or uploads as its photo a text file named `photo.png`, or a 6 MB image, or saves a listing with a photo Bob uploaded.
 Then: Convex rejects it, and nothing is saved or stored. A PNG of 1 MB is accepted, and when she replaces it later, the old file is deleted. A photo she uploads and never saves is deleted a day later.
 
 <a id="scenario-rule-007"></a>
