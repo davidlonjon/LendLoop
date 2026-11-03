@@ -11,7 +11,7 @@ Pinned to exact versions in `package.json` (current on 2026-10-30):
 - `convex` 1.48.0
 - Vitest 5.0.5 with `convex-test` 0.0.66 for tests
 
-- n8n 2.45.7 (image `docker.n8n.io/n8nio/n8n:2.45.7`, n8n's stable release on 2026-10-30) and Mailpit 1.32.0, in docker-compose
+- n8n 2.45.7 (image `docker.n8n.io/n8nio/n8n:2.45.7`, n8n's stable release on 2026-10-30) and Mailpit 1.32.0, in docker-compose, each image pinned by its digest as well as its tag, and each container without Linux capabilities or a way to gain privileges
 
 - shadcn/ui components in `components/ui/` (on Radix, through the `radix-ui` package), lucide icons, sonner for toasts, react-day-picker for the calendar, and Plus Jakarta Sans, since the redesign of 2026-11-02 ([decision 0009](decisions/0009-ui-redesign.md)). LendLoop's colours are tokens in `app/globals.css`, light and dark, and components use them by name (`bg-primary`, `text-muted-foreground`).
 

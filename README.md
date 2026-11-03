@@ -256,6 +256,8 @@ Delivery is at least once. If n8n sends an email but every retry of its write-ba
 
 **Secrets.** Clerk keys live in `.env.local`, the signing secrets in Convex's environment and in `.env` for Docker Compose, and all of these files are ignored by git. In n8n, workflows read them only from encrypted credentials, which they reference by ID, and environment variables are blocked in workflow expressions. `n8n/start.sh` builds the credentials from the container's environment, then unsets the secrets before starting n8n, so the n8n process doesn't have them; the container's configuration still does, as `docker inspect` or a `docker compose exec` shell shows. `node scripts/check-workflows.ts` fails if a workflow holds anything that looks like a secret, or any value from your `.env`. n8n and Mailpit listen on `127.0.0.1` only.
 
+**Containers.** Both images are pinned by their digest as well as their tag, so a tag moved to other contents isn't pulled, and Dependabot proposes new versions. Both containers run without Linux capabilities, and no process in them can gain privileges. n8n runs as its own user; Mailpit's image runs as root, which without capabilities can do little more than another user.
+
 ## Running it in production
 
 What I would change:

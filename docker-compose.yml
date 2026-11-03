@@ -1,15 +1,21 @@
 # n8n runs LendLoop's workflows, and Mailpit receives every email they send.
 # Convex runs on the host (`npx convex dev`). See the README for setup.
+# Each image is pinned by its digest as well as its tag, so a tag moved to
+# other contents isn't pulled; Dependabot proposes new versions.
 name: lendloop
 
 services:
   n8n:
-    image: docker.n8n.io/n8nio/n8n:2.45.7
+    image: docker.n8n.io/n8nio/n8n:2.45.7@sha256:9a8d8dcea75667496695d7810d7e1fe018a65efb36cc499d347f3931b3957b5d
     # Imports the credentials and workflows on every start, then starts n8n.
     entrypoint: ["/sbin/tini", "--", "/bin/sh", "/lendloop/start.sh"]
     # Back after a crash or a reboot, unless stopped on purpose. n8n doesn't
     # catch up a scheduled run it missed; Convex reports one (RULE-018).
     restart: unless-stopped
+    # No Linux capabilities, and no process can gain privileges, through a
+    # setuid program for example. n8n runs as its own user, node.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     ports:
       - "127.0.0.1:5678:5678"
     environment:
@@ -46,8 +52,13 @@ services:
       - mailpit
 
   mailpit:
-    image: axllent/mailpit:v1.32.0
+    image: axllent/mailpit:v1.32.0@sha256:0790692be935ea4420d085694f7985b1f692ca6a8771ab0e0bd8ba75ac180498
     restart: unless-stopped
+    # No Linux capabilities, and no process can gain privileges, through a
+    # setuid program for example. Mailpit's image runs as root: without
+    # capabilities, root in the container can do little more than another user.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     ports:
       # The inbox, at http://localhost:8025. n8n sends to mailpit:1025 inside Docker.
       - "127.0.0.1:8025:8025"
