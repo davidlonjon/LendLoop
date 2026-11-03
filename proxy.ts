@@ -11,9 +11,12 @@ const convexOrigins = convexUrl ? [convexUrl, convexUrl.replace(/^http/, "ws")] 
 
 export default clerkMiddleware({
   // A Content-Security-Policy on every page. Clerk's defaults allow its own
-  // scripts, frames and API. "strict" adds a nonce per request, which Next.js
-  // puts on its own scripts, so no other inline script runs. No site can
-  // frame these pages, and plugins and <base> tags are refused.
+  // scripts, frames and API, and also Stripe and Google Maps, which the app
+  // doesn't use and the helper can't drop; the owner chose to keep the helper,
+  // which Clerk keeps current, over a policy written by hand (2026-11-03).
+  // "strict" adds a nonce per request, which Next.js puts on its own scripts,
+  // so no other inline script runs. No site can frame these pages, and
+  // plugins and <base> tags are refused.
   contentSecurityPolicy: {
     strict: true,
     directives: {
