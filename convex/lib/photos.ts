@@ -30,61 +30,118 @@ type PhotoType = NonNullable<ReturnType<typeof photoType>>;
 const ascii = (bytes: Uint8Array, start: number, length: number) =>
   String.fromCharCode(...bytes.subarray(start, start + length));
 
+/** A run of the file's bytes, from start up to end, and whether it is part of the picture. */
+type Block = { start: number; end: number; picture: boolean };
+
 /**
- * Whether the photo carries EXIF or XMP, where cameras and phones write
- * details such as the GPS position it was taken at. The public list shows
- * photos to anyone, so a lender's home could be found from one (RULE-005).
- * Walks the file's blocks as image readers do: JPEG segments up to the
- * image data, PNG chunks, WebP chunks.
+ * The photo's blocks, read as image readers do: JPEG segments up to the image
+ * data, then the data up to its end marker; PNG chunks up to the end chunk;
+ * WebP chunks within the size its header gives. A block isn't part of the
+ * picture when it holds EXIF or XMP, where cameras and phones write details
+ * such as the GPS position a photo was taken at, IPTC, comments or text,
+ * which can name a place, or when it comes after the image's end, where
+ * phones put a second image with its own EXIF.
  */
-export function hasHiddenDetails(bytes: Uint8Array, type: PhotoType): boolean {
+function blocksOf(bytes: Uint8Array, type: PhotoType): Block[] {
+  const blocks: Block[] = [];
+  /** Records a block, cut at the file's end, and returns where the next starts. */
+  const add = (start: number, end: number, picture: boolean) => {
+    const cut = Math.min(end, bytes.length);
+    if (cut > start) blocks.push({ start, end: cut, picture });
+    return cut;
+  };
   if (type === "image/jpeg") {
-    let at = 2;
+    let at = add(0, 2, true);
     while (at + 4 <= bytes.length && bytes[at] === 0xff) {
       const marker = bytes[at + 1]!;
-      if (marker === 0xda) break; // Start of the image data.
+      if (marker === 0xda) {
+        // The image data. Its end marker, 0xFF 0xD9, can't occur inside it,
+        // so whatever follows the first one is something else.
+        let end = at + 2;
+        while (end + 1 < bytes.length && !(bytes[end] === 0xff && bytes[end + 1] === 0xd9)) {
+          end++;
+        }
+        add(add(at, end + 2, true), bytes.length, false);
+        return blocks;
+      }
       if (marker === 0xff || (marker >= 0xd0 && marker <= 0xd8) || marker === 0x01) {
-        at += marker === 0xff ? 1 : 2; // Fill byte, or a marker without length.
+        at = add(at, at + (marker === 0xff ? 1 : 2), true); // Fill byte, or a marker without length.
         continue;
       }
       const length = (bytes[at + 2]! << 8) | bytes[at + 3]!;
       if (length < 2) break;
       const body = ascii(bytes, at + 4, 29);
-      if (
-        marker === 0xe1 &&
-        (body.startsWith("Exif") || body.startsWith("http://ns.adobe.com/xap/"))
-      ) {
-        return true;
-      }
-      at += 2 + length;
+      const details =
+        (marker === 0xe1 &&
+          (body.startsWith("Exif") || body.startsWith("http://ns.adobe.com/xap/"))) ||
+        marker === 0xed || // IPTC, in Photoshop's block.
+        marker === 0xfe; // A comment.
+      at = add(at, at + 2 + length, !details);
     }
-    return false;
+    add(at, bytes.length, true);
+    return blocks;
   }
   if (type === "image/png") {
-    let at = 8;
+    let at = add(0, 8, true);
     while (at + 8 <= bytes.length) {
       const length = new DataView(bytes.buffer, bytes.byteOffset + at, 4).getUint32(0);
       const chunk = ascii(bytes, at + 4, 4);
-      if (chunk === "IEND") break;
-      if (chunk === "eXIf") return true;
-      if (
-        ["iTXt", "tEXt", "zTXt"].includes(chunk) &&
-        ascii(bytes, at + 8, 17) === "XML:com.adobe.xmp"
-      ) {
-        return true;
+      // EXIF, and text of any kind, XMP included.
+      at = add(at, at + 12 + length, !["eXIf", "iTXt", "tEXt", "zTXt"].includes(chunk));
+      if (chunk === "IEND") {
+        add(at, bytes.length, false);
+        return blocks;
       }
-      at += 12 + length;
     }
-    return false;
+    add(at, bytes.length, true);
+    return blocks;
   }
-  let at = 12;
-  while (at + 8 <= bytes.length) {
+  // "RIFF", the size of what follows it, then "WEBP" and the chunks.
+  const end =
+    8 + Math.max(4, new DataView(bytes.buffer, bytes.byteOffset + 4, 4).getUint32(0, true));
+  let at = add(0, 12, true);
+  while (at + 8 <= Math.min(end, bytes.length)) {
     const chunk = ascii(bytes, at, 4);
-    if (chunk === "EXIF" || chunk === "XMP ") return true;
     const length = new DataView(bytes.buffer, bytes.byteOffset + at + 4, 4).getUint32(0, true);
-    at += 8 + length + (length % 2);
+    const next = Math.min(at + 8 + length + (length % 2), end);
+    at = add(at, next, chunk !== "EXIF" && chunk !== "XMP ");
   }
-  return false;
+  add(add(at, end, true), bytes.length, false);
+  return blocks;
+}
+
+/**
+ * Whether the photo carries anything besides the picture (see blocksOf). The
+ * public list shows photos to anyone, so a lender's home could be found from
+ * one (RULE-005).
+ */
+export function hasHiddenDetails(bytes: Uint8Array, type: PhotoType): boolean {
+  return blocksOf(bytes, type).some((block) => !block.picture);
+}
+
+/**
+ * The photo with its picture's blocks only. The form sends this after
+ * redrawing a photo, since a browser can add blocks to the file it draws:
+ * Safari adds EXIF, with the picture's size and colors, and an empty IPTC
+ * block, which Convex would refuse.
+ */
+export function withoutHiddenDetails(bytes: Uint8Array, type: PhotoType): Uint8Array<ArrayBuffer> {
+  const kept = blocksOf(bytes, type).filter((block) => block.picture);
+  const result = new Uint8Array(kept.reduce((size, { start, end }) => size + end - start, 0));
+  let at = 0;
+  for (const { start, end } of kept) {
+    result.set(bytes.subarray(start, end), at);
+    at += end - start;
+  }
+  if (type === "image/webp") {
+    // The header gives the size of what follows it, and an extended WebP's
+    // VP8X chunk says whether EXIF (0x08) and XMP (0x04) follow.
+    new DataView(result.buffer).setUint32(4, result.length - 8, true);
+    if (ascii(result, 12, 4) === "VP8X") {
+      result[20] = result[20]! & ~0x0c;
+    }
+  }
+  return result;
 }
 
 /**

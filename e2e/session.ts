@@ -6,7 +6,12 @@ export async function signedIn(browser: Browser, emailAddress: string): Promise<
   const page = await (await browser.newContext()).newPage();
   await page.goto("/");
   await clerk.signIn({ page, emailAddress });
-  await page.goto("/tools");
-  await expect(page.getByRole("heading", { name: "All tools" })).toBeVisible();
+  // Clerk reloads the page once the session is set, a moment after signIn
+  // returns, which can interrupt the next navigation: tried again until it
+  // lands.
+  await expect(async () => {
+    await page.goto("/tools");
+    await expect(page.getByRole("heading", { name: "All tools" })).toBeVisible();
+  }).toPass({ timeout: 30_000 });
   return page;
 }

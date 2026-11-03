@@ -21,6 +21,7 @@ Updated: 2026-11-03. Phase: built. Every requirement of the brief is met and was
 - Tests for every rule, linked from the [index](behaviors.md). For [RULE-014](rules.md#rule-014) and [RULE-016](rules.md#rule-016) to [RULE-018](rules.md#rule-018), they cover Convex's side, and n8n's side was checked live.
 - The improvements of 2026-11-02: overdue tools blocked ([RULE-009](rules.md#rule-009), [RULE-010](rules.md#rule-010)), limits per user ([RULE-020](rules.md#rule-020)), paginated lists, declared results on every public function, overdue loans made actionable, counts in the navigation, dates checked as typed, search on All tools, the Admin page's summary and Retry ([RULE-018](rules.md#rule-018), [RULE-019](rules.md#rule-019)), live relative times and one date format, loading placeholders and empty states with a next step, a green favicon after Lighthouse, retention of notification records ([RULE-021](rules.md#rule-021)), end-to-end tests (`npm run test:e2e`), a five-minute tour with screenshots in the README, and the header investigation.
 - Three rules were settled by the owner during step 2 and recorded in [decision 0007](decisions/0007-rules-for-gaps-in-the-brief.md): an overdue tool stays lent out until returned ([RULE-005](rules.md#rule-005)), approval is refused once the start date has passed ([RULE-010](rules.md#rule-010)), and a loan can't be marked returned before it starts ([RULE-012](rules.md#rule-012)).
+- A security review on 2026-11-03, at the owner's request, against OWASP's practices, secure storage, encryption and secrets: no high-severity finding. The fixes that change no rule are under "Verification evidence"; the other findings wait for the owner's decisions.
 
 ## Active objective and scope
 
@@ -116,6 +117,13 @@ Choices made in the redesign of 2026-11-02, also reversible:
 Nothing from the brief is outstanding. Ideas are under "Active objective and scope", known limits under "Blockers and unknowns", and what would change for production in the README's production note.
 
 ## Verification evidence
+
+Security review, on 2026-11-03, the fixes that change no rule, one commit each:
+
+- A page of a list holds at most 50 items, whatever size the caller asks for. A new test asks the public list for a billion items and gets 50; without the cap it got all 61.
+- The Content-Security-Policy is on every page, including paths that end like a file name, such as `/tools/x.png`, which render the app. `curl` on nine paths: every page and 404 has it; `_next/static`, `_next/image` and the two icons don't.
+- Convex's delivery to n8n doesn't follow a redirect, which would resend the signed payload elsewhere. A new test fails without it.
+- Photos: Convex now also refuses IPTC, comments, PNG text of any kind and anything after the image's end. Checking the form's redraw in Playwright's Chromium, Firefox and WebKit (JPEG, PNG and WebP) found that WebKit, Safari's engine, adds an EXIF block (size and colors only) and an empty IPTC block, which the earlier check refused too: photos couldn't be added from Safari. The form now keeps only the picture's blocks, with the same function Convex checks with. Chromium's and Firefox's files are unchanged; WebKit's lose 80 to 136 bytes, pass the check, and decode to the same size and colors. The photo end-to-end test now runs in WebKit too: it fails on the earlier form with Convex's message and passes on the new one. Two new tests fail with planted faults. Signing in for the end-to-end tests now retries its first navigation, which Clerk's reload after signing in could interrupt (it did in WebKit).
 
 Redesign, from 2026-11-02:
 

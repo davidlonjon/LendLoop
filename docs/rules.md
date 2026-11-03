@@ -48,7 +48,7 @@ Signed-out visitors see the active tools that are not lent out today. A tool is 
 
 The brief asks for name and category only. The owner chose to show photos too, knowing it departs from the brief ([decision 0009](decisions/0009-ui-redesign.md)).
 
-A photo carries no hidden details: Convex refuses one with EXIF or XMP, where phones write details such as the GPS position it was taken at, so that a photo shown to anyone can't give away where its lender lives. The form removes them before sending the photo ([RULE-006](#rule-006)).
+A photo carries no hidden details: Convex refuses one with EXIF or XMP, where phones write details such as the GPS position it was taken at, with IPTC, a comment or text, which can name a place, or with anything after the image's end, where phones put a second image with its own EXIF, so that a photo shown to anyone can't give away where its lender lives. The form removes them before sending the photo ([RULE-006](#rule-006)).
 
 ## Listings
 
@@ -60,7 +60,7 @@ A photo carries no hidden details: Convex refuses one with EXIF or XMP, where ph
 - Category: one of Power tools, Hand tools, Garden, Kitchen, Camping, Cleaning, Other.
 - Condition: one of New, Good, Fair, Worn.
 - Description: required, at most 280 characters.
-- Photo: optional, a JPEG, PNG or WebP image of at most 5 MB. Convex checks the file's size and its first bytes before storing it, whatever its name or the type the browser gives, and stores it with the type its bytes show. It must carry no EXIF or XMP ([RULE-005](#rule-005)); the form redraws each photo, at most 1,600 pixels on its longest side, which removes them. Only the user who uploaded a photo can save it with a listing, and only with one. A photo picked and then replaced, removed or left unsaved is deleted; a daily job deletes any upload not saved with a listing a day after it came, and a user has at most 10 photos waiting to be saved. Replacing or removing a listing's photo deletes the old file, and so does removing the listing.
+- Photo: optional, a JPEG, PNG or WebP image of at most 5 MB. Convex checks the file's size and its first bytes before storing it, whatever its name or the type the browser gives, and stores it with the type its bytes show. It must carry no hidden details ([RULE-005](#rule-005)); the form redraws each photo, at most 1,600 pixels on its longest side, then keeps only the picture's blocks, since Safari adds EXIF (the picture's size and colors) to the file it draws. Only the user who uploaded a photo can save it with a listing, and only with one. A photo picked and then replaced, removed or left unsaved is deleted; a daily job deletes any upload not saved with a listing a day after it came, and a user has at most 10 photos waiting to be saved. Replacing or removing a listing's photo deletes the old file, and so does removing the listing.
 
 Convex rejects anything else, whatever the form allows.
 

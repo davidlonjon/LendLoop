@@ -25,5 +25,9 @@ export default defineConfig({
       proxy: { server: process.env.HTTPS_PROXY, bypass: "localhost,127.0.0.1" },
     }),
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    // Safari's engine draws photos differently: the photo flow runs in it too.
+    { name: "webkit", use: { ...devices["Desktop Safari"] }, testMatch: "photo.spec.ts" },
+  ],
 });

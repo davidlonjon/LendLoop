@@ -297,10 +297,10 @@ npm run format:check && npm run lint && npm run typecheck && npm run build
 node scripts/check-docs.ts && node scripts/check-workflows.ts
 ```
 
-End-to-end tests, in Chromium, against the running app (`npx convex dev` and `npm run dev`, with the seed data). They need the Clerk keys, as the app does, and two users of your Clerk instance, such as `lender+clerk_test@example.com` and `borrower+clerk_test@example.com` added in the Clerk dashboard; Clerk's testing helpers sign them in by email, with no password or code. Without the keys or the users, they skip and say why. The first time, install Playwright's Chromium:
+End-to-end tests, in Chromium, and the photo flow in WebKit too, Safari's engine, which draws photos differently, against the running app (`npx convex dev` and `npm run dev`, with the seed data). They need the Clerk keys, as the app does, and two users of your Clerk instance, such as `lender+clerk_test@example.com` and `borrower+clerk_test@example.com` added in the Clerk dashboard; Clerk's testing helpers sign them in by email, with no password or code. Without the keys or the users, they skip and say why. The first time, install Playwright's Chromium and WebKit:
 
 ```bash
-npx playwright install chromium
+npx playwright install chromium webkit
 ```
 
 ```bash

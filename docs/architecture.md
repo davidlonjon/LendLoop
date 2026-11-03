@@ -76,7 +76,7 @@ flowchart LR
 |---|---|---|
 | `users` | `ensureCurrent`, `current`; internal `setRole` | [RULE-001](rules.md#rule-001), [RULE-002](rules.md#rule-002) |
 | `tools` | `create`, `update`, `remove`, `listPublic`, `listAll`, `listMine`, `get` | [RULE-004](rules.md#rule-004) to [RULE-007](rules.md#rule-007) |
-| `photos` | the action `upload`, which checks a photo's size, its first bytes and that it carries no EXIF or XMP before storing it, and `discardUpload`; internal `recordUpload`, and `deleteUnsavedUploads`, run daily at 03:40 UTC | [RULE-006](rules.md#rule-006) |
+| `photos` | the action `upload`, which checks a photo's size, its first bytes and that it carries nothing besides the picture (no EXIF, XMP, IPTC, comment, text or data after the image) before storing it, and `discardUpload`; internal `recordUpload`, and `deleteUnsavedUploads`, run daily at 03:40 UTC | [RULE-006](rules.md#rule-006) |
 | `loans` | `request`, `approve`, `decline`, `cancel`, `markReturned`, `listMine`, `listIncoming`, `counts` | [RULE-008](rules.md#rule-008) to [RULE-014](rules.md#rule-014) |
 | `admin` | `summary`, `listLenders`, `setTrustedLender`, `listLoans`, `listFailedAutomations`, `retryDelivery`, `listAuditLog` | [RULE-003](rules.md#rule-003), [RULE-018](rules.md#rule-018), [RULE-019](rules.md#rule-019) |
 | `seed` | none; internal `run`, for demo data | |
