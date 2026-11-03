@@ -16,9 +16,10 @@ const KEEP_UNSAVED_MS = 24 * 60 * 60 * 1000;
 const DELETE_BATCH = 100;
 
 /**
- * Stores a JPEG, PNG or WebP of 5 MB at most, without EXIF or XMP, with the
- * type its bytes show, and gives its ID, to save with a listing, and its
- * address, for the preview. The form re-encodes photos, which drops those.
+ * Stores a JPEG, PNG or WebP of 5 MB at most, without hidden details (see
+ * hasHiddenDetails), with the type its bytes show, and gives its ID, to save
+ * with a listing, and its address, for the preview. The form draws each photo
+ * again and keeps only the picture's blocks, so what it sends passes.
  */
 export const upload = action({
   args: { bytes: v.bytes() },

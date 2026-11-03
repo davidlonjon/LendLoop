@@ -9,7 +9,6 @@ import { modules } from "./test.setup";
 // another user and Dana is an admin. Today is 2026-11-10.
 export const TODAY = "2026-11-10";
 
-/** The first item of a list, failing the test when the list is empty. */
 /** Pagination options that read a whole list in one page, for tests. */
 export const allItems = { paginationOpts: { numItems: 1000, cursor: null } };
 
@@ -18,6 +17,7 @@ export async function pageOf<T>(result: Promise<{ page: T[] }>): Promise<T[]> {
   return (await result).page;
 }
 
+/** The first item of a list, failing the test when the list is empty. */
 export function first<T>(items: readonly T[]): T {
   const [item] = items;
   if (item === undefined) {

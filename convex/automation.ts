@@ -85,7 +85,8 @@ export const checkReminders = internalMutation({
  * nothing and still succeeds (RULE-017). Keys:
  * - notification: the event ID that Convex sent;
  * - reminder: `reminder:<loanId>:<YYYY-MM-DD>`;
- * - failure: chosen by the error workflow, such as `failure:<execution ID>`.
+ * - failure: `failure:<workflow ID>:<execution ID>:<YYYY-MM-DD>`, from the
+ *   error workflow.
  */
 export const recordEvent = internalMutation({
   args: {

@@ -40,8 +40,6 @@ export default defineSchema({
     // Search on All tools: words of the name, the last one possibly unfinished.
     .searchIndex("search_name", { searchField: "name", filterFields: ["removedAt", "category"] }),
 
-  // A borrow request, and the loan it becomes once approved. Dates are
-  // calendar days, YYYY-MM-DD, both included.
   // Photos uploaded and not yet saved with a listing (RULE-006): whose they
   // are, so that only the uploader can save one, and when they came, so that
   // a daily job deletes those left over.
@@ -51,6 +49,9 @@ export default defineSchema({
   })
     .index("by_owner", ["ownerId"])
     .index("by_storage", ["storageId"]),
+
+  // A borrow request, and the loan it becomes once approved. Dates are
+  // calendar days, YYYY-MM-DD, both included.
   loans: defineTable({
     toolId: v.id("tools"),
     borrowerId: v.id("users"),

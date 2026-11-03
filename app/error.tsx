@@ -4,8 +4,10 @@ import { useEffect } from "react";
 import { errorMessage } from "@/components/format";
 import { Button } from "@/components/common";
 
-// Shown, under the header, in place of any page whose rendering or Convex
-// query failed. A failure in the root layout itself goes to global-error.tsx.
+// Shown in place of any page whose rendering or Convex query failed. On
+// signed-in pages it replaces the header and navigation too: it wraps their
+// layout, app/(signed-in)/layout.tsx. A failure in the root layout itself
+// goes to global-error.tsx.
 export default function PageError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);

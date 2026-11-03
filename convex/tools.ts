@@ -211,7 +211,7 @@ export const remove = mutation({
 
 /**
  * The public list: active tools that are not lent out today, with only their
- * name and category (RULE-005), one page at a time, by category. A page can
+ * name, category and photo (RULE-005), one page at a time, by category. A page can
  * hold fewer tools than asked for, since lent-out ones are left out after
  * reading. The only function open to signed-out callers.
  */

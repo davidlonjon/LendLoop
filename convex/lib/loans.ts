@@ -163,8 +163,8 @@ export async function notify(ctx: MutationCtx, loanId: Id<"loans">, type: Notifi
 }
 
 /**
- * What a request list shows: the tool's name, the dates, the status and the
- * recent automation activity. Each list adds the first name of the other
+ * What a request list shows: the tool's name, category and photo, the dates,
+ * the status, whether it is overdue, and the recent automation activity. Each list adds the first name of the other
  * party, never an email.
  */
 export async function describeLoan(ctx: QueryCtx, loan: Doc<"loans">, today: string) {

@@ -67,7 +67,7 @@ flowchart LR
 - While a list loads, grey placeholders of about the same size as its items stand in for it (`Skeleton` in `components/common.tsx`), so the items land where the placeholders were; `SignedInGate` draws only a bar where the page's title will be, until the page can draw its own. An empty list says what to do next where there is a next step, such as Browse all tools on an empty My requests.
 - Relative times ("2 hours ago") share one clock that ticks each minute while one is on the page, so they stay true without a reload (`components/RelativeTime.tsx`). Dates are written "Nov 10", with the year outside the current one (`components/format.ts`).
 - Pages show a button only when the rule allows it (no Approve after the start date, no Mark returned before it), but Convex checks again and the page shows its refusal message. The Admin link appears only for admins, and the admin page shows nothing to users.
-- `app/error.tsx` shows, under the header, a page whose rendering or query failed, with Try again; `app/global-error.tsx` replaces the whole document when the root layout fails; `app/not-found.tsx` is the 404 page.
+- `app/error.tsx` replaces a page whose rendering or query failed, with Try again; on signed-in pages it replaces the header and navigation too, since it wraps their layout; `app/global-error.tsx` replaces the whole document when the root layout fails; `app/not-found.tsx` is the 404 page.
 - Forms and confirmations open in a side panel (List a tool, Edit) or a dialog (Remove), from Radix through shadcn/ui: the keyboard focus moves into them, stays inside while they are open, and goes back to the button that opened them; Escape closes them. A save, an approval or a removal that goes through is confirmed by a short message at the corner of the screen (sonner). Cancel is disabled while a save is under way, since the save would still go through.
 
 ## Convex functions (as built)
@@ -85,7 +85,7 @@ flowchart LR
 
 Shared code lives in `convex/lib/`: `audit.ts` (the only code that writes the audit log, [RULE-019](rules.md#rule-019)), `auth.ts` (who is calling), `dates.ts` (today in UTC, overlap, lent out, overdue, and the checks of a request's dates, which the request form runs too), `loans.ts` (allowed status changes, recording notifications, the request view), `outbox.ts` (scheduling delivery attempts and the retry policy), `model.ts` (the category, condition and status lists, which the UI also imports) and `signing.ts` (signing and checking requests).
 
-Every public function except `tools.listPublic` starts with `requireUser` or `requireAdmin`. `convex/access.test.ts` lists every public function and fails when a new one is missing from it, calls each without a session, and checks that none accepts a `role`.
+Every public function except `tools.listPublic` starts with `requireUser` or `requireAdmin`, or with `requireIdentity` when the session is all it needs (`users.ensureCurrent`, `users.current` and `photos.upload`). `convex/access.test.ts` lists every public function and fails when a new one is missing from it, calls each without a session, and checks that none accepts a `role`.
 
 **What each view returns.** Each query returns only what its page shows ([RULE-005](rules.md#rule-005), and the constraint in AGENTS):
 

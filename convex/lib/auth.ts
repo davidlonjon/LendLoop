@@ -5,7 +5,8 @@ import type { QueryCtx } from "../_generated/server";
 
 // The caller is always identified from the Clerk session in ctx.auth, never
 // from an argument (RULE-001). Every public function except the public tool
-// list starts with requireUser or requireAdmin.
+// list starts with requireUser or requireAdmin, or with requireIdentity when
+// the session is all it needs: the caller's own profile, and photo uploads.
 
 export async function findUserByClerkId(
   ctx: QueryCtx,

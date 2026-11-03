@@ -174,7 +174,7 @@ export const markReturned = mutation({
 
 /**
  * "My requests": the caller's requests as a borrower, one page at a time,
- * in one group if given (pending, approved or past). Newest first within each
+ * in one group if given (overdue, pending, approved or past). Newest first within each
  * status, so past requests come returned, then declined, then cancelled.
  */
 export const listMine = query({

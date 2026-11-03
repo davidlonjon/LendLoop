@@ -4,9 +4,9 @@ import { useEffect } from "react";
 import { Button } from "@/components/common";
 import "./globals.css";
 
-// Replaces the whole page when the root layout fails, for example when the
-// navigation's query throws. It renders its own document, without the header
-// or the Clerk and Convex providers.
+// Replaces the whole page when the root layout itself fails; that layout
+// holds only the Clerk and Convex providers. It renders its own document,
+// without them.
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);
