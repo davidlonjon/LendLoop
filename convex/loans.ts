@@ -3,7 +3,7 @@ import { paginationOptsValidator } from "convex/server";
 import { mutation, query } from "./_generated/server";
 import { requireUser } from "./lib/auth";
 import { isOverdue, rangesOverlap, requestDatesProblem, todayUtc } from "./lib/dates";
-import { MAX_PENDING_REQUESTS, requestGroupValidator } from "./lib/model";
+import { boundedPage, MAX_PENDING_REQUESTS, requestGroupValidator } from "./lib/model";
 import { views } from "./lib/views";
 import {
   describeLoan,
@@ -188,7 +188,9 @@ export const listMine = query({
       const mine = q.eq("borrowerId", me._id);
       return status ? mine.eq("status", status) : mine;
     });
-    const result = await inGroup(requests, group, today).order("desc").paginate(paginationOpts);
+    const result = await inGroup(requests, group, today)
+      .order("desc")
+      .paginate(boundedPage(paginationOpts));
     return {
       ...result,
       page: await Promise.all(
@@ -216,7 +218,9 @@ export const listIncoming = query({
       const mine = q.eq("lenderId", me._id);
       return status ? mine.eq("status", status) : mine;
     });
-    const result = await inGroup(requests, group, today).order("desc").paginate(paginationOpts);
+    const result = await inGroup(requests, group, today)
+      .order("desc")
+      .paginate(boundedPage(paginationOpts));
     return {
       ...result,
       page: await Promise.all(

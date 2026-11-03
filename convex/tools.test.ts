@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { api } from "./_generated/api";
+import { MAX_PAGE_SIZE } from "./lib/model";
 import {
   allItems,
   drillFields,
@@ -135,6 +136,21 @@ describe("RULE-005: the public tool list shows only name and category", () => {
       booked: [{ startDate: "2026-11-20", endDate: "2026-11-21" }],
     });
     expect(drill).not.toHaveProperty("ownerEmail");
+  });
+
+  test("a page holds at most 50 items, whatever size the caller asks for", async () => {
+    const { t, ids } = await neighborhood();
+    // Inserted directly: the limit of 10 listings per user would stop create.
+    await t.run(async (ctx) => {
+      for (let i = 0; i < 60; i++) {
+        await ctx.db.insert("tools", { ...drillFields, ownerId: ids.bob, name: `Tool ${i}` });
+      }
+    });
+    const huge = { paginationOpts: { numItems: 1_000_000_000, cursor: null } };
+
+    const page = await t.query(api.tools.listPublic, huge);
+    expect(page.page).toHaveLength(MAX_PAGE_SIZE);
+    expect(page.isDone).toBe(false);
   });
 
   test("the lists come one page at a time", async () => {

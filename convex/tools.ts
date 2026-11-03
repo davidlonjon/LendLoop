@@ -9,6 +9,7 @@ import { approvedLoans, notify, setStatus } from "./lib/loans";
 import { claimPhoto, deletePhoto, photoUrl } from "./lib/photos";
 import { views } from "./lib/views";
 import {
+  boundedPage,
   type Category,
   categoryValidator,
   type Condition,
@@ -210,7 +211,7 @@ export const listPublic = query({
   returns: views.publicTools,
   handler: async (ctx, { paginationOpts }) => {
     const today = todayUtc();
-    const result = await activeTools(ctx).paginate(paginationOpts);
+    const result = await activeTools(ctx).paginate(boundedPage(paginationOpts));
     const page: { name: string; category: Category; photoUrl: string | null }[] = [];
     for (const tool of result.page) {
       const { availableToday } = await availability(ctx, tool._id, today);
@@ -243,7 +244,7 @@ export const listAll = query({
   handler: async (ctx, { category, search, availableToday, paginationOpts }) => {
     const me = await requireUser(ctx);
     const today = todayUtc();
-    const result = await activeTools(ctx, category, search).paginate(paginationOpts);
+    const result = await activeTools(ctx, category, search).paginate(boundedPage(paginationOpts));
     const page = await Promise.all(
       result.page.map((tool) => describeTool(ctx, tool, me._id, today)),
     );
@@ -297,7 +298,7 @@ export const listMine = query({
     const result = await ctx.db
       .query("tools")
       .withIndex("by_owner_and_removed", (q) => q.eq("ownerId", me._id).eq("removedAt", undefined))
-      .paginate(paginationOpts);
+      .paginate(boundedPage(paginationOpts));
     return {
       ...result,
       page: await Promise.all(

@@ -5,6 +5,7 @@ import { recordAudit } from "./lib/audit";
 import { requireAdmin } from "./lib/auth";
 import { isOverdue, todayUtc } from "./lib/dates";
 import { describeLoan, emailName, firstNameOf, getLoan, recipientId } from "./lib/loans";
+import { boundedPage } from "./lib/model";
 import { MAX_ATTEMPTS, scheduleDelivery } from "./lib/outbox";
 import { views } from "./lib/views";
 
@@ -25,7 +26,7 @@ export const listLenders = query({
   returns: views.lenders,
   handler: async (ctx, { paginationOpts }) => {
     await requireAdmin(ctx);
-    const result = await ctx.db.query("users").paginate(paginationOpts);
+    const result = await ctx.db.query("users").paginate(boundedPage(paginationOpts));
     const page = [];
     for (const user of result.page) {
       const listed = await ctx.db
@@ -85,7 +86,10 @@ export const listAuditLog = query({
   returns: views.auditLog,
   handler: async (ctx, { paginationOpts }) => {
     await requireAdmin(ctx);
-    const result = await ctx.db.query("auditLog").order("desc").paginate(paginationOpts);
+    const result = await ctx.db
+      .query("auditLog")
+      .order("desc")
+      .paginate(boundedPage(paginationOpts));
     const page = await Promise.all(
       result.page.map(async (entry) => ({
         _id: entry._id,
@@ -201,7 +205,7 @@ export const listLoans = query({
       .query("loans")
       .withIndex("by_status", (q) => q.eq("status", status))
       .order("desc")
-      .paginate(paginationOpts);
+      .paginate(boundedPage(paginationOpts));
     return {
       ...result,
       page: await Promise.all(

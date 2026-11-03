@@ -1,3 +1,4 @@
+import type { PaginationOptions } from "convex/server";
 import { v } from "convex/values";
 
 // Listing fields (RULE-006). The UI imports these lists so its forms offer the
@@ -29,6 +30,16 @@ export const requestGroupValidator = v.union(
 // Limits per user, admins included, against abuse (RULE-020).
 export const MAX_ACTIVE_LISTINGS = 10;
 export const MAX_PENDING_REQUESTS = 10;
+
+// The most items one page of a list holds, whatever size the caller asks for,
+// so that one call, signed out included, can't make Convex read without bound.
+// The app asks for 20.
+export const MAX_PAGE_SIZE = 50;
+
+/** The caller's pagination options, with the page size capped at MAX_PAGE_SIZE. */
+export function boundedPage(options: PaginationOptions): PaginationOptions {
+  return { ...options, numItems: Math.max(1, Math.min(options.numItems, MAX_PAGE_SIZE)) };
+}
 
 export type Category = (typeof CATEGORIES)[number];
 export type Condition = (typeof CONDITIONS)[number];
