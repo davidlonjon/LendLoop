@@ -13,11 +13,15 @@ LendLoop is a neighborhood tool-lending board. Neighbors list tools they are wil
 
 Every rule is enforced in Convex, with a stable ID, an example and tests: see the [rule index](docs/behaviors.md).
 
-> **Status:** built, and checked end to end, most recently on 2026-11-02 from a fresh clone set up with this README alone. The evidence and the remaining limits are in [current state](docs/current-state.md).
+**Beyond the brief**, I added tests for every rule, the admin view of failed automations, a seed script with demo data (including an overdue loan, which the request form can't create), an audit log of admin actions and role changes ([RULE-019](docs/rules.md#rule-019)), and a production note that covers AWS. One departure is deliberate: the public list shows each tool's photo, where the brief says name and category only. Photos lose their hidden details, such as a GPS position that could show where the lender lives ([decision 0009](docs/decisions/0009-ui-redesign.md), [RULE-005](docs/rules.md#rule-005)).
+
+**Constraints.** The brief fixes the stack: Next.js (App Router), Clerk, Convex, n8n and TypeScript. LendLoop adds no AI features and uses nothing from AWS, though the wider job mentions both. Everything runs locally ([decision 0001](docs/decisions/0001-run-everything-locally.md)), and the emails go to a local inbox ([decision 0002](docs/decisions/0002-email-to-a-local-inbox.md)).
+
+> **Status:** built, and checked end to end, most recently on 2026-11-04 from a fresh clone set up with this README alone. What was checked, and what wasn't, is in [verification](docs/verification.md).
 
 ## Five-minute tour
 
-For a reviewer who won't run the app: each part of the brief, where to see it, and the rule that enforces it. [SPEC](SPEC.md) lists the requirements; the [rule index](docs/behaviors.md) gives each rule's wording, an example and its tests. The screenshots come from the seed data, signed in as Alice, a neighbor, and Dana, an admin.
+For a reviewer who won't run the app: each part of the brief, where to see it, and the rule that enforces it. The brief itself is in [sources](docs/sources/README.md); the [rule index](docs/behaviors.md) gives each rule's wording, an example and its tests. The screenshots come from the seed data, signed in as Alice, a neighbor, and Dana, an admin.
 
 | Part of the brief | Where to see it | Rules |
 |---|---|---|
@@ -262,7 +266,7 @@ I used Claude Code, Anthropic's coding agent, as the brief allows.
 
 - **What I decided:** the scope, the rules for the gaps in the brief ([decision 0007](docs/decisions/0007-rules-for-gaps-in-the-brief.md)), and each trade-off the agent brought back to me as a question, such as whether an overdue tool still counts as lent out, or whether a lender can approve a request after its start date.
 - **What the agent did:** the planning documents from my instructions, the code, the tests, the n8n workflows, and the checks. It ran the tests, planted faults to confirm the tests catch them, drove the app in a headless browser as four test users, and tested the n8n integration live with Mailpit.
-- **How the work was kept honest:** [AGENTS.md](AGENTS.md) sets the constraints the agent works under (every rule in Convex, data minimization, no secrets). Every rule has an example and a test, and every step ends with a record of what was actually verified and what wasn't ([current state](docs/current-state.md)).
+- **How the work was kept honest:** [AGENTS.md](AGENTS.md) sets the constraints the agent works under (every rule in Convex, data minimization, no secrets). Every rule has an example and a test, and every step ended with a record of what was actually verified and what wasn't, condensed into [verification](docs/verification.md) before submitting.
 
 [Owner: add what you reviewed and changed yourself.]
 
@@ -296,8 +300,8 @@ The tests run the Convex functions in memory with `convex-test`. `check-docs` ch
 
 ## Where to look
 
-- What it must do: [SPEC](SPEC.md)
+- What it does, including beyond the brief: [What it does](#what-it-does)
 - The rules it enforces, each with an example and its tests: [rule index](docs/behaviors.md)
 - How it fits together: [architecture](docs/architecture.md) and the [decision records](docs/decisions/README.md)
-- What was verified, and what wasn't: [current state](docs/current-state.md)
+- What was verified, and what wasn't: [verification](docs/verification.md)
 - The original brief: [sources](docs/sources/README.md)

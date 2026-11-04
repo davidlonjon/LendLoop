@@ -14,7 +14,7 @@ The brief asks that write-backs be idempotent "so retries do not create duplicat
 
 ## Decision
 
-Proposed:
+Chosen:
 
 - A reminder's key is `reminder:<loanId>:<YYYY-MM-DD>`, and a notification's key is the outbox event ID.
 - The overdue list leaves out loans already recorded as reminded that day, so a rerun doesn't email the borrower again.

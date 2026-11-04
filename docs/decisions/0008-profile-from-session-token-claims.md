@@ -5,7 +5,7 @@ Date: 2026-10-30
 
 ## Context and evidence
 
-Notifications need each user's email and first name ([RULE-015](../rules.md#rule-015)), so Convex must store them. On 2026-10-30, a decoded Clerk session token from the owner's app carried only `aud`, `iss`, `sub` and Clerk's own session claims: no email, no name. Clerk's webhooks cannot reach a local Convex ([decision 0001](0001-run-everything-locally.md)), and the caller's identity must never come from an argument ([RULE-001](../rules.md#rule-001)). The plan in [current state](../current-state.md) said to add the email to the token if it was missing.
+Notifications need each user's email and first name ([RULE-015](../rules.md#rule-015)), so Convex must store them. On 2026-10-30, a decoded Clerk session token from the owner's app carried only `aud`, `iss`, `sub` and Clerk's own session claims: no email, no name. Clerk's webhooks cannot reach a local Convex ([decision 0001](0001-run-everything-locally.md)), and the caller's identity must never come from an argument ([RULE-001](../rules.md#rule-001)). The plan was to add the email to the token if it was missing.
 
 ## Alternatives
 

@@ -14,4 +14,4 @@ The checksum in [manifest](manifest.json) is checked by `node scripts/check-docs
 
 ## Coverage
 
-[SPEC](../../SPEC.md) turns the brief into a requirements checklist. [Rules](../rules.md) hold the exact behavior, including the gaps the brief leaves open, decided in [decision 0007](../decisions/0007-rules-for-gaps-in-the-brief.md).
+The README's [tour](../../README.md#five-minute-tour) maps each part of the brief to where it is and the rule that enforces it. [Rules](../rules.md) hold the exact behavior, including the gaps the brief leaves open, decided in [decision 0007](../decisions/0007-rules-for-gaps-in-the-brief.md).

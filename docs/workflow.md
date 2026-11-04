@@ -4,8 +4,8 @@
 
 | Information | Authoritative home |
 |---|---|
-| Intended outcome, scope, acceptance | [SPEC](../SPEC.md) |
-| Delivered work, active objective, blockers, next action, evidence | [Current state](current-state.md) |
+| Outcome and scope | [README](../README.md#what-it-does) |
+| What was verified, what wasn't, known quirks | [Verification](verification.md) |
 | How agents enter the project | [AGENTS](../AGENTS.md) |
 | Exact product and access rules | [Rules](rules.md), with examples in [scenarios](scenarios.md) and tests listed in the [index](behaviors.md) |
 | System design, data model, endpoints | [Architecture](architecture.md) |
@@ -20,7 +20,7 @@ This structure is adapted from the author's project blueprint, version 1.0.0.
 
 ## Work loop
 
-Read current state and the relevant route in AGENTS. Inspect the affected code and rules. Agree on the outcome and how to check it. Do the work, verify it, update the documents whose facts changed, then report the results and their limits. Current state is the only status document, so don't start another.
+Read the relevant route in AGENTS. Inspect the affected code and rules. Agree on the outcome and how to check it. Do the work, verify it, update the documents whose facts changed, then report the results and their limits. Verification records what was checked, not a history: the commits hold that.
 
 ## Branches, commits and publishing
 

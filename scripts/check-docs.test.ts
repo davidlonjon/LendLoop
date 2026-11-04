@@ -24,10 +24,10 @@ function project(files: Record<string, string | null> = {}): string {
   const root = mkdtempSync(join(tmpdir(), "check-docs-"));
   roots.push(root);
   const base: Record<string, string | null> = {
-    "README.md": "# Project\n\nSee [current state](docs/current-state.md#current-state).\n",
-    "AGENTS.md": "# Agents\n\nRead [SPEC](SPEC.md).\n",
-    "SPEC.md": "# Spec\n",
-    "docs/current-state.md": "# Current state\n",
+    "README.md": "# Project\n\nSee [verification](docs/verification.md#verification).\n",
+    "AGENTS.md": "# Agents\n\nRead [notes](NOTES.md).\n",
+    "NOTES.md": "# Notes\n",
+    "docs/verification.md": "# Verification\n",
     "docs/workflow.md": "# Workflow\n\nOwner of [rules](rules.md#rule-001).\n",
     "docs/rules.md": RULES,
     "docs/scenarios.md": SCENARIOS,
@@ -57,42 +57,42 @@ test("a valid project passes and is counted", () => {
 });
 
 test("a missing core file is reported, along with links to it", () => {
-  assert.deepEqual(errorsFor({ "SPEC.md": null }), [
-    "Missing required core file: SPEC.md",
-    "AGENTS.md:3: missing local target: SPEC.md",
+  assert.deepEqual(errorsFor({ "docs/verification.md": null }), [
+    "Missing required core file: docs/verification.md",
+    "README.md:3: missing local target: docs/verification.md#verification",
   ]);
 });
 
 test("broken files and anchors are reported with their line", () => {
   const errors = errorsFor({
-    "SPEC.md": "# Spec\n\n[gone](nowhere.md)\n[bad](docs/rules.md#nope)\n",
+    "NOTES.md": "# Notes\n\n[gone](nowhere.md)\n[bad](docs/rules.md#nope)\n",
   });
   assert.deepEqual(errors, [
-    "SPEC.md:3: missing local target: nowhere.md",
-    "SPEC.md:4: missing anchor: docs/rules.md#nope",
+    "NOTES.md:3: missing local target: nowhere.md",
+    "NOTES.md:4: missing anchor: docs/rules.md#nope",
   ]);
 });
 
 test("links may not leave the repository", () => {
-  assert.deepEqual(errorsFor({ "SPEC.md": "[out](../elsewhere.md)\n" }), [
-    "SPEC.md:1: local link leaves repository: ../elsewhere.md",
+  assert.deepEqual(errorsFor({ "NOTES.md": "[out](../elsewhere.md)\n" }), [
+    "NOTES.md:1: local link leaves repository: ../elsewhere.md",
   ]);
 });
 
 test("links in code and external links are ignored", () => {
-  const spec = "```md\n[x](missing.md)\n```\n`[y](missing.md)`\n[web](https://example.com/a.md)\n";
-  assert.deepEqual(errorsFor({ "SPEC.md": spec }), []);
+  const notes = "```md\n[x](missing.md)\n```\n`[y](missing.md)`\n[web](https://example.com/a.md)\n";
+  assert.deepEqual(errorsFor({ "NOTES.md": notes }), []);
 });
 
 test("reference-style links resolve or are reported", () => {
-  assert.deepEqual(errorsFor({ "SPEC.md": "[ok][spec] [lost][nope]\n\n[spec]: SPEC.md\n" }), [
-    "SPEC.md:1: unresolved MISSING_REFERENCE:nope",
+  assert.deepEqual(errorsFor({ "NOTES.md": "[ok][notes] [lost][nope]\n\n[notes]: NOTES.md\n" }), [
+    "NOTES.md:1: unresolved MISSING_REFERENCE:nope",
   ]);
 });
 
 test("duplicate explicit anchors are reported", () => {
-  assert.deepEqual(errorsFor({ "SPEC.md": '<a id="x"></a>\n<a id="x"></a>\n' }), [
-    "SPEC.md: duplicate explicit anchor: x",
+  assert.deepEqual(errorsFor({ "NOTES.md": '<a id="x"></a>\n<a id="x"></a>\n' }), [
+    "NOTES.md: duplicate explicit anchor: x",
   ]);
 });
 
@@ -149,7 +149,7 @@ test("source archives must match their registered checksum", () => {
   assert.deepEqual(errorsFor(sources({ files_sha256: {} }, { "extra.md": "x" })), [
     "Unregistered archive file: docs/sources/raw/extra.md",
   ]);
-  assert.deepEqual(errorsFor(sources({ files_sha256: { "../SPEC.md": sha } }, {})), [
-    "Cannot validate source manifest: Archive entry must stay under docs/sources/raw: ../SPEC.md",
+  assert.deepEqual(errorsFor(sources({ files_sha256: { "../NOTES.md": sha } }, {})), [
+    "Cannot validate source manifest: Archive entry must stay under docs/sources/raw: ../NOTES.md",
   ]);
 });

@@ -21,7 +21,7 @@ Facts about n8n 2 that shape the design:
 
 ## Decision
 
-Proposed:
+Chosen:
 
 - The sender computes `HMAC-SHA256(secret, timestamp + "." + rawBody)` and sends it in an `X-LendLoop-Signature` header, with the Unix timestamp in `X-LendLoop-Timestamp`.
 - The receiver rejects requests older than 5 minutes, recomputes the signature over the raw body, and compares the two in constant time before using the content.
@@ -30,7 +30,7 @@ Proposed:
 
 ## Consequences
 
-- Still to verify: the Crypto node can use a credential for its HMAC secret, and the Raw Body option gives the exact bytes (see [current state](../current-state.md#blockers-and-unknowns)).
+- n8n's Crypto node had to take its HMAC secret from a credential, and the Webhook node to give the exact bytes received. Both were checked in step 5, below.
 - Clocks must roughly agree. 5 minutes allows for small drift.
 - The 5-minute window limits replays without removing them entirely. Idempotency keys ([decision 0006](0006-idempotency-keys.md)) make a replayed write-back harmless.
 

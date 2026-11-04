@@ -1,6 +1,6 @@
 # Rule index
 
-Routes from each rule ID to its exact wording in [rules](rules.md), its example in [scenarios](scenarios.md) and its tests. Scope lives in [SPEC](../SPEC.md). Tests stay "—" until a real test exists. A retired ID keeps its row with the reason, and an ID is never reused.
+Routes from each rule ID to its exact wording in [rules](rules.md), its example in [scenarios](scenarios.md) and its tests. Scope lives in the [README](../README.md#what-it-does). Tests stay "—" until a real test exists. A retired ID keeps its row with the reason, and an ID is never reused.
 
 ## Access
 
@@ -39,11 +39,11 @@ Routes from each rule ID to its exact wording in [rules](rules.md), its example 
 
 | ID | Status | Rule | Scenario | Tests |
 |---|---|---|---|---|
-| RULE-014 | active | [The other party is notified](rules.md#rule-014) | [Example](scenarios.md#scenario-rule-014) | [loans](../convex/loans.test.ts), [automation](../convex/automation.test.ts); the emails were checked live ([current state](current-state.md#verification-evidence)) |
+| RULE-014 | active | [The other party is notified](rules.md#rule-014) | [Example](scenarios.md#scenario-rule-014) | [loans](../convex/loans.test.ts), [automation](../convex/automation.test.ts); the emails were checked live ([verification](verification.md#how-it-was-checked)) |
 | RULE-015 | active | [Messages carry only what the receiver needs](rules.md#rule-015) | [Example](scenarios.md#scenario-rule-015) | [loans](../convex/loans.test.ts), [automation](../convex/automation.test.ts) |
-| RULE-016 | active | [Every request between Convex and n8n is signed](rules.md#rule-016) | [Example](scenarios.md#scenario-rule-016) | [automation](../convex/automation.test.ts); n8n's checks were tested live ([current state](current-state.md#verification-evidence)) |
-| RULE-017 | active | [Retries create no duplicates](rules.md#rule-017) | [Example](scenarios.md#scenario-rule-017) | [automation](../convex/automation.test.ts); a rerun was tested live ([current state](current-state.md#verification-evidence)) |
-| RULE-018 | active | [Failures are retried, then made visible](rules.md#rule-018) | [Example](scenarios.md#scenario-rule-018) | [automation](../convex/automation.test.ts), including the admin view and its counts, an admin's retry of a failed delivery, an attempt that stops without a result and a missed reminder run; the error workflow and a backend killed mid-delivery were tested live ([current state](current-state.md#verification-evidence)) |
+| RULE-016 | active | [Every request between Convex and n8n is signed](rules.md#rule-016) | [Example](scenarios.md#scenario-rule-016) | [automation](../convex/automation.test.ts); n8n's checks were tested live ([verification](verification.md#how-it-was-checked)) |
+| RULE-017 | active | [Retries create no duplicates](rules.md#rule-017) | [Example](scenarios.md#scenario-rule-017) | [automation](../convex/automation.test.ts); a rerun was tested live ([verification](verification.md#how-it-was-checked)) |
+| RULE-018 | active | [Failures are retried, then made visible](rules.md#rule-018) | [Example](scenarios.md#scenario-rule-018) | [automation](../convex/automation.test.ts), including the admin view and its counts, an admin's retry of a failed delivery, an attempt that stops without a result and a missed reminder run; the error workflow and a backend killed mid-delivery were tested live ([verification](verification.md#how-it-was-checked)) |
 
 ## Accountability
 

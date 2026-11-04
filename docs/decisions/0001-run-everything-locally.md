@@ -1,6 +1,6 @@
 # Decision 0001: Run everything locally
 
-Status: accepted (owner, 2026-10-30)
+Status: accepted (owner, 2026-10-30; no hosted demo, 2026-11-04)
 Date: 2026-10-30
 
 ## Context and evidence
@@ -17,8 +17,10 @@ Convex has to call n8n's webhook, and n8n has to call Convex's HTTP endpoints. A
 
 Everything runs locally. A hosted demo may be added once the local version works.
 
+On 2026-11-04, with the local version done, the owner chose not to add one, since the brief doesn't ask for it.
+
 ## Consequences
 
 - Reviewers need Node, Docker and their own free Clerk development app.
 - User records are created on a user's first signed-in visit rather than by a Clerk webhook.
-- Networking between the local Convex and n8n in Docker must be checked early (see [current state](../current-state.md#blockers-and-unknowns)).
+- Networking between the local Convex and n8n in Docker had to be checked early. It was, in step 1 ([architecture](../architecture.md#networking-between-convex-and-n8n-verified-2026-10-30)).

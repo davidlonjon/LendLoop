@@ -22,7 +22,7 @@ The [brief](../sources/raw/take-home-brief.md) leaves several behaviors open. Th
 | Can a loan be marked returned before it starts? | Refuse before the start date · allow | Refuse ([RULE-012](../rules.md#rule-012)) | A tool can't come back before it left. Chosen on 2026-10-30, during step 2. |
 | How far ahead, and for how long, can a tool be requested? | No limit · a booking window | At most 90 days ahead, at most 30 days a loan ([RULE-009](../rules.md#rule-009)) | Convex reads a tool's approved loans whole on every request and approval. Without a limit, a borrower and a lender acting together could approve one-day loans years ahead until those reads hit Convex's limits, and the tool's page and requests would fail. 90 days is enough to plan a season ahead; 30 days covers a real loan. Chosen on 2026-11-03, after the security review found it. |
 
-Proposed during planning and accepted together with the choices above:
+Chosen during planning, together with the choices above:
 
 - Request dates: [RULE-009](../rules.md#rule-009).
 - The overdue definition and UTC dates: [RULE-013](../rules.md#rule-013).

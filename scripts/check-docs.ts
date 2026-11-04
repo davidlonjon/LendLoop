@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const REQUIRED = ["README.md", "AGENTS.md", "SPEC.md", "docs/current-state.md", "docs/workflow.md"];
+const REQUIRED = ["README.md", "AGENTS.md", "docs/verification.md", "docs/workflow.md"];
 
 const INLINE_LINK = /!?\[([^\]\n]*)\]\(\s*(<[^>\n]+>|[^)\n]+)\)/g;
 const EXPLICIT_ID = /<a\s+id=["']([^"']+)["']\s*><\/a>/g;

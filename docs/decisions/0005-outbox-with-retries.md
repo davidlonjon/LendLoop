@@ -15,7 +15,7 @@ When a request is created or changes status, Convex must call n8n ([RULE-014](..
 
 ## Decision
 
-Proposed: the outbox table, written by hand, with a small number of attempts (for example 5, from seconds up to about an hour). The admin view of failed automations reads failed rows.
+Chosen: the outbox table, written by hand, with a small number of attempts (for example 5, from seconds up to about an hour). The admin view of failed automations reads failed rows.
 
 ## Consequences
 

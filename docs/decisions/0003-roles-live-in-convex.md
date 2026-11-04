@@ -15,11 +15,11 @@ The brief requires two roles enforced "with best practices, enforced in Convex f
 
 ## Decision
 
-Proposed: store the role and the Trusted Lender flag in the Convex `users` table. Create a user's record on their first signed-in visit, from their Clerk identity. Grant the first admin with an internal function run from the command line (`npx convex run`), which the browser cannot call.
+Chosen: store the role and the Trusted Lender flag in the Convex `users` table. Create a user's record on their first signed-in visit, from their Clerk identity. Grant the first admin with an internal function run from the command line (`npx convex run`), which the browser cannot call.
 
 ## Consequences
 
-- Every check reads the role from Convex. Every public function starts with the shared helper `requireUser` or `requireAdmin` (`convex/lib/auth.ts`), and a test calls each public function without a session to catch one that forgets.
+- Every check reads the role from Convex. Every public function starts with a shared helper from `convex/lib/auth.ts`: `requireUser` or `requireAdmin`, or `requireIdentity` in the three that can't read a user record (`users.ensureCurrent` and `users.current`, which run before it exists, and `photos.upload`, an action). The public list, `tools.listPublic`, is the one function open to visitors. A test calls each public function without a session to catch one that forgets.
 - Removing someone's admin role takes effect on their next call.
 - The README documents the command that grants the first admin.
 

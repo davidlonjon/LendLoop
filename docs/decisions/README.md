@@ -1,6 +1,6 @@
 # Decision records
 
-One record per durable choice: its context, the alternatives, the outcome and the consequences. "Accepted" means the owner chose it. "Proposed" means the design is suggested and becomes accepted once it is built and checked. New records start from [TEMPLATE](TEMPLATE.md). Scope stays in [SPEC](../../SPEC.md), and exact behavior in [rules](../rules.md).
+One record per durable choice: its context, the alternatives, the outcome and the consequences. Every record is accepted: chosen by the owner, or proposed during planning and accepted once built and checked. Scope stays in the [README](../../README.md#what-it-does), and exact behavior in [rules](../rules.md).
 
 | # | Decision | Status |
 |---|---|---|
