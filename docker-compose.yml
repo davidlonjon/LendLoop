@@ -1,5 +1,6 @@
 # n8n runs LendLoop's workflows, and Mailpit receives every email they send.
-# Convex runs on the host (`npx convex dev`). See the README for setup.
+# Convex runs on the host (`npm run dev`), and `npm run setup` writes the
+# secrets to .env and starts these containers. See the README for setup.
 # Each image is pinned by its digest as well as its tag, so a tag moved to
 # other contents isn't pulled; Dependabot proposes new versions.
 name: lendloop
@@ -22,8 +23,8 @@ services:
       # The two signing secrets, also set in Convex (decision 0004). They
       # become n8n credentials at start; workflows can't read them as
       # environment variables.
-      CONVEX_TO_N8N_SECRET: ${CONVEX_TO_N8N_SECRET:?Set CONVEX_TO_N8N_SECRET in .env, see the README}
-      N8N_TO_CONVEX_SECRET: ${N8N_TO_CONVEX_SECRET:?Set N8N_TO_CONVEX_SECRET in .env, see the README}
+      CONVEX_TO_N8N_SECRET: ${CONVEX_TO_N8N_SECRET:?Run npm run setup to write CONVEX_TO_N8N_SECRET to .env}
+      N8N_TO_CONVEX_SECRET: ${N8N_TO_CONVEX_SECRET:?Run npm run setup to write N8N_TO_CONVEX_SECRET to .env}
       # IPv4 only: n8n's default, "::", fails where Docker has no IPv6.
       N8N_LISTEN_ADDRESS: 0.0.0.0
       GENERIC_TIMEZONE: UTC

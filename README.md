@@ -73,9 +73,9 @@ For a reviewer who won't run the app: each part of the brief, where to see it, a
 
 ## Setup
 
-You need Node 22.18 or later, Docker with Compose, and a free Clerk account. Convex runs on your machine and needs no account.
+You need Node 22.18 or later, Docker with Compose, and a free Clerk account. Convex runs on your machine and needs no account. You'll use two terminals: one for Convex and the app, which keeps running, and one for the other commands.
 
-**1. Create the Clerk app.** In the [Clerk dashboard](https://dashboard.clerk.com), create a development application with email sign-in, then:
+**1. Create the Clerk app.** In the [Clerk dashboard](https://dashboard.clerk.com), create a development application with email sign-in, named LendLoop for example. Skip the setup guide Clerk then opens, since LendLoop already includes Clerk. Everything below is under the **Configure** tab:
 
 - Under Sessions → Customize session token, set these claims and save. Convex accepts only tokens whose audience is `convex` (Clerk's Convex integration adds that line for you). LendLoop stores the email and first name on each user's first visit.
 
@@ -89,7 +89,7 @@ You need Node 22.18 or later, Docker with Compose, and a free Clerk account. Con
 
 - Under User & authentication → User model, turn on **First and last name** and **Require first and last name**. Otherwise sign-up never asks for a name, and LendLoop has no first name to greet people with or to put in emails. A name changed later in Clerk reaches LendLoop on the next page load, once Clerk has renewed the session token (within a minute).
 
-- From API keys, note the publishable key, the secret key and the Frontend API URL.
+- Under API keys, the **Quick copy** block, set to Next.js, shows the two lines for `.env.local`.
 
 **2. Install and configure.**
 
@@ -103,53 +103,27 @@ With npm 10, this rewrites `package-lock.json` without its `libc` fields; npm 11
 cp .env.example .env.local
 ```
 
-Put the two Clerk keys in `.env.local`.
+Replace its two Clerk lines with the ones from Quick copy.
 
-**3. Start Convex.** In its own terminal:
-
-```bash
-npx convex dev
-```
-
-When asked, choose to start without an account, which runs the backend locally. It writes the deployment's addresses to `.env.local` and keeps running. Its first push fails until Convex knows the Clerk issuer, so in another terminal:
-
-```bash
-npx convex env set CLERK_FRONTEND_API_URL https://your-app.clerk.accounts.dev
-```
-
-Then give Convex what it needs to talk to n8n: one signing secret for each direction, and the webhook it calls.
-
-```bash
-npx convex env set CONVEX_TO_N8N_SECRET "$(openssl rand -hex 32)"
-```
-
-```bash
-npx convex env set N8N_TO_CONVEX_SECRET "$(openssl rand -hex 32)"
-```
-
-```bash
-npx convex env set N8N_WEBHOOK_URL http://localhost:5678/webhook/lendloop-notification
-```
-
-**4. Start n8n and Mailpit.** n8n needs the same two secrets. Copy them from Convex into `.env`, which Docker Compose reads and git ignores:
-
-```bash
-{ echo "CONVEX_TO_N8N_SECRET=$(npx convex env get CONVEX_TO_N8N_SECRET)"; echo "N8N_TO_CONVEX_SECRET=$(npx convex env get N8N_TO_CONVEX_SECRET)"; } > .env
-```
-
-```bash
-docker compose up -d
-```
-
-On each start, n8n imports the three workflows from `n8n/workflows`, stores the secrets as n8n credentials, and publishes the workflows ([`n8n/start.sh`](n8n/start.sh)). The emails land in Mailpit at <http://localhost:8025>. The n8n editor is at <http://localhost:5678>; it asks you to create a local owner account the first time. Edits made in the editor are replaced at the next start, so to change a workflow, export it into `n8n/workflows`. Both containers restart after a crash or a reboot of Docker, unless you stopped them yourself.
-
-**5. Start the app.**
+**3. Start Convex and the app.** In its own terminal:
 
 ```bash
 npm run dev
 ```
 
-Open <http://localhost:3000> and sign in. Your user record is created on that first visit.
+This runs `npx convex dev`, which runs the backend and pushes the functions in `convex/` after every change, and starts Next.js once the first push succeeds. When asked, choose to start without an account, which runs the backend locally, and confirm. Convex writes the deployment's addresses to `.env.local` and keeps running, but its first push fails until Convex knows the Clerk issuer, which the next step gives it.
+
+**4. Connect Clerk, Convex and n8n.** In your other terminal:
+
+```bash
+npm run setup
+```
+
+[`scripts/setup.ts`](scripts/setup.ts) gives Convex four variables: Clerk's Frontend API URL, read from your publishable key; the n8n webhook that Convex calls; and two new signing secrets, one for each direction between Convex and n8n. It writes the same two secrets to `.env`, which Docker Compose reads and git ignores, and starts n8n and Mailpit with `docker compose up -d`. A rerun keeps the secrets Convex already has. In the first terminal, Convex then pushes again on its own, prints "Convex functions ready!" and starts the app.
+
+On each start, n8n imports the three workflows from `n8n/workflows`, stores the secrets as n8n credentials, and publishes the workflows ([`n8n/start.sh`](n8n/start.sh)). The first start takes about a minute, while n8n sets up its database, and the editor doesn't load until then. The emails land in Mailpit at <http://localhost:8025>. The n8n editor is at <http://localhost:5678>; it asks you to create a local owner account the first time. Edits made in the editor are replaced at the next start, so to change a workflow, export it into `n8n/workflows`. Both containers restart after a crash or a reboot of Docker, unless you stopped them yourself.
+
+**5. Sign up.** Open <http://localhost:3000> and sign up. Your user record is created on that first visit. With an address containing `+clerk_test`, such as `you+clerk_test@example.com`, Clerk sends no email and accepts the code `424242`.
 
 **6. Make someone an admin.** Roles are granted only from the command line ([RULE-002](docs/rules.md#rule-002)). The person must have signed in once:
 
@@ -171,11 +145,11 @@ npx convex run seed:run '{"you": "you@example.com"}'
 |---|---|---|
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Next.js (browser) | `.env.local` |
 | `CLERK_SECRET_KEY` | Next.js (server) | `.env.local` |
-| `NEXT_PUBLIC_CONVEX_URL` | Next.js (browser) | `.env.local`, written by `npx convex dev` |
-| `CLERK_FRONTEND_API_URL` | Convex, to check session tokens | `npx convex env set` |
-| `N8N_WEBHOOK_URL` | Convex, to deliver notifications | `npx convex env set` |
-| `CONVEX_TO_N8N_SECRET` | Convex, to sign what it sends to n8n; n8n, to check it | `npx convex env set`, and `.env` for Docker Compose |
-| `N8N_TO_CONVEX_SECRET` | n8n, to sign what it sends to Convex; Convex, to check it | `npx convex env set`, and `.env` for Docker Compose |
+| `NEXT_PUBLIC_CONVEX_URL` | Next.js (browser) | `.env.local`, written by `npx convex dev` (run by `npm run dev`) |
+| `CLERK_FRONTEND_API_URL` | Convex, to check session tokens | Convex, by `npm run setup`, from the publishable key |
+| `N8N_WEBHOOK_URL` | Convex, to deliver notifications | Convex, by `npm run setup` |
+| `CONVEX_TO_N8N_SECRET` | Convex, to sign what it sends to n8n; n8n, to check it | Convex and `.env` (for Docker Compose), by `npm run setup` |
+| `N8N_TO_CONVEX_SECRET` | n8n, to sign what it sends to Convex; Convex, to check it | Convex and `.env` (for Docker Compose), by `npm run setup` |
 | `E2E_LENDER_EMAIL`, `E2E_BORROWER_EMAIL` | The end-to-end tests: two users of your Clerk instance | the shell, or `.env.local` |
 
 ## Architecture
@@ -302,7 +276,7 @@ npm run format:check && npm run lint && npm run typecheck && npm run build
 node scripts/check-docs.ts && node scripts/check-workflows.ts && node scripts/check-characters.ts
 ```
 
-End-to-end tests, in Chromium, and the photo flow in WebKit too, Safari's engine, which draws photos differently, against the running app (`npx convex dev` and `npm run dev`, with the seed data). They need the Clerk keys, as the app does, and two users of your Clerk instance, such as `lender+clerk_test@example.com` and `borrower+clerk_test@example.com` added in the Clerk dashboard; Clerk's testing helpers sign them in by email, with no password or code. Without the keys or the users, they skip and say why. The first time, install Playwright's Chromium and WebKit:
+End-to-end tests, in Chromium, and the photo flow in WebKit too, Safari's engine, which draws photos differently, against the running app (`npm run dev`, with the seed data). They need the Clerk keys, as the app does, and two users of your Clerk instance, such as `lender+clerk_test@example.com` and `borrower+clerk_test@example.com` added in the Clerk dashboard; Clerk's testing helpers sign them in by email, with no password or code. Without the keys or the users, they skip and say why. The first time, install Playwright's Chromium and WebKit:
 
 ```bash
 npx playwright install chromium webkit
