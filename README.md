@@ -13,7 +13,7 @@ LendLoop is a neighborhood tool-lending board. Neighbors list tools they are wil
 
 Every rule is enforced in Convex, with a stable ID, an example and tests: see the [rule index](docs/behaviors.md).
 
-**Beyond the brief**, I added tests for every rule, the admin view of failed automations, a seed script with demo data (including an overdue loan, which the request form can't create), an audit log of admin actions and role changes ([RULE-019](docs/rules.md#rule-019)), and a production note that covers AWS. One departure is deliberate: the public list shows each tool's photo, where the brief says name and category only. Photos lose their hidden details, such as a GPS position that could show where the lender lives ([decision 0009](docs/decisions/0009-ui-redesign.md), [RULE-005](docs/rules.md#rule-005)).
+**Beyond the brief**, I asked for tests for every rule, the admin view of failed automations, a seed script with demo data (including an overdue loan, which the request form can't create), an audit log of admin actions and role changes ([RULE-019](docs/rules.md#rule-019)), and a production note that covers AWS. One departure is deliberate: the public list shows each tool's photo, where the brief says name and category only. Photos lose their hidden details, such as a GPS position that could show where the lender lives ([decision 0009](docs/decisions/0009-ui-redesign.md), [RULE-005](docs/rules.md#rule-005)).
 
 **Constraints.** The brief fixes the stack: Next.js (App Router), Clerk, Convex, n8n and TypeScript. LendLoop adds no AI features and uses nothing from AWS, though the wider job mentions both. Everything runs locally ([decision 0001](docs/decisions/0001-run-everything-locally.md)), and the emails go to a local inbox ([decision 0002](docs/decisions/0002-email-to-a-local-inbox.md)).
 
@@ -262,13 +262,11 @@ What I would change:
 
 ## How I used AI
 
-I used Claude Code, Anthropic's coding agent, as the brief allows.
+The brief allows LLMs, and I used Claude Code, Anthropic's coding agent, for the whole build. It wrote all of the code, the tests, the n8n workflows, the checks and these documents; I didn't write or edit code by hand.
 
-- **What I decided:** the scope, the rules for the gaps in the brief ([decision 0007](docs/decisions/0007-rules-for-gaps-in-the-brief.md)), and each trade-off the agent brought back to me as a question, such as whether an overdue tool still counts as lent out, or whether a lender can approve a request after its start date.
-- **What the agent did:** the planning documents from my instructions, the code, the tests, the n8n workflows, and the checks. It ran the tests, planted faults to confirm the tests catch them, drove the app in a headless browser as four test users, and tested the n8n integration live with Mailpit.
-- **How the work was kept honest:** [AGENTS.md](AGENTS.md) sets the constraints the agent works under (every rule in Convex, data minimization, no secrets). Every rule has an example and a test, and every step ended with a record of what was actually verified and what wasn't, condensed into [verification](docs/verification.md) before submitting.
-
-[Owner: add what you reviewed and changed yourself.]
+- **What I did:** I set the scope and the constraints the agent works under ([AGENTS.md](AGENTS.md)), and made the decisions it brought back to me: how the gaps in the brief are settled ([decision 0007](docs/decisions/0007-rules-for-gaps-in-the-brief.md)), such as whether an overdue tool still counts as lent out; what to add beyond the brief, such as the audit log; and the redesign's direction, photos included ([decision 0009](docs/decisions/0009-ui-redesign.md)). I tested the app by hand, asked for the security review and the simplification pass, and set the app up from a fresh clone with this README alone, as a reviewer would.
+- **What the agent did:** besides writing everything, it ran the tests, planted faults to confirm the tests catch them, drove the app in a headless browser as four test users, tested the n8n integration live with Mailpit, and recorded what it verified and what it didn't ([verification](docs/verification.md)).
+- **Commits:** they're under my name because I answer for them. They don't mark the agent's work, since it wrote all of it.
 
 ## Checks
 
