@@ -139,6 +139,10 @@ Run it again with `"role": "user"` to remove the role. It takes effect on that p
 npx convex run seed:run '{"you": "you@example.com"}'
 ```
 
+**Stop and start again.** Ctrl+C in the first terminal stops the app and Convex. `docker compose stop` stops n8n and Mailpit, which otherwise start again with Docker. Everything is kept: next time, run `docker compose start` and `npm run dev`.
+
+**Remove everything.** Once it's stopped, `docker compose down -v` removes the containers and n8n's data. Deleting the folder removes the rest, including the local Convex deployment, which keeps its data, files and variables in `.convex/`. Then delete the Clerk app in its dashboard, with its users.
+
 ## Environment variables
 
 | Variable | Read by | Set in |
