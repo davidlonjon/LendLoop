@@ -1,0 +1,9 @@
+# Files that keep the format their tool writes, and documentation, which
+# scripts/check-docs.ts checks instead. Prettier also skips what .gitignore lists.
+*.md
+convex/_generated/
+n8n/workflows/
+docs/sources/
+package-lock.json
+# The local Convex backend's own files, ignored by .convex/.gitignore.
+.convex/

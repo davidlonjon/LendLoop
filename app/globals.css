@@ -1,0 +1,119 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Dark mode follows the `dark` class on <html>, set before the first paint
+   by the theme script in app/layout.tsx (lib/theme.ts). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* LendLoop's colours, light then dark. Components use the names below
+   (bg-background, text-muted-foreground, bg-primary…), never raw colours,
+   so that both themes follow. Text colours keep at least 4.5:1 against the
+   surfaces they sit on. */
+:root {
+  --radius: 1rem;
+  --background: #f7f7f5;
+  --foreground: #1c1b19;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --popover-foreground: #1c1b19;
+  --primary: #0b7a55;
+  --primary-foreground: #ffffff;
+  --secondary: #f1efea;
+  --secondary-foreground: #1c1b19;
+  --muted: #f1efea;
+  --muted-foreground: #6b675f;
+  --accent: #f1efea;
+  --accent-foreground: #1c1b19;
+  --destructive: #b42318;
+  /* Behind white text, as in Remove listing: the same red in both themes. */
+  --destructive-solid: #b42318;
+  --border: #e7e5e0;
+  --input: #d9d6cf;
+  --ring: #0b7a55;
+  --sidebar: #ffffff;
+  /* Soft backgrounds with readable text, for badges, notes and the active
+     navigation item. */
+  --brand-soft: #e3f4ec;
+  --brand-soft-foreground: #0a6847;
+  --warning-soft: #fef1d8;
+  --warning-soft-foreground: #8a5300;
+  --danger-soft: #fde5e2;
+  --danger-soft-foreground: #a3261a;
+  --info-soft: #e2eefb;
+  --info-soft-foreground: #1d5fa8;
+}
+
+.dark {
+  --background: #121311;
+  --foreground: #f2f1ee;
+  --card: #1b1c1a;
+  --popover: #1b1c1a;
+  --popover-foreground: #f2f1ee;
+  --primary: #2fb07f;
+  --primary-foreground: #0c1a14;
+  --secondary: #262724;
+  --secondary-foreground: #f2f1ee;
+  --muted: #262724;
+  --muted-foreground: #a8a49b;
+  --accent: #262724;
+  --accent-foreground: #f2f1ee;
+  --destructive: #e5675a;
+  --destructive-solid: #b42318;
+  --border: #2c2d2a;
+  --input: #3a3b37;
+  --ring: #2fb07f;
+  --sidebar: #161715;
+  --brand-soft: #173326;
+  --brand-soft-foreground: #5fd3a4;
+  --warning-soft: #3a2a10;
+  --warning-soft-foreground: #f2b65a;
+  --danger-soft: #3d1915;
+  --danger-soft-foreground: #f08a7e;
+  --info-soft: #172a40;
+  --info-soft-foreground: #8ab8ef;
+}
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-md: calc(var(--radius) - 6px);
+  --radius-lg: calc(var(--radius) - 4px);
+  --radius-xl: var(--radius);
+  --radius-2xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-solid: var(--destructive-solid);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-soft-foreground: var(--brand-soft-foreground);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-soft-foreground: var(--warning-soft-foreground);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-soft-foreground: var(--danger-soft-foreground);
+  --color-info-soft: var(--info-soft);
+  --color-info-soft-foreground: var(--info-soft-foreground);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}

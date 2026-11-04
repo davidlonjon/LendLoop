@@ -1,0 +1,396 @@
+{
+  "id": "llRequestNotify1",
+  "name": "LendLoop: Request notification",
+  "active": true,
+  "nodes": [
+    {
+      "id": "fced0fa2-bcc2-52d2-8b4b-7f6d99ea86b4",
+      "name": "Webhook from Convex",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lendloop-notification",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "webhookId": "5d1c3f0e-6a52-4f0b-9a57-2f3c1b8e7d41"
+    },
+    {
+      "id": "cba5d515-84fa-5f8f-9371-94927e81be0e",
+      "name": "Raw body as text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "data",
+        "destinationKey": "rawBody",
+        "options": {
+          "encoding": "utf8"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "b784adea-cdca-5c8f-9925-cedbe2aea2af",
+      "name": "Compute expected signature",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $('Webhook from Convex').first().json.headers['x-lendloop-timestamp'] }}.{{ $json.rawBody }}",
+        "dataPropertyName": "expectedSignature",
+        "encoding": "hex"
+      },
+      "credentials": {
+        "crypto": {
+          "id": "llConvexToN8nKey",
+          "name": "LendLoop: Convex to n8n signing"
+        }
+      }
+    },
+    {
+      "id": "81e359f2-00de-5db0-9bbc-29804d998742",
+      "name": "Check signature and age",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// RULE-016: reject a request whose signature is wrong or whose timestamp is\n// more than five minutes away, before using its content. The comparison\n// takes the same time whatever the signature, so timing reveals nothing. A\n// body n8n couldn't read as text, such as a multipart form, has no rawBody and\n// is rejected the same way.\nconst headers = $('Webhook from Convex').first().json.headers;\nconst received = String(headers['x-lendloop-signature'] ?? '').toLowerCase();\nconst expected = $json.expectedSignature;\nlet difference = received.length ^ expected.length;\nfor (let i = 0; i < expected.length; i++) {\n  difference |= expected.charCodeAt(i) ^ (received.charCodeAt(i) || 0);\n}\nconst timestamp = Number(headers['x-lendloop-timestamp']);\nconst fresh = Number.isInteger(timestamp) && Math.abs(Date.now() / 1000 - timestamp) <= 300;\nconst valid = typeof $json.rawBody === 'string' && difference === 0 && fresh;\n// The event is read from the verified bytes, not from n8n's parsed copy.\nreturn { json: { valid, event: valid ? JSON.parse($json.rawBody) : null } };\n"
+      }
+    },
+    {
+      "id": "d098065a-7327-5e97-a1b2-8223ea4bdf0e",
+      "name": "Signature valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ee4e2ef8-9fa9-5253-aaf8-db0e34d1cc9e",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "313da8d8-7ead-583b-b74e-6eee523abb6c",
+      "name": "Reject: 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1100,
+        480
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"error\": \"Unauthorized.\" }",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "15f466e0-dbe6-585e-a3b3-c31bde23d2e7",
+      "name": "Accept: 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1100,
+        200
+      ],
+      "parameters": {
+        "respondWith": "noData",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "2a1a3b70-df8a-526b-87fa-bf3bd909cfa4",
+      "name": "Write the email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        200
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// One email to the recipient Convex chose (RULE-014), from the fields it sent\n// (RULE-015). It names no other user.\nconst e = $json.event;\nconst name = e.recipientFirstName || 'there';\nconst dates = e.startDate === e.endDate ? e.startDate : `${e.startDate} to ${e.endDate}`;\nconst messages = {\n  request_created: [\n    `New request for your ${e.toolName}`,\n    `A neighbor asked to borrow your ${e.toolName} for ${dates}. Open Incoming requests in LendLoop to approve or decline it.`,\n  ],\n  request_approved: [\n    `Approved: ${e.toolName}`,\n    `Your request to borrow the ${e.toolName} for ${dates} was approved.`,\n  ],\n  request_declined: [\n    `Declined: ${e.toolName}`,\n    `Your request to borrow the ${e.toolName} for ${dates} was declined.`,\n  ],\n  request_declined_overlap: [\n    `Declined: ${e.toolName}`,\n    `Your request to borrow the ${e.toolName} for ${dates} was declined, because another request for those dates was approved.`,\n  ],\n  request_cancelled_by_borrower: [\n    `Cancelled: ${e.toolName}`,\n    `The request to borrow your ${e.toolName} for ${dates} was cancelled by the borrower.`,\n  ],\n  request_cancelled_listing_removed: [\n    `Cancelled: ${e.toolName}`,\n    `Your request to borrow the ${e.toolName} for ${dates} was cancelled, because the listing was removed.`,\n  ],\n  loan_returned: [\n    `Returned: ${e.toolName}`,\n    `The ${e.toolName} you borrowed for ${dates} was marked returned. Thank you!`,\n  ],\n};\nconst [subject, line] = messages[e.type] ?? [\n  `Update: ${e.toolName}`,\n  `Your request for the ${e.toolName} (${dates}) is now ${e.status}.`,\n];\nreturn { json: { eventId: e.eventId, to: e.recipientEmail, subject, text: `Hi ${name},\\n\\n${line}\\n\\nLendLoop` } };\n"
+      }
+    },
+    {
+      "id": "370b476f-0ff4-54a3-a816-2faf01855b2e",
+      "name": "Send the email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1540,
+        200
+      ],
+      "parameters": {
+        "fromEmail": "LendLoop <no-reply@lendloop.local>",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "llMailpitSmtp001",
+          "name": "LendLoop: Mailpit SMTP"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "2288518b-cfcd-58a7-aab2-b969fd6ed3f3",
+      "name": "Build the write-back",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        200
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// RULE-017: the event ID is the idempotency key, so a retried write-back\n// changes nothing in Convex.\nconst body = JSON.stringify({ key: $('Write the email').item.json.eventId, kind: 'notification' });\nreturn { json: { timestamp: String(Math.floor(Date.now() / 1000)), body } };\n"
+      }
+    },
+    {
+      "id": "807c5a7d-3a32-5f27-8f5b-e1df006af5b7",
+      "name": "Sign the write-back",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        200
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.timestamp }}.{{ $json.body }}",
+        "dataPropertyName": "signature",
+        "encoding": "hex"
+      },
+      "credentials": {
+        "crypto": {
+          "id": "llN8nToConvexKey",
+          "name": "LendLoop: n8n to Convex signing"
+        }
+      }
+    },
+    {
+      "id": "3a64e073-1231-5f40-9fcc-9c006f8a6d6f",
+      "name": "Record in Convex",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3211/n8n/automation-events",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-LendLoop-Timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "X-LendLoop-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Webhook from Convex": {
+      "main": [
+        [
+          {
+            "node": "Raw body as text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Raw body as text": {
+      "main": [
+        [
+          {
+            "node": "Compute expected signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute expected signature": {
+      "main": [
+        [
+          {
+            "node": "Check signature and age",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check signature and age": {
+      "main": [
+        [
+          {
+            "node": "Signature valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature valid?": {
+      "main": [
+        [
+          {
+            "node": "Accept: 200",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject: 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accept: 200": {
+      "main": [
+        [
+          {
+            "node": "Write the email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the email": {
+      "main": [
+        [
+          {
+            "node": "Send the email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send the email": {
+      "main": [
+        [
+          {
+            "node": "Build the write-back",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build the write-back": {
+      "main": [
+        [
+          {
+            "node": "Sign the write-back",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign the write-back": {
+      "main": [
+        [
+          {
+            "node": "Record in Convex",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": false,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "llErrorHandler01"
+  },
+  "pinData": {},
+  "tags": []
+}

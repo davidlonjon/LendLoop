@@ -1,0 +1,27 @@
+# Dependencies and builds
+node_modules/
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Logs and OS noise
+*.log
+.DS_Store
+
+# Next.js and test output
+next-env.d.ts
+coverage/
+.vitest/
+.vercel
+*.pem
+
+# Playwright
+/test-results/
+/playwright-report/

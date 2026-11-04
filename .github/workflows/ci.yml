@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Read-only token: no step needs to write to the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Checks (Node ${{ matrix.node }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest version package.json allows, and the one in .nvmrc.
+        node: ["22.18", "26"]
+    steps:
+      # Actions are pinned to a commit, so a moved tag can't change what runs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:coverage
+      - run: node --test "scripts/*.test.ts"
+      - run: node scripts/check-docs.ts
+      - run: node scripts/check-workflows.ts
+      - run: node scripts/check-characters.ts
+      # Whitespace errors in every tracked file: the whole tree against an empty one.
+      - run: git diff --check "$(git hash-object -t tree /dev/null)" HEAD
+      - run: npx knip
+      # Production dependencies only: the dev tools' advisories are tracked by
+      # Dependabot (docs/workflow.md).
+      - run: npm audit --omit=dev
+      - run: npm run build
+        env:
+          # The build only needs a Convex address; nothing is called.
+          NEXT_PUBLIC_CONVEX_URL: https://ci-placeholder.convex.cloud
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # The whole history, not only the last commit.
+          persist-credentials: false
+      # gitleaks 8.30.1, pinned by digest. It reads .gitleaks.toml.
+      - run: >-
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo:ro" -w /repo
+          zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git --no-banner --redact .

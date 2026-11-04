@@ -1,0 +1,15 @@
+# Git hooks, installed by `npm install` through lefthook's postinstall script.
+# They format and lint the staged files, and check every tracked file for
+# hidden characters; CI runs every check. To skip them once:
+# LEFTHOOK=0 git commit ...
+pre-commit:
+  parallel: true
+  jobs:
+    - name: format
+      run: npx prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+    - name: lint
+      glob: "*.{ts,tsx,mts,mjs}"
+      run: npx eslint --max-warnings 0 --no-warn-ignored {staged_files}
+    - name: hidden characters
+      run: node scripts/check-characters.ts

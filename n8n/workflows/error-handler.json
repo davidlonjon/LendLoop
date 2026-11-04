@@ -1,0 +1,178 @@
+{
+  "id": "llErrorHandler01",
+  "name": "LendLoop: Error handler",
+  "active": true,
+  "nodes": [
+    {
+      "id": "ca5e0507-bf5d-5e75-b281-84d5c79c42be",
+      "name": "When a LendLoop workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "5be49009-fb30-5e8d-8e81-5d40a30a8964",
+      "name": "Describe the failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// RULE-018: a failed run is recorded in Convex, where admins see it, and the\n// admin is emailed. The key names the workflow, the execution and the day, so\n// a retried report is recorded once, even if n8n's execution IDs restart.\nconst { execution = {}, trigger = {}, workflow = {} } = $json;\nconst error = execution.error ?? trigger.error ?? {};\nconst node = execution.lastNodeExecuted ?? error.node?.name ?? 'unknown node';\n// A mail server's error can quote the recipient's address; reports name no\n// one (RULE-015).\nconst message = String(error.message ?? 'Unknown error')\n  .replace(/\\S+@\\S+/g, '<address>')\n  .slice(0, 300);\nconst detail = `${workflow.name ?? 'Unknown workflow'} · ${node}: ${message}`;\nconst day = new Date().toISOString().slice(0, 10);\nconst key = `failure:${workflow.id}:${execution.id ?? 'trigger'}:${day}`;\nreturn {\n  json: {\n    detail,\n    executionUrl: execution.url ?? '',\n    timestamp: String(Math.floor(Date.now() / 1000)),\n    body: JSON.stringify({ key, kind: 'failure', detail }),\n  },\n};\n"
+      }
+    },
+    {
+      "id": "2a89892e-59f2-5f31-8c1d-a4ef5e6b15d8",
+      "name": "Sign the report",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.timestamp }}.{{ $json.body }}",
+        "dataPropertyName": "signature",
+        "encoding": "hex"
+      },
+      "credentials": {
+        "crypto": {
+          "id": "llN8nToConvexKey",
+          "name": "LendLoop: n8n to Convex signing"
+        }
+      }
+    },
+    {
+      "id": "aeee6085-c960-5fe6-b981-0b05468607e2",
+      "name": "Record in Convex",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3211/n8n/automation-events",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-LendLoop-Timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "X-LendLoop-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "6d7ca4fd-c8c1-5e7b-9a41-88702887488b",
+      "name": "Email the admin",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "fromEmail": "LendLoop <no-reply@lendloop.local>",
+        "toEmail": "admin@lendloop.local",
+        "subject": "=LendLoop automation failed",
+        "emailFormat": "text",
+        "text": "={{ $('Describe the failure').item.json.detail }}\n\n{{ $('Describe the failure').item.json.executionUrl }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "llMailpitSmtp001",
+          "name": "LendLoop: Mailpit SMTP"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "When a LendLoop workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Describe the failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Describe the failure": {
+      "main": [
+        [
+          {
+            "node": "Sign the report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign the report": {
+      "main": [
+        [
+          {
+            "node": "Record in Convex",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record in Convex": {
+      "main": [
+        [
+          {
+            "node": "Email the admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": false,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "tags": []
+}
